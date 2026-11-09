@@ -1,0 +1,311 @@
+{
+  "id": "01a1bfb6-d069-76de-bcd9-6e552c403108",
+  "title": "Swat & Malam Jabba \u00b7 3 days",
+  "region_id": "01a1bfb6-caf2-74dc-b89e-319e93b64157",
+  "start_label": "Islamabad",
+  "start_date": "2027-06-12",
+  "days": 3,
+  "status": "planned",
+  "version": 1,
+  "preferences": {
+    "start": {
+      "lat": 33.6844,
+      "lng": 73.0479,
+      "label": "Islamabad"
+    },
+    "pace": "normal",
+    "interests": [
+      "viewpoint",
+      "waterfall",
+      "lake"
+    ],
+    "budget_band": "mid",
+    "vehicle_type": "car",
+    "people": 1
+  },
+  "summary": {
+    "total_travel_km": 390.0,
+    "total_travel_min": 615,
+    "hidden_spots": 3,
+    "stops": 13,
+    "budget_pkr": {
+      "fuel": 8269,
+      "entry": 400,
+      "food": 9000,
+      "stay": 18000,
+      "total": 35669
+    },
+    "warnings": []
+  },
+  "itinerary": [
+    {
+      "day_index": 0,
+      "date": "2027-06-12",
+      "weather": null,
+      "stops": [
+        {
+          "place": {
+            "id": "01a1bfb6-cb07-7c17-8edf-bd3b349683b1",
+            "name": "Malam Jabba Zero Point",
+            "name_ur": null,
+            "category": "viewpoint",
+            "lat": 34.818,
+            "lng": 72.586,
+            "is_hidden": true,
+            "credibility": 0.82,
+            "safety_tier": "B",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-12T08:14:00Z",
+          "depart_at": "2027-06-12T09:14:00Z",
+          "travel_seconds": 17011,
+          "travel_meters": 179560,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb12-78d9-bf3d-77b233d757e0",
+            "name": "Jarogo Waterfall",
+            "name_ur": null,
+            "category": "waterfall",
+            "lat": 34.88,
+            "lng": 72.44,
+            "is_hidden": true,
+            "credibility": 0.78,
+            "safety_tier": "B",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-12T09:46:00Z",
+          "depart_at": "2027-06-12T11:16:00Z",
+          "travel_seconds": 1919,
+          "travel_meters": 20251,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb10-71af-9a1d-b86a015d8d85",
+            "name": "Shingrai Waterfall",
+            "name_ur": null,
+            "category": "waterfall",
+            "lat": 34.833,
+            "lng": 72.43,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "B",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-12T11:28:00Z",
+          "depart_at": "2027-06-12T12:18:00Z",
+          "travel_seconds": 679,
+          "travel_meters": 7162,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb0b-71e7-9620-d7f3d277bf05",
+            "name": "Fizagat Park",
+            "name_ur": null,
+            "category": "park",
+            "lat": 34.7905,
+            "lng": 72.382,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-12T12:32:00Z",
+          "depart_at": "2027-06-12T13:17:00Z",
+          "travel_seconds": 824,
+          "travel_meters": 8701,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "day_index": 1,
+      "date": "2027-06-13",
+      "weather": null,
+      "stops": [
+        {
+          "place": {
+            "id": "01a1bfb6-cb0f-7dc3-8b8d-2cdf5413c005",
+            "name": "Butkara Stupa",
+            "name_ur": null,
+            "category": "heritage",
+            "lat": 34.757,
+            "lng": 72.37,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-13T03:39:00Z",
+          "depart_at": "2027-06-13T04:24:00Z",
+          "travel_seconds": 497,
+          "travel_meters": 5242,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb0d-70ce-a5db-abaaad2716ca",
+            "name": "Swat Museum",
+            "name_ur": null,
+            "category": "heritage",
+            "lat": 34.7605,
+            "lng": 72.357,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-13T04:27:00Z",
+          "depart_at": "2027-06-13T05:27:00Z",
+          "travel_seconds": 160,
+          "travel_meters": 1687,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb09-7df9-9c12-74069ef0c4e0",
+            "name": "White Palace Marghazar",
+            "name_ur": null,
+            "category": "heritage",
+            "lat": 34.689,
+            "lng": 72.326,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-13T05:45:00Z",
+          "depart_at": "2027-06-13T06:45:00Z",
+          "travel_seconds": 1079,
+          "travel_meters": 11394,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cafb-7224-9cb9-30376bd758ed",
+            "name": "Malam Jabba Ski Resort",
+            "name_ur": null,
+            "category": "adventure",
+            "lat": 34.7997,
+            "lng": 72.5717,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-13T07:40:00Z",
+          "depart_at": "2027-06-13T09:40:00Z",
+          "travel_seconds": 3274,
+          "travel_meters": 34564,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb13-7ec5-85e6-4cef5477b160",
+            "name": "Madyan Bazaar",
+            "name_ur": null,
+            "category": "market",
+            "lat": 35.1442,
+            "lng": 72.5372,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-13T11:02:00Z",
+          "depart_at": "2027-06-13T11:47:00Z",
+          "travel_seconds": 4916,
+          "travel_meters": 51888,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "day_index": 2,
+      "date": "2027-06-14",
+      "weather": null,
+      "stops": [
+        {
+          "place": {
+            "id": "01a1bfb6-cb14-78a4-bf61-85354102f3fb",
+            "name": "Bahrain River Front",
+            "name_ur": null,
+            "category": "food",
+            "lat": 35.2063,
+            "lng": 72.5478,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-14T03:45:00Z",
+          "depart_at": "2027-06-14T04:45:00Z",
+          "travel_seconds": 892,
+          "travel_meters": 9412,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb16-71d6-9b68-ac89eaf50b2b",
+            "name": "Kalam Valley",
+            "name_ur": null,
+            "category": "meadow",
+            "lat": 35.4898,
+            "lng": 72.5795,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-14T05:53:00Z",
+          "depart_at": "2027-06-14T07:23:00Z",
+          "travel_seconds": 4048,
+          "travel_meters": 42734,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb17-7e97-9587-8e14bd1b0581",
+            "name": "Ushu Forest",
+            "name_ur": null,
+            "category": "trail",
+            "lat": 35.53,
+            "lng": 72.58,
+            "is_hidden": false,
+            "credibility": 0.9,
+            "safety_tier": "A",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-14T07:33:00Z",
+          "depart_at": "2027-06-14T08:48:00Z",
+          "travel_seconds": 572,
+          "travel_meters": 6035,
+          "locked": false
+        },
+        {
+          "place": {
+            "id": "01a1bfb6-cb1a-78d8-a6c7-5ea0d9261655",
+            "name": "Kandol Lake",
+            "name_ur": null,
+            "category": "lake",
+            "lat": 35.5869,
+            "lng": 72.518,
+            "is_hidden": true,
+            "credibility": 0.7,
+            "safety_tier": "C",
+            "thumbnail": null
+          },
+          "arrive_at": "2027-06-14T09:07:00Z",
+          "depart_at": "2027-06-14T12:07:00Z",
+          "travel_seconds": 1081,
+          "travel_meters": 11414,
+          "locked": false
+        }
+      ]
+    }
+  ],
+  "alerts": []
+}

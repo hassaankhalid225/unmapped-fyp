@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import uuid
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.core.enums import BudgetBand, Pace, PlaceCategory, UserRole, VehicleType
+
+
+class PreferencesIn(BaseModel):
+    pace: Pace = Pace.NORMAL
+    interests: list[PlaceCategory] = Field(default_factory=list, max_length=12)
+    budget_band: BudgetBand = BudgetBand.MID
+    vehicle_type: VehicleType = VehicleType.CAR
+
+
+class PreferencesOut(PreferencesIn):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: EmailStr
+    full_name: str
+    avatar_url: str | None = None
+    home_city: str | None = None
+    role: UserRole
+    preferences: PreferencesOut | None = None
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    avatar_url: str | None = None
+    home_city: str | None = Field(default=None, max_length=80)

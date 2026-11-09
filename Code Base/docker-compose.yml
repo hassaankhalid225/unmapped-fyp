@@ -1,0 +1,56 @@
+# Local/dev & pilot stack. `make up` · `make down` · `make logs`
+name: unmapped
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: unmapped
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unmapped}
+      POSTGRES_DB: unmapped
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unmapped"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    profiles: ["routing"]          # needs `make osrm-prepare` first (≈1.5 GB RAM)
+    command: osrm-routed --algorithm mld /data/pakistan-latest.osrm
+    volumes: ["./infra/osrm/data:/data"]
+    ports: ["5000:5000"]
+
+  api:
+    build: ./services/api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://unmapped:${POSTGRES_PASSWORD:-unmapped}@db:5432/unmapped
+      REDIS_URL: redis://redis:6379/0
+      OSRM_URL: ${OSRM_URL:-}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    ports: ["8000:8000"]
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  admin:
+    profiles: ["web"]
+    image: node:20-alpine
+    working_dir: /app
+    volumes: ["./apps/admin:/app"]
+    environment: {API_URL: "http://api:8000/api/v1"}
+    command: sh -c "npm ci && npm run build && npm start"
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/unmapped_ml"]
+
+[project]
+name = "unmapped-ml"
+version = "0.1.0"
+description = "Unmapped ML: hidden-spot NER, classifier, credibility, travel-time models"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scikit-learn>=1.5",
+  "lightgbm>=4.5",
+  "pyyaml>=6.0",
+  "rapidfuzz>=3.9",
+]
+
+[project.optional-dependencies]
+nlp = ["torch>=2.3", "transformers>=4.44", "datasets>=2.20", "seqeval>=1.2", "accelerate>=0.33", "onnx>=1.16", "optimum[onnxruntime]>=1.21"]
+geo = ["hdbscan>=0.8.38"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+unmapped-ml = "unmapped_ml.cli:main"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

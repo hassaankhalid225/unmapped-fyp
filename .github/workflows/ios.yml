@@ -1,0 +1,55 @@
+name: iOS build
+on:
+  push: {branches: [main]}
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults: {run: {working-directory: "Code Base/apps/mobile"}}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: "3.44.5", cache: true}
+
+      # Keys come from repository secrets; empty values still build (the app then uses OSM).
+      - name: Write secrets.json and the iOS xcconfig
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          jq -n \
+            --arg maps "$GOOGLE_MAPS_API_KEY" \
+            --arg web "$GOOGLE_WEB_CLIENT_ID" \
+            --arg ios "$GOOGLE_IOS_CLIENT_ID" \
+            '{GOOGLE_MAPS_API_KEY: $maps, GOOGLE_WEB_CLIENT_ID: $web, GOOGLE_IOS_CLIENT_ID: $ios}' > secrets.json
+          bash tool/ios_secrets.sh
+
+      - run: flutter pub get
+
+      - run: flutter analyze && flutter test
+
+      # No Apple signing yet, so the build is unsigned. It cannot be installed on a
+      # phone as is; it proves the iOS app compiles and can be re-signed later.
+      - name: Build iOS app (unsigned)
+        run: flutter build ios --release --no-codesign --dart-define-from-file=secrets.json
+
+      - name: Package as unsigned .ipa
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry Unmapped-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unmapped-ios-unsigned
+          path: "Code Base/apps/mobile/build/ipa/Unmapped-unsigned.ipa"
+          retention-days: 14

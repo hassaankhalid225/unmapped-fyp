@@ -1,0 +1,25 @@
+<!-- Label Studio config for M1/M2. Guidelines: Research/05-Dataset-Annotation-Guidelines.md -->
+<View>
+  <Header value="Mark places, anchors and route hints"/>
+  <Labels name="ner" toName="text">
+    <Label value="PLACE" background="#E8762D" hotkey="p"/>
+    <Label value="ANCHOR" background="#0F5A47" hotkey="a"/>
+    <Label value="ROUTE_HINT" background="#2F7FD1" hotkey="r"/>
+  </Labels>
+  <Text name="text" value="$text" granularity="word"/>
+  <Choices name="hidden" toName="text" perRegion="true" showInline="true">
+    <Choice value="hidden"/>
+    <Choice value="known"/>
+    <Choice value="not_a_place"/>
+  </Choices>
+  <Choices name="worthy" toName="text" perRegion="true" showInline="true">
+    <Choice value="tourist_worthy"/>
+    <Choice value="not_worthy"/>
+  </Choices>
+  <Choices name="script" toName="text" choice="single">
+    <Choice value="roman_urdu"/>
+    <Choice value="urdu"/>
+    <Choice value="english"/>
+    <Choice value="mixed"/>
+  </Choices>
+</View>

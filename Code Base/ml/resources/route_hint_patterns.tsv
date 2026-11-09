@@ -1,0 +1,8 @@
+# regex	meaning	(used by geocode/route_hints.py)
+(\d+)\s*(minute|min)\s*(upar|aage|peeche)?	minutes_from_anchor
+(\d+(?:\.\d+)?)\s*(km|kilometer)	km_from_anchor
+\bupar\b	uphill
+\bneeche\b	downhill
+\bpeeche\b	behind
+\bjeep\b	jeep_track
+\bpaidal\b|\bhike\b|\btrek\b	on_foot

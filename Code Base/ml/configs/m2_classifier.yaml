@@ -1,0 +1,8 @@
+# M2 — hidden-spot classifier
+model_name: xlm-roberta-base
+classes: [hidden, known, not_a_place]
+context_window_tokens: 64
+tabular_features: [osm_match_score, google_match, mention_count, distinct_authors, has_route_hint, anchor_distance_km]
+baseline: tfidf_logreg
+train: {learning_rate: 2.0e-5, batch_size: 16, epochs: 6, seed: 42}
+output_dir: artifacts/m2_classifier

@@ -1,0 +1,1574 @@
+{
+ "regions": [
+  {
+   "id": "swat-malam-jabba",
+   "slug": "swat-malam-jabba",
+   "name": "Swat & Malam Jabba",
+   "center_lat": 34.85,
+   "center_lng": 72.45
+  },
+  {
+   "id": "murree-galiyat",
+   "slug": "murree-galiyat",
+   "name": "Murree & Galiyat",
+   "center_lat": 33.98,
+   "center_lng": 73.4
+  }
+ ],
+ "places": [
+  {
+   "id": "malam-jabba-ski-resort",
+   "region_id": "swat-malam-jabba",
+   "name": "Malam Jabba Ski Resort",
+   "category": "adventure",
+   "lat": 34.7997,
+   "lng": 72.5717,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Malam_Jaba%2C_Swat%2C_Pakistan.JPG/960px-Malam_Jaba%2C_Swat%2C_Pakistan.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Rides and open air, popular with families on weekends.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 120,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Malam_Jaba%2C_Swat%2C_Pakistan.JPG/960px-Malam_Jaba%2C_Swat%2C_Pakistan.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Mehlab Jameel, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.8,
+   "rating_count": 240,
+   "popularity": 0.95
+  },
+  {
+   "id": "malam-jabba-zero-point",
+   "region_id": "swat-malam-jabba",
+   "name": "Malam Jabba Zero Point",
+   "category": "viewpoint",
+   "lat": 34.818,
+   "lng": 72.586,
+   "is_hidden": true,
+   "credibility": 0.82,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Malam_Jaba%2C_Swat%2C_Pakistan.JPG/960px-Malam_Jaba%2C_Swat%2C_Pakistan.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Ridge viewpoint above the resort reached via village lanes with a local guide.",
+   "access_difficulty": 4,
+   "best_months": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Malam_Jaba%2C_Swat%2C_Pakistan.JPG/960px-Malam_Jaba%2C_Swat%2C_Pakistan.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Mehlab Jameel, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.1,
+   "rating_count": 84,
+   "popularity": 0.3
+  },
+  {
+   "id": "white-palace-marghazar",
+   "region_id": "swat-malam-jabba",
+   "name": "White Palace Marghazar",
+   "category": "heritage",
+   "lat": 34.689,
+   "lng": 72.326,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Marghazar_swatvalley_x012.JPG/960px-Marghazar_swatvalley_x012.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A historic site with a story worth an unhurried visit.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 200,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Marghazar_swatvalley_x012.JPG/960px-Marghazar_swatvalley_x012.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Isruma, CC BY 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.6,
+   "rating_count": 204,
+   "popularity": 0.8
+  },
+  {
+   "id": "fizagat-park",
+   "region_id": "swat-malam-jabba",
+   "name": "Fizagat Park",
+   "category": "park",
+   "lat": 34.7905,
+   "lng": 72.382,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Park_in_Swat_Valley_Pakistan.jpg/960px-Park_in_Swat_Valley_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "An easy green stop for families, with space to sit and walk.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 45,
+   "entry_fee_pkr": 50,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Park_in_Swat_Valley_Pakistan.jpg/960px-Park_in_Swat_Valley_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Hassan Vickey, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.4,
+   "rating_count": 156,
+   "popularity": 0.6
+  },
+  {
+   "id": "swat-museum",
+   "region_id": "swat-malam-jabba",
+   "name": "Swat Museum",
+   "category": "heritage",
+   "lat": 34.7605,
+   "lng": 72.357,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Swat_Museum.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+   "description": "A historic site with a story worth an unhurried visit.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 50,
+   "photos": [
+    {
+     "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Swat_Museum.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "attribution": "Adilswati, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.3,
+   "rating_count": 144,
+   "popularity": 0.55
+  },
+  {
+   "id": "butkara-stupa",
+   "region_id": "swat-malam-jabba",
+   "name": "Butkara Stupa",
+   "category": "heritage",
+   "lat": 34.757,
+   "lng": 72.37,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/General_View_of_the_main_Butkara-I_Stupa.JPG/960px-General_View_of_the_main_Butkara-I_Stupa.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A historic site with a story worth an unhurried visit.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 45,
+   "entry_fee_pkr": 100,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/General_View_of_the_main_Butkara-I_Stupa.JPG/960px-General_View_of_the_main_Butkara-I_Stupa.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Muhammad Zahir, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.2,
+   "rating_count": 108,
+   "popularity": 0.4
+  },
+  {
+   "id": "shingrai-waterfall",
+   "region_id": "swat-malam-jabba",
+   "name": "Shingrai Waterfall",
+   "category": "waterfall",
+   "lat": 34.833,
+   "lng": 72.43,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/The_Lovely_Fall.jpg/960px-The_Lovely_Fall.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A waterfall that runs strongest after the spring melt. The rocks get slippery.",
+   "access_difficulty": 3,
+   "best_months": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 50,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/The_Lovely_Fall.jpg/960px-The_Lovely_Fall.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Imranrashid26, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.2,
+   "rating_count": 120,
+   "popularity": 0.45
+  },
+  {
+   "id": "jarogo-waterfall",
+   "region_id": "swat-malam-jabba",
+   "name": "Jarogo Waterfall",
+   "category": "waterfall",
+   "lat": 34.88,
+   "lng": 72.44,
+   "is_hidden": true,
+   "credibility": 0.78,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Highest_Cascade_of_Pakistan.jpg/960px-Highest_Cascade_of_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Tall waterfall reached by a short hike; slippery after rain.",
+   "access_difficulty": 4,
+   "best_months": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "visit_duration_min": 90,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Highest_Cascade_of_Pakistan.jpg/960px-Highest_Cascade_of_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Samikhanjb1, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.1,
+   "rating_count": 96,
+   "popularity": 0.35
+  },
+  {
+   "id": "madyan-bazaar",
+   "region_id": "swat-malam-jabba",
+   "name": "Madyan Bazaar",
+   "category": "market",
+   "lat": 35.1442,
+   "lng": 72.5372,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/River_Swat_Pakistan_3.jpg/960px-River_Swat_Pakistan_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A busy local bazaar for shawls, dry fruit and evening chai.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 45,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/River_Swat_Pakistan_3.jpg/960px-River_Swat_Pakistan_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Designer429, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.3,
+   "rating_count": 132,
+   "popularity": 0.5
+  },
+  {
+   "id": "bahrain-river-front",
+   "region_id": "swat-malam-jabba",
+   "name": "Bahrain River Front",
+   "category": "food",
+   "lat": 35.2063,
+   "lng": 72.5478,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/River_Swat_Pakistan_3.jpg/960px-River_Swat_Pakistan_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Local food beside the river. Try the trout when it is in season.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/River_Swat_Pakistan_3.jpg/960px-River_Swat_Pakistan_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Designer429, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 168,
+   "popularity": 0.65
+  },
+  {
+   "id": "kalam-valley",
+   "region_id": "swat-malam-jabba",
+   "name": "Kalam Valley",
+   "category": "meadow",
+   "lat": 35.4898,
+   "lng": 72.5795,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Kalam%2C_Swat_%28Pakistan%29.jpg/960px-Kalam%2C_Swat_%28Pakistan%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Open green meadows with room to walk, rest and have tea.",
+   "access_difficulty": 2,
+   "best_months": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 90,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Kalam%2C_Swat_%28Pakistan%29.jpg/960px-Kalam%2C_Swat_%28Pakistan%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Muhammad Akram Attari, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.7,
+   "rating_count": 228,
+   "popularity": 0.9
+  },
+  {
+   "id": "ushu-forest",
+   "region_id": "swat-malam-jabba",
+   "name": "Ushu Forest",
+   "category": "trail",
+   "lat": 35.53,
+   "lng": 72.58,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Oshu_River_in_Glacier.JPG/960px-Oshu_River_in_Glacier.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A walking trail through forest and ridgeline. Wear proper shoes.",
+   "access_difficulty": 3,
+   "best_months": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 75,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Oshu_River_in_Glacier.JPG/960px-Oshu_River_in_Glacier.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Xain, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 180,
+   "popularity": 0.7
+  },
+  {
+   "id": "mahodand-lake",
+   "region_id": "swat-malam-jabba",
+   "name": "Mahodand Lake",
+   "category": "lake",
+   "lat": 35.7497,
+   "lng": 72.664,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Mahodand_l.jpg/960px-Mahodand_l.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A quiet mountain lake with cold, clear water. Bring a warm layer.",
+   "access_difficulty": 5,
+   "best_months": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "visit_duration_min": 120,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Mahodand_l.jpg/960px-Mahodand_l.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Bilalzahid12345, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.6,
+   "rating_count": 216,
+   "popularity": 0.85
+  },
+  {
+   "id": "kandol-lake",
+   "region_id": "swat-malam-jabba",
+   "name": "Kandol Lake",
+   "category": "lake",
+   "lat": 35.5869,
+   "lng": 72.518,
+   "is_hidden": true,
+   "credibility": 0.7,
+   "safety_tier": "C",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Kundol_Lake%2C_Utror_Valley.jpg/960px-Kundol_Lake%2C_Utror_Valley.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Alpine lake reached by jeep + hike from Utror.",
+   "access_difficulty": 5,
+   "best_months": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "visit_duration_min": 180,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Kundol_Lake%2C_Utror_Valley.jpg/960px-Kundol_Lake%2C_Utror_Valley.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Kmbilall, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.1,
+   "rating_count": 84,
+   "popularity": 0.3
+  },
+  {
+   "id": "mall-road-murree",
+   "region_id": "murree-galiyat",
+   "name": "Mall Road Murree",
+   "category": "market",
+   "lat": 33.907,
+   "lng": 73.3943,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/GPO_Mall_Road_Murree.jpg/960px-GPO_Mall_Road_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A busy local bazaar for shawls, dry fruit and evening chai.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 75,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/GPO_Mall_Road_Murree.jpg/960px-GPO_Mall_Road_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Talhaumar10, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.8,
+   "rating_count": 240,
+   "popularity": 0.95
+  },
+  {
+   "id": "pindi-point",
+   "region_id": "murree-galiyat",
+   "name": "Pindi Point",
+   "category": "viewpoint",
+   "lat": 33.9134,
+   "lng": 73.381,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Pindi_point.jpg/960px-Pindi_point.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Wide views across the valley. Clear mornings are the best time to come.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 45,
+   "entry_fee_pkr": 300,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Pindi_point.jpg/960px-Pindi_point.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Afnanid45, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 180,
+   "popularity": 0.7
+  },
+  {
+   "id": "kashmir-point",
+   "region_id": "murree-galiyat",
+   "name": "Kashmir Point",
+   "category": "viewpoint",
+   "lat": 33.918,
+   "lng": 73.3935,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Wide views across the valley. Clear mornings are the best time to come.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 40,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Usamashahid433, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 180,
+   "popularity": 0.7
+  },
+  {
+   "id": "patriata-chairlift",
+   "region_id": "murree-galiyat",
+   "name": "Patriata Chairlift",
+   "category": "adventure",
+   "lat": 33.8547,
+   "lng": 73.4635,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Patriata_Charlift.JPG/960px-Patriata_Charlift.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Rides and open air, popular with families on weekends.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 90,
+   "entry_fee_pkr": 1000,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Patriata_Charlift.JPG/960px-Patriata_Charlift.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Drsaeed90, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.6,
+   "rating_count": 216,
+   "popularity": 0.85
+  },
+  {
+   "id": "bhurban-viewpoint",
+   "region_id": "murree-galiyat",
+   "name": "Bhurban Viewpoint",
+   "category": "viewpoint",
+   "lat": 33.96,
+   "lng": 73.45,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Wide views across the valley. Clear mornings are the best time to come.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 40,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Usamashahid433, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.3,
+   "rating_count": 132,
+   "popularity": 0.5
+  },
+  {
+   "id": "changla-gali",
+   "region_id": "murree-galiyat",
+   "name": "Changla Gali",
+   "category": "meadow",
+   "lat": 33.988,
+   "lng": 73.387,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Tree%2C_Murree_Road_near_Changla_Gali%2C_Abbottabad_District.jpg/960px-Tree%2C_Murree_Road_near_Changla_Gali%2C_Abbottabad_District.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Open green meadows with room to walk, rest and have tea.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 40,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Tree%2C_Murree_Road_near_Changla_Gali%2C_Abbottabad_District.jpg/960px-Tree%2C_Murree_Road_near_Changla_Gali%2C_Abbottabad_District.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "LordSun26, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.2,
+   "rating_count": 108,
+   "popularity": 0.4
+  },
+  {
+   "id": "ayubia-chairlift",
+   "region_id": "murree-galiyat",
+   "name": "Ayubia Chairlift",
+   "category": "adventure",
+   "lat": 34.0475,
+   "lng": 73.4025,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Ayubia%2C_Pakistan.jpg/960px-Ayubia%2C_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Rides and open air, popular with families on weekends.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 500,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Ayubia%2C_Pakistan.jpg/960px-Ayubia%2C_Pakistan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Talhaumar10, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 192,
+   "popularity": 0.75
+  },
+  {
+   "id": "pipeline-track",
+   "region_id": "murree-galiyat",
+   "name": "Pipeline Track",
+   "category": "trail",
+   "lat": 34.059,
+   "lng": 73.402,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A walking trail through forest and ridgeline. Wear proper shoes.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 120,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Hamza Bin Asim, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.6,
+   "rating_count": 204,
+   "popularity": 0.8
+  },
+  {
+   "id": "mushkpuri-top",
+   "region_id": "murree-galiyat",
+   "name": "Mushkpuri Top",
+   "category": "trail",
+   "lat": 34.059,
+   "lng": 73.388,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Snowy_Mountains_of_Mukshpuri_-_Nathia_gali.jpg/960px-Snowy_Mountains_of_Mukshpuri_-_Nathia_gali.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A walking trail through forest and ridgeline. Wear proper shoes.",
+   "access_difficulty": 3,
+   "best_months": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "visit_duration_min": 180,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Snowy_Mountains_of_Mukshpuri_-_Nathia_gali.jpg/960px-Snowy_Mountains_of_Mukshpuri_-_Nathia_gali.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Maaz bin Shaukat, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.5,
+   "rating_count": 192,
+   "popularity": 0.75
+  },
+  {
+   "id": "nathia-gali-church-bazaar",
+   "region_id": "murree-galiyat",
+   "name": "Nathia Gali Church & Bazaar",
+   "category": "heritage",
+   "lat": 34.073,
+   "lng": 73.381,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Church_near_Murree.JPG/960px-Church_near_Murree.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A historic site with a story worth an unhurried visit.",
+   "access_difficulty": 1,
+   "best_months": [],
+   "visit_duration_min": 45,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Church_near_Murree.JPG/960px-Church_near_Murree.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Nahgamra.roosnam, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.4,
+   "rating_count": 156,
+   "popularity": 0.6
+  },
+  {
+   "id": "miranjani-ridge",
+   "region_id": "murree-galiyat",
+   "name": "Miranjani Ridge",
+   "category": "trail",
+   "lat": 34.08,
+   "lng": 73.395,
+   "is_hidden": false,
+   "credibility": 0.95,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "A walking trail through forest and ridgeline. Wear proper shoes.",
+   "access_difficulty": 4,
+   "best_months": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 210,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Hamza Bin Asim, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.2,
+   "rating_count": 120,
+   "popularity": 0.45
+  },
+  {
+   "id": "kuldana-sunset-ridge",
+   "region_id": "murree-galiyat",
+   "name": "Kuldana Sunset Ridge",
+   "category": "viewpoint",
+   "lat": 33.9255,
+   "lng": 73.37,
+   "is_hidden": true,
+   "credibility": 0.74,
+   "safety_tier": "A",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Quiet ridge with sunset views, away from Mall Road crowds.",
+   "access_difficulty": 2,
+   "best_months": [],
+   "visit_duration_min": 40,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg/960px-Sunset_in_hills_-_Holy_Trinity_Church%2C_Murree.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Usamashahid433, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.0,
+   "rating_count": 60,
+   "popularity": 0.2
+  },
+  {
+   "id": "dunga-gali-spring-trail",
+   "region_id": "murree-galiyat",
+   "name": "Dunga Gali Spring Trail",
+   "category": "trail",
+   "lat": 34.056,
+   "lng": 73.396,
+   "is_hidden": true,
+   "credibility": 0.72,
+   "safety_tier": "B",
+   "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "description": "Short forest trail to a natural spring.",
+   "access_difficulty": 3,
+   "best_months": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "visit_duration_min": 60,
+   "entry_fee_pkr": 0,
+   "photos": [
+    {
+     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Galyat.jpg/960px-Galyat.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "attribution": "Area photo. Hamza Bin Asim, CC BY-SA 4.0, Wikimedia Commons"
+    }
+   ],
+   "rating_avg": 4.0,
+   "rating_count": 72,
+   "popularity": 0.25
+  }
+ ],
+ "alerts": {
+  "swat-malam-jabba": [
+   {
+    "id": "swat-road-work",
+    "title": "Road work near Bahrain",
+    "severity": "warning",
+    "type": "road",
+    "description": "One lane is open between Bahrain and Kalam. Allow extra time."
+   }
+  ],
+  "murree-galiyat": [
+   {
+    "id": "murree-traffic",
+    "title": "Weekend traffic in Murree",
+    "severity": "low",
+    "type": "traffic",
+    "description": "Expect slow traffic on the Expressway on Saturday and Sunday."
+   }
+  ]
+ },
+ "weather": [
+  {
+   "code": 1,
+   "summary": "Mostly clear",
+   "t_max": 24,
+   "t_min": 12
+  },
+  {
+   "code": 2,
+   "summary": "Partly cloudy",
+   "t_max": 22,
+   "t_min": 11
+  },
+  {
+   "code": 61,
+   "summary": "Light rain",
+   "t_max": 19,
+   "t_min": 10
+  },
+  {
+   "code": 0,
+   "summary": "Clear sky",
+   "t_max": 25,
+   "t_min": 13
+  }
+ ],
+ "cities": [
+  {
+   "name": "Islamabad",
+   "detail": "Capital Territory",
+   "lat": 33.6844,
+   "lng": 73.0479
+  },
+  {
+   "name": "Rawalpindi",
+   "detail": "Punjab",
+   "lat": 33.5651,
+   "lng": 73.0169
+  },
+  {
+   "name": "Lahore",
+   "detail": "Punjab",
+   "lat": 31.5204,
+   "lng": 74.3587
+  },
+  {
+   "name": "Karachi",
+   "detail": "Sindh",
+   "lat": 24.8607,
+   "lng": 67.0011
+  },
+  {
+   "name": "Peshawar",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.0151,
+   "lng": 71.5249
+  },
+  {
+   "name": "Multan",
+   "detail": "Punjab",
+   "lat": 30.1575,
+   "lng": 71.5249
+  },
+  {
+   "name": "Faisalabad",
+   "detail": "Punjab",
+   "lat": 31.4504,
+   "lng": 73.135
+  },
+  {
+   "name": "Mingora",
+   "detail": "Swat",
+   "lat": 34.7717,
+   "lng": 72.36
+  },
+  {
+   "name": "Abbottabad",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.1688,
+   "lng": 73.2215
+  }
+ ],
+ "review_templates": [
+  {
+   "author": "Ayesha R.",
+   "rating": 5,
+   "body": "Worth every bump on the road. Go early and you will have it to yourself.",
+   "days_ago": 6
+  },
+  {
+   "author": "Hamza K.",
+   "rating": 4,
+   "body": "Beautiful, but the last stretch needs a high car. Ask locals about the road first.",
+   "days_ago": 19
+  },
+  {
+   "author": "Sana M.",
+   "rating": 5,
+   "body": "Our kids loved it. Carry your own snacks because the nearest dhaba is far.",
+   "days_ago": 33
+  },
+  {
+   "author": "Bilal A.",
+   "rating": 3,
+   "body": "Nice place but crowded after lunch. Mornings are much better.",
+   "days_ago": 47
+  },
+  {
+   "author": "Zainab T.",
+   "rating": 4,
+   "body": "Clean and peaceful. Mobile signal disappears halfway, so save your route.",
+   "days_ago": 58
+  },
+  {
+   "author": "Usman F.",
+   "rating": 5,
+   "body": "One of the best days of our trip. The light before sunset is unreal.",
+   "days_ago": 72
+  }
+ ],
+ "guides": [
+  {
+   "id": "g1",
+   "name": "Imran Khan Yousafzai",
+   "region_id": "swat-malam-jabba",
+   "languages": [
+    "Pashto",
+    "Urdu",
+    "English"
+   ],
+   "years": 11,
+   "rating": 4.9,
+   "trips": 214,
+   "price_pkr_day": 6500,
+   "speciality": "High lakes and jeep tracks",
+   "bio": "Born in Kalam. Knows every jeep track up to Mahodand and which ones close after rain."
+  },
+  {
+   "id": "g2",
+   "name": "Shahida Bibi",
+   "region_id": "swat-malam-jabba",
+   "languages": [
+    "Pashto",
+    "Urdu"
+   ],
+   "years": 6,
+   "rating": 4.8,
+   "trips": 97,
+   "price_pkr_day": 5000,
+   "speciality": "Family trips and heritage",
+   "bio": "Takes families through Swat's museums and stupas, with stops the children will enjoy."
+  },
+  {
+   "id": "g3",
+   "name": "Noor Muhammad",
+   "region_id": "swat-malam-jabba",
+   "languages": [
+    "Urdu",
+    "Gojri"
+   ],
+   "years": 15,
+   "rating": 4.7,
+   "trips": 340,
+   "price_pkr_day": 7500,
+   "speciality": "Winter and snow routes",
+   "bio": "Fifteen winters around Malam Jabba. Carries chains and knows when to turn back."
+  },
+  {
+   "id": "g4",
+   "name": "Faizan Abbasi",
+   "region_id": "murree-galiyat",
+   "languages": [
+    "Urdu",
+    "Hindko",
+    "English"
+   ],
+   "years": 8,
+   "rating": 4.9,
+   "trips": 183,
+   "price_pkr_day": 5500,
+   "speciality": "Forest trails",
+   "bio": "Walks the Pipeline Track and Miranjani every week and knows the quiet paths."
+  },
+  {
+   "id": "g5",
+   "name": "Maryam Gul",
+   "region_id": "murree-galiyat",
+   "languages": [
+    "Urdu",
+    "English"
+   ],
+   "years": 4,
+   "rating": 4.6,
+   "trips": 61,
+   "price_pkr_day": 4500,
+   "speciality": "Photography walks",
+   "bio": "Plans the day around light, ridges and sunset points away from Mall Road."
+  }
+ ],
+ "notifications": [
+  {
+   "id": "n1",
+   "kind": "alert",
+   "title": "Road work near Bahrain",
+   "body": "One lane is open towards Kalam. Your Swat trip may take longer.",
+   "hours_ago": 2
+  },
+  {
+   "id": "n2",
+   "kind": "weather",
+   "title": "Rain likely on day 3",
+   "body": "Light rain is forecast in Swat. Waterfall paths can be slippery.",
+   "hours_ago": 7
+  },
+  {
+   "id": "n3",
+   "kind": "spot",
+   "title": "New hidden spot verified",
+   "body": "A moderator approved a ridge viewpoint near your next trip.",
+   "hours_ago": 21
+  },
+  {
+   "id": "n4",
+   "kind": "trip",
+   "title": "Your trip is one week away",
+   "body": "Save it for offline use before you lose signal.",
+   "hours_ago": 30
+  },
+  {
+   "id": "n5",
+   "kind": "spot",
+   "title": "Your review helped",
+   "body": "12 travellers read your review this week.",
+   "hours_ago": 76
+  }
+ ],
+ "faq": [
+  {
+   "q": "What is a hidden spot?",
+   "a": "A place travellers talk about that most maps do not show. A moderator checks each one before it reaches a plan."
+  },
+  {
+   "q": "What does the percent sure mean?",
+   "a": "It is how confident we are that the place is real and can be reached, based on reports and checks."
+  },
+  {
+   "q": "Can I use a trip with no signal?",
+   "a": "Yes. Save the trip first, while you have internet. The plan and details then open without signal."
+  },
+  {
+   "q": "What does locking a stop do?",
+   "a": "A locked stop stays in your plan when you re-route, so you can change the rest around it."
+  },
+  {
+   "q": "Who can see my location?",
+   "a": "Only the people you choose in Family share, and only for the time you set. You can stop it at any moment."
+  }
+ ],
+ "essentials": {
+  "gas_station": [
+   [
+    "PSO Fuel Station",
+    "Main GT Road",
+    4.1,
+    true,
+    1.2
+   ],
+   [
+    "Shell Petrol Pump",
+    "Bazaar Road",
+    3.9,
+    true,
+    3.4
+   ],
+   [
+    "Total Parco",
+    "Bypass Chowk",
+    4.3,
+    false,
+    6.8
+   ]
+  ],
+  "hospital": [
+   [
+    "Tehsil Headquarters Hospital",
+    "Hospital Road",
+    3.6,
+    true,
+    2.6
+   ],
+   [
+    "Rescue 1122 Station",
+    "Main Chowk",
+    4.5,
+    true,
+    3.1
+   ],
+   [
+    "Al-Shifa Clinic",
+    "Bazaar Road",
+    4.0,
+    false,
+    5.2
+   ]
+  ],
+  "restaurant": [
+   [
+    "River View Dhaba",
+    "River Road",
+    4.4,
+    true,
+    0.8
+   ],
+   [
+    "Chapli Kabab Corner",
+    "Main Bazaar",
+    4.6,
+    true,
+    1.5
+   ],
+   [
+    "Green Valley Restaurant",
+    "Mall Road",
+    4.0,
+    false,
+    2.9
+   ]
+  ],
+  "atm": [
+   [
+    "HBL ATM",
+    "Main Bazaar",
+    3.8,
+    true,
+    1.4
+   ],
+   [
+    "Meezan Bank ATM",
+    "GT Road",
+    4.2,
+    true,
+    2.2
+   ],
+   [
+    "UBL Omni Agent",
+    "Chowk Bazaar",
+    3.5,
+    false,
+    4.1
+   ]
+  ],
+  "lodging": [
+   [
+    "Pine Top Guest House",
+    "Upper Road",
+    4.3,
+    true,
+    1.9
+   ],
+   [
+    "Valley Inn",
+    "River Road",
+    4.0,
+    true,
+    2.4
+   ],
+   [
+    "Hilltop Hotel",
+    "Ridge Road",
+    4.5,
+    true,
+    5.5
+   ]
+  ]
+ },
+ "contacts": [
+  {
+   "id": "c1",
+   "name": "Ammi",
+   "relation": "Mother"
+  },
+  {
+   "id": "c2",
+   "name": "Bhai Ali",
+   "relation": "Brother"
+  },
+  {
+   "id": "c3",
+   "name": "Fatima",
+   "relation": "Sister"
+  },
+  {
+   "id": "c4",
+   "name": "Abu",
+   "relation": "Father"
+  }
+ ],
+ "group_members": [
+  {
+   "name": "You",
+   "role": "Organiser"
+  },
+  {
+   "name": "Ali",
+   "role": "Driver"
+  },
+  {
+   "name": "Hira",
+   "role": "Member"
+  },
+  {
+   "name": "Saad",
+   "role": "Member"
+  }
+ ],
+ "destinations": [
+  {
+   "name": "Hunza Valley",
+   "detail": "Gilgit-Baltistan",
+   "lat": 36.3167,
+   "lng": 74.65
+  },
+  {
+   "name": "Attabad Lake",
+   "detail": "Gilgit-Baltistan",
+   "lat": 36.325,
+   "lng": 74.868
+  },
+  {
+   "name": "Passu",
+   "detail": "Gilgit-Baltistan",
+   "lat": 36.484,
+   "lng": 74.888
+  },
+  {
+   "name": "Khunjerab Pass",
+   "detail": "Gilgit-Baltistan",
+   "lat": 36.85,
+   "lng": 75.428
+  },
+  {
+   "name": "Gilgit",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.9208,
+   "lng": 74.308
+  },
+  {
+   "name": "Skardu",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.2971,
+   "lng": 75.6333
+  },
+  {
+   "name": "Shigar",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.423,
+   "lng": 75.74
+  },
+  {
+   "name": "Khaplu",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.15,
+   "lng": 76.333
+  },
+  {
+   "name": "Deosai Plains",
+   "detail": "Gilgit-Baltistan",
+   "lat": 34.97,
+   "lng": 75.43
+  },
+  {
+   "name": "Fairy Meadows",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.385,
+   "lng": 74.578
+  },
+  {
+   "name": "Naltar Valley",
+   "detail": "Gilgit-Baltistan",
+   "lat": 36.16,
+   "lng": 74.18
+  },
+  {
+   "name": "Astore",
+   "detail": "Gilgit-Baltistan",
+   "lat": 35.366,
+   "lng": 74.857
+  },
+  {
+   "name": "Naran",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.909,
+   "lng": 73.65
+  },
+  {
+   "name": "Kaghan",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.775,
+   "lng": 73.523
+  },
+  {
+   "name": "Saif ul Malook",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.877,
+   "lng": 73.694
+  },
+  {
+   "name": "Babusar Top",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 35.149,
+   "lng": 74.047
+  },
+  {
+   "name": "Shogran",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.64,
+   "lng": 73.46
+  },
+  {
+   "name": "Balakot",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.549,
+   "lng": 73.353
+  },
+  {
+   "name": "Abbottabad",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.1688,
+   "lng": 73.2215
+  },
+  {
+   "name": "Chitral",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 35.851,
+   "lng": 71.786
+  },
+  {
+   "name": "Kalash Valley",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 35.695,
+   "lng": 71.68
+  },
+  {
+   "name": "Upper Dir",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 35.335,
+   "lng": 72.043
+  },
+  {
+   "name": "Kumrat Valley",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 35.53,
+   "lng": 72.22
+  },
+  {
+   "name": "Peshawar",
+   "detail": "Khyber Pakhtunkhwa",
+   "lat": 34.0151,
+   "lng": 71.5249
+  },
+  {
+   "name": "Muzaffarabad",
+   "detail": "Azad Kashmir",
+   "lat": 34.37,
+   "lng": 73.471
+  },
+  {
+   "name": "Neelum Valley",
+   "detail": "Azad Kashmir",
+   "lat": 34.588,
+   "lng": 73.907
+  },
+  {
+   "name": "Keran",
+   "detail": "Azad Kashmir",
+   "lat": 34.639,
+   "lng": 73.958
+  },
+  {
+   "name": "Sharda",
+   "detail": "Azad Kashmir",
+   "lat": 34.793,
+   "lng": 74.189
+  },
+  {
+   "name": "Arang Kel",
+   "detail": "Azad Kashmir",
+   "lat": 34.805,
+   "lng": 74.332
+  },
+  {
+   "name": "Rawalakot",
+   "detail": "Azad Kashmir",
+   "lat": 33.858,
+   "lng": 73.76
+  },
+  {
+   "name": "Banjosa Lake",
+   "detail": "Azad Kashmir",
+   "lat": 33.81,
+   "lng": 73.815
+  },
+  {
+   "name": "Islamabad",
+   "detail": "Capital Territory",
+   "lat": 33.6844,
+   "lng": 73.0479
+  },
+  {
+   "name": "Rawalpindi",
+   "detail": "Punjab",
+   "lat": 33.5651,
+   "lng": 73.0169
+  },
+  {
+   "name": "Lahore",
+   "detail": "Punjab",
+   "lat": 31.5204,
+   "lng": 74.3587
+  },
+  {
+   "name": "Multan",
+   "detail": "Punjab",
+   "lat": 30.1575,
+   "lng": 71.5249
+  },
+  {
+   "name": "Bahawalpur",
+   "detail": "Punjab",
+   "lat": 29.3956,
+   "lng": 71.6836
+  },
+  {
+   "name": "Faisalabad",
+   "detail": "Punjab",
+   "lat": 31.4504,
+   "lng": 73.135
+  },
+  {
+   "name": "Sialkot",
+   "detail": "Punjab",
+   "lat": 32.4945,
+   "lng": 74.5229
+  },
+  {
+   "name": "Khewra Salt Mine",
+   "detail": "Punjab",
+   "lat": 32.648,
+   "lng": 73.008
+  },
+  {
+   "name": "Kallar Kahar",
+   "detail": "Punjab",
+   "lat": 32.778,
+   "lng": 72.7
+  },
+  {
+   "name": "Fort Munro",
+   "detail": "Punjab",
+   "lat": 29.9,
+   "lng": 70.03
+  },
+  {
+   "name": "Soon Valley",
+   "detail": "Punjab",
+   "lat": 32.6,
+   "lng": 72.1
+  },
+  {
+   "name": "Karachi",
+   "detail": "Sindh",
+   "lat": 24.8607,
+   "lng": 67.0011
+  },
+  {
+   "name": "Hyderabad",
+   "detail": "Sindh",
+   "lat": 25.396,
+   "lng": 68.3578
+  },
+  {
+   "name": "Thatta",
+   "detail": "Sindh",
+   "lat": 24.747,
+   "lng": 67.924
+  },
+  {
+   "name": "Mohenjo-daro",
+   "detail": "Sindh",
+   "lat": 27.329,
+   "lng": 68.138
+  },
+  {
+   "name": "Sukkur",
+   "detail": "Sindh",
+   "lat": 27.705,
+   "lng": 68.857
+  },
+  {
+   "name": "Gorakh Hill",
+   "detail": "Sindh",
+   "lat": 26.85,
+   "lng": 67.15
+  },
+  {
+   "name": "Mithi and Thar",
+   "detail": "Sindh",
+   "lat": 24.74,
+   "lng": 69.8
+  },
+  {
+   "name": "Keenjhar Lake",
+   "detail": "Sindh",
+   "lat": 24.95,
+   "lng": 68.05
+  },
+  {
+   "name": "Quetta",
+   "detail": "Balochistan",
+   "lat": 30.1798,
+   "lng": 66.975
+  },
+  {
+   "name": "Ziarat",
+   "detail": "Balochistan",
+   "lat": 30.381,
+   "lng": 67.726
+  },
+  {
+   "name": "Hanna Lake",
+   "detail": "Balochistan",
+   "lat": 30.25,
+   "lng": 67.095
+  },
+  {
+   "name": "Gwadar",
+   "detail": "Balochistan",
+   "lat": 25.1264,
+   "lng": 62.3225
+  },
+  {
+   "name": "Ormara",
+   "detail": "Balochistan",
+   "lat": 25.21,
+   "lng": 64.636
+  },
+  {
+   "name": "Hingol National Park",
+   "detail": "Balochistan",
+   "lat": 25.5,
+   "lng": 65.5
+  },
+  {
+   "name": "Kund Malir",
+   "detail": "Balochistan",
+   "lat": 25.389,
+   "lng": 65.447
+  }
+ ]
+}

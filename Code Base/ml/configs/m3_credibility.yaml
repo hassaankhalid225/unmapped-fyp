@@ -1,0 +1,23 @@
+# M3 — credibility (binary: verified-real vs not) + safety tier
+data: data/processed/candidates_labelled.csv
+target: is_real
+params:
+  objective: binary
+  learning_rate: 0.05
+  num_leaves: 15
+  min_data_in_leaf: 10
+  feature_fraction: 0.9
+  bagging_fraction: 0.9
+  bagging_freq: 1
+  seed: 42
+num_boost_round: 400
+early_stopping_rounds: 30
+# +1 = prediction may only increase with the feature (domain prior)
+monotone:
+  distinct_authors: 1
+  mention_count: 1
+  checkins: 1
+  source_diversity: 1
+  geotag_spread_m: -1
+  promo_score: -1
+output: artifacts/m3_credibility.txt

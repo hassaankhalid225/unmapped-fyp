@@ -1,0 +1,34 @@
+# Local only
+unmapped-fyp-backup.zip
+*.zip
+.claude/
+
+# Secrets (examples are kept)
+.env
+.env.*
+!.env.example
+secrets.json
+*.keystore
+*.jks
+key.properties
+
+# Build output and caches
+build/
+.dart_tool/
+.next/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+coverage/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
