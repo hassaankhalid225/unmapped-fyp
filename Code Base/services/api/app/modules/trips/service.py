@@ -20,7 +20,7 @@ from app.core.errors import DomainValidationError, NotFoundError
 from app.core.logging import logger
 from app.db.geo import wkt_point
 from app.integrations.open_meteo import daily_forecast
-from app.integrations.osrm import build_matrix
+from app.integrations.osrm import build_matrix, fetch_route_geometry
 from app.ml.adapters import visit_duration_predictor
 from app.modules.hazards.repository import HazardRepository
 from app.modules.hazards.service import HazardService
@@ -304,15 +304,22 @@ class TripService:
             except Exception as e:  # weather is optional decoration
                 logger.info("weather_skipped", error=str(e))
 
-        days = [
-            DayOut(
-                day_index=d,
-                date=trip.start_date + timedelta(days=d),
-                weather=WeatherDay(**weather[d]) if d < len(weather) else None,
-                stops=by_day.get(d, []),
+        days: list[DayOut] = []
+        for d in range(trip.days):
+            day_stops = by_day.get(d, [])
+            polyline: list[list[float]] = []
+            if len(day_stops) >= 2:
+                points = [GeoPoint(lat=st.place.lat, lng=st.place.lng) for st in day_stops]
+                polyline = await fetch_route_geometry(points, trip.preferences.get("vehicle_type", "car"))
+            days.append(
+                DayOut(
+                    day_index=d,
+                    date=trip.start_date + timedelta(days=d),
+                    weather=WeatherDay(**weather[d]) if d < len(weather) else None,
+                    stops=day_stops,
+                    route_polyline=polyline,
+                )
             )
-            for d in range(trip.days)
-        ]
         bbox = (min(lngs), min(lats), max(lngs), max(lats))
         alerts = await HazardService(self.s).active(bbox)
         s = version.summary

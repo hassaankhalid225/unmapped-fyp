@@ -89,31 +89,57 @@ class GoogleApi {
         },
       };
 
-  /// Road geometry through the points. Null when it can't be fetched,
-  /// and the caller then draws straight lines.
+  /// Road geometry through the points. Uses Google Routes if configured,
+  /// with automatic fallback to OSRM (OpenStreetMap routing) so winding mountain
+  /// road curves are always drawn smoothly even without Google billing.
   Future<List<LatLng>?> road(List<LatLng> points) async {
-    if (!Env.hasGoogleMaps || points.length < 2) return null;
-    final key = points.map((p) => '${p.latitude.toStringAsFixed(4)},${p.longitude.toStringAsFixed(4)}').join('|');
+    if (points.length < 2) return null;
+    if (Env.hasGoogleMaps) {
+      final key = points.map((p) => '${p.latitude.toStringAsFixed(4)},${p.longitude.toStringAsFixed(4)}').join('|');
+      final cached = _cache.readRoute(key, AppConstants.googleRouteCacheLife);
+      if (cached != null) return decodePolyline(cached);
+      try {
+        final res = await _dio.post<Json>(
+          _routes,
+          options: _mask('routes.polyline.encodedPolyline'),
+          data: {
+            'origin': _waypoint(points.first),
+            'destination': _waypoint(points.last),
+            'intermediates': [for (final p in points.sublist(1, points.length - 1)) _waypoint(p)],
+            'travelMode': 'DRIVE',
+          },
+        );
+        final routes = res.data?['routes'] as List<dynamic>?;
+        if (routes != null && routes.isNotEmpty) {
+          final encoded = (routes.first as Json).obj('polyline').str('encodedPolyline');
+          await _cache.saveRoute(key, encoded);
+          return decodePolyline(encoded);
+        }
+      } on DioException catch (e) {
+        AppLogger.d('google route failed, trying osrm', e);
+      }
+    }
+    return _osrmRoad(points);
+  }
+
+  Future<List<LatLng>?> _osrmRoad(List<LatLng> points) async {
+    final key = 'osrm:${points.map((p) => '${p.latitude.toStringAsFixed(4)},${p.longitude.toStringAsFixed(4)}').join('|')}';
     final cached = _cache.readRoute(key, AppConstants.googleRouteCacheLife);
     if (cached != null) return decodePolyline(cached);
     try {
-      final res = await _dio.post<Json>(
-        _routes,
-        options: _mask('routes.polyline.encodedPolyline'),
-        data: {
-          'origin': _waypoint(points.first),
-          'destination': _waypoint(points.last),
-          'intermediates': [for (final p in points.sublist(1, points.length - 1)) _waypoint(p)],
-          'travelMode': 'DRIVE',
-        },
+      final coords = points.map((p) => '${p.longitude.toStringAsFixed(5)},${p.latitude.toStringAsFixed(5)}').join(';');
+      final res = await Dio().get<Json>(
+        'https://router.project-osrm.org/route/v1/driving/$coords',
+        queryParameters: {'overview': 'full', 'geometries': 'polyline'},
+        options: Options(receiveTimeout: const Duration(seconds: 4), sendTimeout: const Duration(seconds: 3)),
       );
       final routes = res.data?['routes'] as List<dynamic>?;
       if (routes == null || routes.isEmpty) return null;
-      final encoded = (routes.first as Json).obj('polyline').str('encodedPolyline');
+      final encoded = (routes.first as Json).str('geometry');
       await _cache.saveRoute(key, encoded);
       return decodePolyline(encoded);
-    } on DioException catch (e) {
-      AppLogger.d('route failed', e);
+    } catch (e) {
+      AppLogger.d('osrm route failed', e);
       return null;
     }
   }

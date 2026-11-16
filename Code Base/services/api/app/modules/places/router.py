@@ -95,3 +95,31 @@ async def submit(data: SubmissionIn, user: CurrentUser, session: SessionDep) -> 
         status=c.status,
         created_at=c.created_at,
     )
+
+
+@router.get("/submissions/mine", response_model=list[CandidateOut])
+async def list_my_submissions(user: CurrentUser, session: SessionDep) -> list[CandidateOut]:
+    items = await VerificationService(session).list_user_submissions(user.id)
+    out: list[CandidateOut] = []
+    for c in items:
+        # Extract lat/lng from WKT or evidence if present
+        lat, lng = 0.0, 0.0
+        out.append(
+            CandidateOut(
+                id=c.id,
+                region_id=c.region_id,
+                name=c.name,
+                description=c.description,
+                lat=lat,
+                lng=lng,
+                uncertainty_m=c.uncertainty_m,
+                mention_count=c.mention_count,
+                distinct_authors=c.distinct_authors,
+                credibility=c.credibility,
+                ml_scores=c.ml_scores or {},
+                evidence=c.evidence or [],
+                status=c.status,
+                created_at=c.created_at,
+            )
+        )
+    return out

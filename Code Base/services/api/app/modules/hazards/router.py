@@ -4,10 +4,19 @@ from fastapi import APIRouter, Query
 
 from app.api.deps import SessionDep
 from app.core.errors import DomainValidationError
-from app.modules.hazards.schemas import HazardOut
+from app.modules.hazards.schemas import (
+    HazardOut,
+    ReplayBenchmarkOut,
+    RoadStatusOut,
+    TextClassifyIn,
+)
 from app.modules.hazards.service import HazardService
+from unmapped_ml.hazard_replay.evaluator import HazardReplayEngine
+from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
 
 router = APIRouter(prefix="/hazards", tags=["hazards"])
+_road_classifier = RoadStatusClassifier()
+_replay_engine = HazardReplayEngine(_road_classifier)
 
 
 def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
@@ -21,3 +30,40 @@ def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
 @router.get("/active", response_model=list[HazardOut])
 async def active(session: SessionDep, bbox: str = Query(examples=["72.0,34.5,73.0,35.2"])) -> list[HazardOut]:
     return await HazardService(session).active(parse_bbox(bbox))
+
+
+@router.post("/classify-text", response_model=RoadStatusOut)
+async def classify_road_text(data: TextClassifyIn) -> RoadStatusOut:
+    pred = _road_classifier.predict(data.text)
+    return RoadStatusOut(
+        corridor=pred.corridor,
+        status=pred.status,
+        hazard_type=pred.hazard_type,
+        severity=pred.severity,
+        confidence=pred.confidence,
+        recommended_action=pred.recommended_action,
+        explanation=pred.explanation,
+    )
+
+
+@router.get("/replay-benchmark", response_model=ReplayBenchmarkOut)
+async def replay_benchmark() -> ReplayBenchmarkOut:
+    res = _replay_engine.run_replay()
+    def _metrics(m) -> dict:
+        return {
+            "total_trips": m.total_trips,
+            "hazard_violations": m.hazard_violations,
+            "hazard_violation_rate": m.hazard_violation_rate,
+            "unnecessary_cancellations": m.unnecessary_cancellations,
+            "unnecessary_cancellation_rate": m.unnecessary_cancellation_rate,
+            "safe_successful_trips": m.safe_successful_trips,
+            "success_rate": m.success_rate,
+        }
+    return ReplayBenchmarkOut(
+        nlp_accuracy=res.nlp_accuracy,
+        nlp_macro_f1=res.nlp_macro_f1,
+        hazard_unaware=_metrics(res.hazard_unaware),
+        blanket_ban=_metrics(res.blanket_ban),
+        unmapped_ai=_metrics(res.unmapped_ai),
+        summary_verdict=res.summary_verdict,
+    )

@@ -95,6 +95,14 @@ class VerificationService:
         await self.s.flush()
         return c
 
+    async def list_user_submissions(self, user_id: uuid.UUID) -> list[SpotCandidate]:
+        res = await self.s.scalars(
+            select(SpotCandidate)
+            .where(SpotCandidate.submitted_by == user_id)
+            .order_by(SpotCandidate.created_at.desc())
+        )
+        return list(res.all())
+
     # --------------------------------------------------------------- moderators
     async def _candidate(self, cid: uuid.UUID) -> SpotCandidate:
         c = await self.s.get(SpotCandidate, cid)

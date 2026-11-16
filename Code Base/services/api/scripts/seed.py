@@ -95,6 +95,6 @@ async def seed(admin_email: str, admin_password: str) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--admin-email", default="admin@unmapped.pk")
-    ap.add_argument("--admin-password", default="ChangeMe123")
+    ap.add_argument("--admin-password", default="1234")
     a = ap.parse_args()
     asyncio.run(seed(a.admin_email, a.admin_password))

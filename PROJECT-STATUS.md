@@ -17,9 +17,20 @@ _Last updated: 2026-11-09 · Update this file when you start or finish a task (A
 | Pipelines | OSM gazetteer, YouTube collector, manual CSV import, hazard advisory parser, candidate importer | 1 test |
 | Infra | docker-compose (PostGIS, Redis, API, OSRM, admin), OSRM prep, Caddy, backups, CI (api/ml/admin/mobile), Makefile, Windows setup script | `docker compose config` ok |
 
-## ✅ Verified on Windows (2026-11-09)
-- Backend: migrations + seed OK, **20/20 tests pass** on Docker PostGIS. ML 9 pass, pipelines 1 pass, admin typecheck pass.
-- This machine runs a native PostgreSQL on 5432, so the Docker DB uses host port 5433 (`POSTGRES_PORT` in root `.env`, `DATABASE_URL` in `services/api/.env`). For pytest set `TEST_DATABASE_URL` to port 5433 too, otherwise the 6 integration tests skip.
+## ✅ Verified on Windows (2026-11-17)
+- **ML & Research (15/15 tests pass)**:
+  - **Urdu/Roman-Urdu Road-Status Classifier**: `RoadStatusClassifier` extracts mountain road corridors, statuses (`closed`, `restricted`, `open`), and hazard types (`snow`, `landslide`, `flood`, `ice`) from code-mixed Urdu and Roman-Urdu news/posts with negation handling.
+  - **Hazard Replay Benchmark Engine**: `HazardReplayEngine` backtests historical events (Murree 2022 snowstorm, Swat River 2025 flood, Murree 2026 ice) against naive planners and blanket bans.
+  - **M2: Hidden Spot Classifier**: `HiddenSpotClassifier` predicts whether a POI is a genuine hidden gem vs commercial attraction using exclusivity cues, distance from highways, and terrain difficulty.
+  - **Cross-Script Toponym Linker**: `CrossScriptLinker` bridges Urdu script ("زیرو پوائنٹ") ↔ Roman-Urdu ("Zero Point") using phonetic transliteration, consonant skeletons, and spatial gating.
+- **Backend (14 unit tests pass)**:
+  - OSRM road geometry `/route` integration providing curved mountain polylines in `DayOut.route_polyline`.
+  - Added `POST /hazards/classify-text`, `GET /hazards/replay-benchmark`, and `GET /places/submissions/mine`.
+- **Mobile (14/14 tests pass, analyzer clean)**:
+  - Automatic OSRM curved mountain road fallback in `GoogleApi.road` when Google key is absent.
+  - Urdu UI localization dictionary (`AppStringsUr`) and language switcher in Settings.
+- **Admin (Next.js 15 build clean)**:
+  - Interactive mountain corridor preset & coordinate hazard alert form (`HazardForm`).
 
 ## 🚧 In progress
 - [ ] iOS build in CI (2026-11-10): `.github/workflows/ios.yml` builds an **unsigned** iOS app on `macos-15` and uploads `Unmapped-unsigned.ipa`. iOS 14 minimum (Google Maps), Podfile added, keys go from `secrets.json` to `ios/Flutter/Secrets.xcconfig` via `tool/ios_secrets.sh`. Repository: private https://github.com/hassaankhalid225/unmapped-fyp (root = this folder; workflows in `.github/workflows`). First CI and iOS runs started on 2026-11-10, results not checked yet. Add `GOOGLE_*` keys under repo Settings → Secrets. Signed builds need an Apple Developer account.

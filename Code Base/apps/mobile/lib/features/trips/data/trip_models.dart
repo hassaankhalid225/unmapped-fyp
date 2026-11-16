@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import '../../../core/constants/app_enums.dart';
 import '../../../shared/models/json.dart';
 import '../../../shared/models/place.dart';
@@ -106,17 +108,22 @@ class Stop {
 }
 
 class TripDay {
-  const TripDay({required this.index, required this.date, required this.stops, this.weather});
+  const TripDay({required this.index, required this.date, required this.stops, this.weather, this.roadPolyline = const []});
   final int index;
   final DateTime date;
   final List<Stop> stops;
   final WeatherDay? weather;
+  final List<LatLng> roadPolyline;
 
   factory TripDay.fromJson(Json j) => TripDay(
         index: j.integer('day_index'),
         date: j.date('date'),
         stops: j.list('stops', Stop.fromJson),
         weather: j.objOrNull('weather') == null ? null : WeatherDay.fromJson(j.obj('weather')),
+        roadPolyline: (j['route_polyline'] as List<dynamic>?)
+                ?.map((pt) => LatLng(((pt as List)[0] as num).toDouble(), (pt[1] as num).toDouble()))
+                .toList() ??
+            const [],
       );
 }
 

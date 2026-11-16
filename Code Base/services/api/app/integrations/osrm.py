@@ -42,3 +42,42 @@ async def build_matrix(points: Sequence[GeoPoint], vehicle: str) -> TravelMatrix
     secs = travel_time_corrector().correct(secs, mets, vehicle)
     await cache_set(key, {"s": secs, "m": mets}, settings.matrix_cache_ttl_s)
     return TravelMatrix(seconds=secs, meters=mets)
+
+
+async def fetch_route_geometry(points: Sequence[GeoPoint], vehicle: str = "car") -> list[list[float]]:
+    """Fetch high-resolution road polylines from OSRM /route endpoint.
+    
+    Returns list of [lat, lng] coordinates.
+    """
+    if len(points) < 2:
+        return [[p.lat, p.lng] for p in points]
+    
+    key = "osrm:route:" + hashlib.sha1(
+        (vehicle + "|" + ";".join(f"{p.lat:.5f},{p.lng:.5f}" for p in points)).encode()
+    ).hexdigest()
+    cached = await cache_get(key)
+    if cached and isinstance(cached, dict) and "coords" in cached:
+        return cached["coords"]
+
+    coords = ";".join(f"{p.lng},{p.lat}" for p in points)
+    base_url = settings.osrm_url or "https://router.project-osrm.org"
+    url = f"{base_url}/route/v1/{OSRM_PROFILE.get(vehicle, 'driving')}/{coords}"
+    
+    try:
+        r = await http_client().get(url, params={"overview": "full", "geometries": "geojson"})
+        r.raise_for_status()
+        data = r.json()
+        routes = data.get("routes", [])
+        if routes:
+            # geojson coordinates are [lng, lat] -> convert to [lat, lng]
+            geojson_pts = routes[0].get("geometry", {}).get("coordinates", [])
+            lat_lngs = [[round(pt[1], 5), round(pt[0], 5)] for pt in geojson_pts]
+            if lat_lngs:
+                await cache_set(key, {"coords": lat_lngs}, settings.matrix_cache_ttl_s)
+                return lat_lngs
+    except Exception as e:
+        logger.debug("osrm_route_geometry_failed", error=str(e))
+
+    # Fallback: return sequence of stops
+    return [[p.lat, p.lng] for p in points]
+

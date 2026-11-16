@@ -75,6 +75,7 @@ class DayOut(BaseModel):
     date: date
     weather: WeatherDay | None = None
     stops: list[StopOut]
+    route_polyline: list[list[float]] = Field(default_factory=list)
 
 
 class BudgetOut(BaseModel):

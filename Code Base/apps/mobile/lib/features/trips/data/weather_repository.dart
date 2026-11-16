@@ -59,13 +59,17 @@ final tripWeatherProvider = FutureProvider.autoDispose.family<List<WeatherDay?>,
   }
 });
 
-/// Road lines per day from Google; empty without a key, and straight lines are drawn.
+/// Road lines per day from itinerary geometry or Google/OSRM; straight lines are drawn as fallback.
 final tripRoadsProvider = FutureProvider.autoDispose.family<Map<int, List<LatLng>>, Trip>((ref, trip) async {
   final api = ref.watch(googleApiProvider);
   final roads = <int, List<LatLng>>{};
   for (final d in trip.itinerary) {
-    final line = await api.road(d.stops.map((s) => s.place.latLng).toList());
-    if (line != null) roads[d.index] = line;
+    if (d.roadPolyline.isNotEmpty) {
+      roads[d.index] = d.roadPolyline;
+    } else {
+      final line = await api.road(d.stops.map((s) => s.place.latLng).toList());
+      if (line != null) roads[d.index] = line;
+    }
   }
   return roads;
 });
