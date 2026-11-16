@@ -4,22 +4,31 @@ import 'package:flutter/material.dart';
 /// then mirror the change here. Never hardcode Color(0x…) in widgets.
 abstract final class AppColors {
   // Brand
-  static const teal = Color(0xFF0B6E6E); // actions, selected states
-  static const tealDeep = Color(0xFF0B5F5C);
-  static const tealMid = Color(0xFF11897F);
-  static const tealSoft = Color(0xFF4FB3A5);
-  static const tealMist = Color(0xFFDDF1EC);
-  static const marigold = Color(0xFFFFC24B); // discovery: hidden spots, main journey actions
-  static const marigoldSoft = Color(0xFFFFE9C2);
+  static const teal = Color(0xFF1B4332); // actions, selected states (Luxury Forest Green)
+  static const forestGreen = Color(0xFF1B4332);
+  static const forestGreenDark = Color(0xFF133527);
+  static const forestGreenLight = Color(0xFF2D6A4F);
+  static const tealDeep = Color(0xFF133527);
+  static const tealMid = Color(0xFF2D6A4F);
+  static const tealSoft = Color(0xFF52B788);
+  static const tealMist = Color(0xFFEAF2ED);
+  static const marigold = Color(0xFFF59E0B); // discovery, ratings, stars
+  static const marigoldSoft = Color(0xFFFEF3C7);
   static const coral = Color(0xFFFF6B4A); // scene sun only
+  static const gold = Color(0xFFF59E0B);
+  static const star = Color(0xFFF59E0B);
 
   // Neutrals
-  static const ink = Color(0xFF10302F);
-  static const muted = Color(0xFF46635F);
-  static const line = Color(0xFFE3F0EC);
-  static const contour = Color(0xFFBCDFD6);
-  static const snow = Color(0xFFF3FBF9); // app background
+  static const ink = Color(0xFF111827);
+  static const muted = Color(0xFF6B7280);
+  static const mutedLight = Color(0xFF9CA3AF);
+  static const line = Color(0xFFE5E7EB);
+  static const cardBorder = Color(0xFFF0F2F1);
+  static const contour = Color(0xFFD1D5DB);
+  static const snow = Color(0xFFF8F9FA); // app background
   static const white = Color(0xFFFFFFFF);
+  static const lightGrey = Color(0xFFF3F4F6);
+  static const surfaceGrey = Color(0xFFF7F8F9);
 
   // Scene details
   static const asphalt = Color(0xFF2C4A48);

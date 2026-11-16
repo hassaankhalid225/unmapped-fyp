@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/motion.dart';
+import '../../../../core/theme/app_typography.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.shell});
@@ -36,80 +34,81 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final curved = CurvedAnimation(parent: _fade, curve: AppMotion.standard);
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
       body: FadeTransition(
         opacity: curved,
-        child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(curved),
-          child: widget.shell,
-        ),
+        child: widget.shell,
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md - 2),
-        child: _FloatingNav(
-          index: widget.shell.currentIndex,
-          onTap: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
-        ),
+      bottomNavigationBar: _BottomNavBar(
+        index: widget.shell.currentIndex,
+        onTap: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
       ),
     );
   }
 }
 
-class _FloatingNav extends StatelessWidget {
-  const _FloatingNav({required this.index, required this.onTap});
+class _BottomNavBar extends StatelessWidget {
+  const _BottomNavBar({required this.index, required this.onTap});
   final int index;
   final ValueChanged<int> onTap;
 
-  static const _tabs = [
-    (Icons.explore_rounded, AppStrings.tabExplore),
-    (Icons.map_rounded, AppStrings.tabTrips),
-    (Icons.person_rounded, AppStrings.tabProfile),
+  static const _items = [
+    (Icons.home_filled, Icons.home_outlined, 'Home'),
+    (Icons.explore_rounded, Icons.explore_outlined, 'Explore'),
+    (Icons.luggage_rounded, Icons.luggage_outlined, 'Trips'),
+    (Icons.favorite_rounded, Icons.favorite_border_rounded, 'Saved'),
+    (Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
   ];
-  static const _inset = 7.0;
 
   @override
   Widget build(BuildContext context) {
-    final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.white);
     return Container(
-      height: AppSizes.navHeight,
-      padding: const EdgeInsets.all(_inset),
-      decoration: BoxDecoration(color: AppColors.ink, borderRadius: AppRadius.chip),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedAlign(
-            duration: AppMotion.page,
-            curve: AppMotion.standard,
-            alignment: Alignment(-1.0 + index.toDouble(), 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / _tabs.length,
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: AppColors.teal, borderRadius: AppRadius.chip),
-              ),
-            ),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: const Border(top: BorderSide(color: AppColors.line, width: 0.8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, -3),
           ),
-          Row(
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, (icon, text)) in _tabs.indexed)
+              for (final (i, (iconActive, iconInactive, label)) in _items.indexed)
                 Expanded(
-                  child: Pressable(
+                  child: InkWell(
                     onTap: () => onTap(i),
-                    label: text,
-                    child: Row(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(icon, size: 19, color: AppColors.white),
-                        const SizedBox(width: 6),
-                        Text(text, style: label),
+                        Icon(
+                          i == index ? iconActive : iconInactive,
+                          size: 24,
+                          color: i == index ? AppColors.forestGreen : AppColors.muted,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          label,
+                          style: AppTypography.sans(
+                            size: 11,
+                            weight: i == index ? FontWeight.w700 : FontWeight.w500,
+                            color: i == index ? AppColors.forestGreen : AppColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

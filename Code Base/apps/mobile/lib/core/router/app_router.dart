@@ -33,7 +33,9 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/emergency/presentation/screens/emergency_screen.dart';
+import '../../features/home/presentation/screens/experience_detail_screen.dart';
 import '../../features/home/presentation/screens/explore_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/home_shell.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/places/presentation/screens/place_detail_screen.dart';
@@ -114,7 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (!ref.read(localCacheProvider).onboardingDone) return loc == Routes.onboarding ? null : Routes.onboarding;
         return Routes.signedOutRoutes.contains(loc) ? null : Routes.login;
       }
-      return isPublic ? Routes.explore : null;
+      return isPublic ? Routes.home : null;
     },
     routes: [
       fade(Routes.splash, const SplashScreen()),
@@ -124,8 +126,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, s, shell) => _page(s, HomeShell(shell: shell), _fadeTransition),
         branches: [
+          StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, __) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.explore, builder: (_, __) => const ExploreScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.trips, builder: (_, __) => const MyTripsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.savedTab, builder: (_, __) => const SavedPlacesScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen())]),
         ],
       ),
@@ -152,6 +156,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       axis(Routes.album, const AlbumScreen()),
       withId(Routes.guidePattern, (id) => GuideDetailScreen(guideId: id)),
       withId(Routes.valleyPattern, (id) => ValleyScreen(regionId: id)),
+      withId(Routes.experiencePattern, (id) => ExperienceDetailScreen(experienceId: id)),
       GoRoute(
         path: Routes.tripPattern,
         pageBuilder: (_, s) => _page(s, ItineraryScreen(tripId: s.pathParameters['id']!), _axisTransition),

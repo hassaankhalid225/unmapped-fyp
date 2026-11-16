@@ -5,9 +5,14 @@ abstract final class Routes {
   static const login = '/login';
   static const register = '/register';
 
+  static const home = '/home';
   static const explore = '/explore';
   static const trips = '/trips';
+  static const savedTab = '/saved-tab';
   static const profile = '/profile';
+
+  static String experience(String id) => '/experience/$id';
+  static const experiencePattern = '/experience/:id';
 
   static const plan = '/plan';
   static const search = '/search';

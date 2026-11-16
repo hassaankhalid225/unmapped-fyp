@@ -18,6 +18,12 @@ _Last updated: 2026-11-09 · Update this file when you start or finish a task (A
 | Infra | docker-compose (PostGIS, Redis, API, OSRM, admin), OSRM prep, Caddy, backups, CI (api/ml/admin/mobile), Makefile, Windows setup script | `docker compose config` ok |
 
 ## ✅ Verified on Windows (2026-11-17)
+- **Luxury Mobile Redesign (TripGlide Reference Style, 16/16 tests pass)**:
+  - **Screen 1 (Home)**: High-altitude dark mountain hero with Playfair Display editorial serif typography ("Go beyond the map. Discover places that stay with you forever."), floating pill search bar with circular forest-green forward arrow CTA (`AppColors.forestGreen`), "Popular destinations" horizontal card carousel for Pakistan (Swat, Malam Jabba, Hunza, Skardu, Kumrat, Nathia Gali), Unmapped AI Planner banner, and verified hidden spots preview.
+  - **Screen 2 (Explore)**: Top search bar with filter sliders, horizontal category pills (All, Mountains, Valleys, Hidden Gems, Adventure, Lakes), large featured hero card ("Recommended: Swat Valley 🇵🇰" with rating, duration, and PKR price), and "Best experiences for you" curated tour list with thumbnail cards and meta.
+  - **Screen 3 (Experience / Spot Detail)**: Full-bleed scenic hero header with frosted circular back, heart, and share buttons; overlaid serif title and location/rating; curved white body sheet with 4 segmented tabs (`Overview`, `Itinerary`, `Inclusions`, `Reviews`); 4 highlight feature cards (Resort stay, Breakfast, Transfers, Guide); expandable "About this trip" and verified hidden spots callout; sticky bottom booking bar (`Rs 24,999 / person` with rounded dark forest-green `Book now ->` button).
+  - **5-Tab iOS Navigation Shell**: Refactored `HomeShell` to 5 persistent tabs (Home, Explore, Trips, Saved, Profile) with active/inactive state iconography and clean top-border bar.
+  - **Theme & Design Tokens**: Added deep forest green (`#1B4332`), Playfair Display serif display font, Plus Jakarta Sans UI font, and surface tokens in `design-tokens.json`, `app_colors.dart`, and `app_typography.dart`.
 - **ML & Research (15/15 tests pass)**:
   - **Urdu/Roman-Urdu Road-Status Classifier**: `RoadStatusClassifier` extracts mountain road corridors, statuses (`closed`, `restricted`, `open`), and hazard types (`snow`, `landslide`, `flood`, `ice`) from code-mixed Urdu and Roman-Urdu news/posts with negation handling.
   - **Hazard Replay Benchmark Engine**: `HazardReplayEngine` backtests historical events (Murree 2022 snowstorm, Swat River 2025 flood, Murree 2026 ice) against naive planners and blanket bans.

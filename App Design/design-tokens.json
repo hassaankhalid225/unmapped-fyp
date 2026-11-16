@@ -3,21 +3,23 @@
   "$description": "Unmapped design tokens — single source of truth. Mirror changes in apps/mobile/lib/core/theme/* and apps/admin/tailwind.config.ts.",
   "color": {
     "brand": {
-      "teal":         {"$value": "#0B6E6E", "$description": "primary — actions, selected states"},
-      "tealDeep":     {"$value": "#0B5F5C"},
-      "tealMid":      {"$value": "#11897F"},
-      "tealSoft":     {"$value": "#4FB3A5"},
-      "tealMist":     {"$value": "#DDF1EC", "$description": "primary container"},
-      "marigold":     {"$value": "#FFC24B", "$description": "discovery and main journey actions; always ink text"},
-      "marigoldSoft": {"$value": "#FFE9C2", "$description": "warnings"},
+      "teal":         {"$value": "#1B4332", "$description": "primary — forest green, luxury travel tone"},
+      "forestGreen":  {"$value": "#1B4332", "$description": "primary CTA, active navigation, luxury green"},
+      "forestGreenDark": {"$value": "#133527"},
+      "tealDeep":     {"$value": "#133527"},
+      "tealMid":      {"$value": "#2D6A4F"},
+      "tealSoft":     {"$value": "#52B788"},
+      "tealMist":     {"$value": "#EAF2ED", "$description": "primary container, soft mint tint"},
+      "marigold":     {"$value": "#F59E0B", "$description": "star ratings, highlights"},
+      "marigoldSoft": {"$value": "#FEF3C7", "$description": "warnings, soft highlight"},
       "coral":        {"$value": "#FF6B4A", "$description": "scene sun only"}
     },
     "neutral": {
-      "ink":     {"$value": "#10302F"},
-      "muted":   {"$value": "#46635F"},
-      "line":    {"$value": "#E3F0EC"},
-      "contour": {"$value": "#BCDFD6"},
-      "snow":    {"$value": "#F3FBF9", "$description": "app background"},
+      "ink":     {"$value": "#111827"},
+      "muted":   {"$value": "#6B7280"},
+      "line":    {"$value": "#E5E7EB"},
+      "contour": {"$value": "#D1D5DB"},
+      "snow":    {"$value": "#F8F9FA", "$description": "app clean background"},
       "white":   {"$value": "#FFFFFF"}
     },
     "scene": {
@@ -36,7 +38,7 @@
     }
   },
   "typography": {
-    "fontFamily": {"display": {"$value": "Bricolage Grotesque"}, "body": {"$value": "Hanken Grotesk"}},
+    "fontFamily": {"display": {"$value": "Playfair Display"}, "body": {"$value": "Plus Jakarta Sans"}},
     "$description": "Mobile scale values live in apps/mobile/lib/core/theme/app_typography.dart.",
     "scale": {
       "displaySmall":  {"size": 32, "weight": 800, "lineHeight": 1.15, "tracking": -0.5},
