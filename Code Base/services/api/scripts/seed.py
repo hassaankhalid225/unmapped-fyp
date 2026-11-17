@@ -80,7 +80,8 @@ async def seed(admin_email: str, admin_password: str) -> None:
             s.add(PlacePhoto(place_id=place_id, source="wikimedia", **photo))
             photos_added += 1
 
-        if not await s.scalar(select(User).where(User.email == admin_email)):
+        existing_admin = await s.scalar(select(User).where(User.email == admin_email))
+        if not existing_admin:
             s.add(
                 User(
                     email=admin_email,
@@ -90,6 +91,8 @@ async def seed(admin_email: str, admin_password: str) -> None:
                     preferences=UserPreferences(),
                 )
             )
+        else:
+            existing_admin.password_hash = hash_password(admin_password)
         await s.commit()
         print(
             f"Seeded {len(regions)} regions, {added} new places, {photos_added} photos, admin={admin_email}"

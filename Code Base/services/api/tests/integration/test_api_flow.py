@@ -17,7 +17,11 @@ async def _register(client) -> dict[str, str]:
 
 
 async def _admin(client) -> dict[str, str]:
-    r = await client.post(f"{API}/auth/login", json={"email": "admin@unmapped.pk", "password": "ChangeMe123"})
+    r = await client.post(f"{API}/auth/login", json={"email": "admin@unmapped.pk", "password": "1234"})
+    if r.status_code != 200:
+        r = await client.post(
+            f"{API}/auth/login", json={"email": "admin@unmapped.pk", "password": "ChangeMe123"}
+        )
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
