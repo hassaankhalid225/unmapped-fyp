@@ -22,15 +22,17 @@ jobs:
       # Keys come from repository secrets; empty values still build (the app then uses OSM).
       - name: Write secrets.json and the iOS xcconfig
         env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
         run: |
           jq -n \
+            --arg api "${API_BASE_URL:-https://unmapped-api.92-5-11-155.sslip.io/api/v1}" \
             --arg maps "$GOOGLE_MAPS_API_KEY" \
             --arg web "$GOOGLE_WEB_CLIENT_ID" \
             --arg ios "$GOOGLE_IOS_CLIENT_ID" \
-            '{GOOGLE_MAPS_API_KEY: $maps, GOOGLE_WEB_CLIENT_ID: $web, GOOGLE_IOS_CLIENT_ID: $ios}' > secrets.json
+            '{API_BASE_URL: $api, GOOGLE_MAPS_API_KEY: $maps, GOOGLE_WEB_CLIENT_ID: $web, GOOGLE_IOS_CLIENT_ID: $ios}' > secrets.json
           bash tool/ios_secrets.sh
 
       - run: flutter pub get

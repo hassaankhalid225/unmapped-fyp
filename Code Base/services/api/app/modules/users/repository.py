@@ -3,10 +3,10 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.users.models import RefreshToken, User, UserPreferences
+from app.modules.users.models import PasswordResetToken, RefreshToken, SavedPlace, User, UserPreferences
 
 
 class UserRepository:
@@ -45,4 +45,48 @@ class UserRepository:
             update(RefreshToken)
             .where(RefreshToken.token_hash == token_hash, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=datetime.now(UTC))
+        )
+
+    async def revoke_all_refresh(self, user_id: uuid.UUID) -> None:
+        await self.s.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
+
+    # --- password reset tokens
+    async def add_password_reset(self, token: PasswordResetToken) -> None:
+        self.s.add(token)
+        await self.s.flush()
+
+    async def get_password_reset(self, token_hash: str) -> PasswordResetToken | None:
+        return await self.s.scalar(
+            select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+        )
+
+    # --- saved places (wishlist)
+    async def list_saved_place_ids(self, user_id: uuid.UUID) -> list[uuid.UUID]:
+        rows = (
+            await self.s.execute(
+                select(SavedPlace.place_id)
+                .where(SavedPlace.user_id == user_id)
+                .order_by(SavedPlace.created_at.desc())
+            )
+        ).scalars()
+        return list(rows)
+
+    async def save_place(self, user_id: uuid.UUID, place_id: uuid.UUID) -> SavedPlace:
+        existing = await self.s.scalar(
+            select(SavedPlace).where(SavedPlace.user_id == user_id, SavedPlace.place_id == place_id)
+        )
+        if existing:
+            return existing
+        sp = SavedPlace(user_id=user_id, place_id=place_id)
+        self.s.add(sp)
+        await self.s.flush()
+        return sp
+
+    async def unsave_place(self, user_id: uuid.UUID, place_id: uuid.UUID) -> None:
+        await self.s.execute(
+            delete(SavedPlace).where(SavedPlace.user_id == user_id, SavedPlace.place_id == place_id)
         )

@@ -15,6 +15,8 @@ from app.db.geo import wkt_point
 from app.modules.admin.models import AuditLog
 from app.modules.admin.schemas import AdminUserOut, AdminUserPatch, AuditLogOut
 from app.modules.admin.service import AuditService, StatsService
+from app.modules.bookings.schemas import BookingOut, BookingStatusPatch
+from app.modules.bookings.service import BookingService
 from app.modules.hazards.schemas import HazardIn, HazardOut
 from app.modules.hazards.service import HazardService
 from app.modules.places.models import Place
@@ -35,6 +37,29 @@ CAND_LNG = func.ST_X(func.ST_GeomFromWKB(func.ST_AsBinary(SpotCandidate.location
 @router.get("/stats")
 async def stats(_: ModeratorUser, session: SessionDep) -> dict:
     return await StatsService(session).kpis()
+
+
+@router.get("/analytics")
+async def analytics(_: ModeratorUser, session: SessionDep, region_id: uuid.UUID | None = None) -> dict:
+    return await StatsService(session).dashboard_analytics(region_id=region_id)
+
+
+@router.get("/bookings", response_model=list[BookingOut])
+async def admin_bookings(
+    _: ModeratorUser, session: SessionDep, limit: Annotated[int, Query(ge=1, le=200)] = 100
+) -> list[BookingOut]:
+    return await BookingService(session).list_all_bookings(limit=limit)
+
+
+@router.patch("/bookings/{booking_id}", response_model=BookingOut)
+async def patch_booking(
+    booking_id: uuid.UUID, data: BookingStatusPatch, actor: ModeratorUser, session: SessionDep
+) -> BookingOut:
+    out = await BookingService(session).update_status_admin(booking_id, data.status)
+    await AuditService(session).log(
+        actor.id, "booking.status", "booking", booking_id, {"status": data.status.value}
+    )
+    return out
 
 
 # ------------------------------------------------------------------ candidates

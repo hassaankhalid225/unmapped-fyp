@@ -17,6 +17,15 @@ _Last updated: 2026-11-09 · Update this file when you start or finish a task (A
 | Pipelines | OSM gazetteer, YouTube collector, manual CSV import, hazard advisory parser, candidate importer | 1 test |
 | Infra | docker-compose (PostGIS, Redis, API, OSRM, admin), OSRM prep, Caddy, backups, CI (api/ml/admin/mobile), Makefile, Windows setup script | `docker compose config` ok |
 
+## ✅ Verified on Windows (2026-11-18)
+- **Full-Stack Production Backend & VPS Deployment Stack**:
+  - **Auth & Users**: Added `POST /auth/forgot-password` & `POST /auth/reset-password` (time-bound hashed reset codes + optional SMTP mailer `app/integrations/mailer.py`); enhanced `Settings.effective_google_client_ids` to accept `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, and comma-separated/JSON `GOOGLE_CLIENT_IDS`; added wishlist (`GET/POST/DELETE /users/me/saved-places`) and explorer passport (`GET /users/me/checkins`).
+  - **Guides, Experiences & Bookings (`app/modules/bookings/`)**: Full CRUD/booking engine (`GET /guides`, `GET /experiences`, `POST/GET /bookings`, `PATCH /bookings/{id}/cancel`) with integer PKR pricing, platform commission, and seeded Swat & Galiyat guides/tours in `scripts/seed.py`.
+  - **Social & Safety (`app/modules/social/`)**: Opt-in, time-bound, revocable Family Live Location Sharing (`/trips/{id}/shares`, `/trips/shares/{code}/ping`), Group Trips (`/trips/{id}/invite`, `/trips/join/{code}`, `/trips/{id}/members`), Trip Photo Album (`/trips/{id}/photos`), and Notifications (`/notifications`).
+  - **Admin Real Backend & Production Build**: Added `GET /admin/analytics` & `GET/PATCH /admin/bookings`; updated Admin auth API route to authenticate against real FastAPI first with `USE_DUMMY_DATA=false` production guard; added standalone `apps/admin/Dockerfile`.
+  - **Alembic Migration & Tests**: Created reversible migration `20261118_7f9a2c4d8e10_full_app_features.py` (9 new tables + enums); added unit + PostGIS integration tests (`ruff check`, `ruff format --check`, and 20/20 API unit tests pass; Admin `tsc --noEmit` clean).
+  - **VPS & GitHub Actions CI/CD**: Added `docker-compose.prod.yml` (PostGIS + Redis + API w/ ML + Admin + Caddy auto-HTTPS), updated `infra/caddy/Caddyfile`, updated `.env.example` files, added `.github/workflows/deploy-vps.yml` for SSH auto-deploy, and wired `API_BASE_URL` into `.github/workflows/ios.yml`.
+
 ## ✅ Verified on Windows (2026-11-17)
 - **Brand & Logo System Integration (Mobile & Web)**:
   - **Asset Pipeline**: Copied official Unmapped logo marks, app icons, horizontal logos, and stacked logos from `App Design/logo/` to both `apps/mobile/assets/{icons,images}/` and `apps/admin/public/`. Generated multi-density Android launcher icons (`mipmap-mdpi` through `xxxhdpi`) and iOS `AppIcon.appiconset` (20pt to 1024pt).

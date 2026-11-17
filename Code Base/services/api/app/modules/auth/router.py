@@ -5,7 +5,16 @@ from fastapi import APIRouter, Request, status
 from app.api.deps import SessionDep
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.modules.auth.schemas import GoogleIn, LoginIn, RefreshIn, RegisterIn, TokenPair
+from app.modules.auth.schemas import (
+    ForgotPasswordIn,
+    ForgotPasswordOut,
+    GoogleIn,
+    LoginIn,
+    RefreshIn,
+    RegisterIn,
+    ResetPasswordIn,
+    TokenPair,
+)
 from app.modules.auth.service import AuthService
 from app.modules.users.repository import UserRepository
 
@@ -42,3 +51,15 @@ async def refresh(request: Request, data: RefreshIn, session: SessionDep) -> Tok
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(data: RefreshIn, session: SessionDep) -> None:
     await _svc(session).logout(data.refresh_token)
+
+
+@router.post("/forgot-password", response_model=ForgotPasswordOut)
+@limiter.limit(settings.rate_limit_auth)
+async def forgot_password(request: Request, data: ForgotPasswordIn, session: SessionDep) -> ForgotPasswordOut:
+    return await _svc(session).forgot_password(data.email)
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit(settings.rate_limit_auth)
+async def reset_password(request: Request, data: ResetPasswordIn, session: SessionDep) -> None:
+    await _svc(session).reset_password(data.token, data.new_password)

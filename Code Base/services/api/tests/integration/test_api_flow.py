@@ -178,3 +178,127 @@ async def test_moderation_and_hazards(client):
     assert stats["active_alerts"] >= 1 and stats["users"] >= 2
     logs = (await client.get(f"{API}/admin/audit-logs", headers=admin)).json()
     assert {"candidate.approve", "hazard.create"} <= {log["action"] for log in logs}
+
+
+async def test_saved_places_passport_and_password_reset(client):
+    email = f"pw{uuid.uuid4().hex[:8]}@example.com"
+    r = await client.post(
+        f"{API}/auth/register", json={"full_name": "Reset User", "email": email, "password": "Password1"}
+    )
+    assert r.status_code == 201
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    places = (await client.get(f"{API}/places")).json()["items"]
+    pid = places[0]["id"]
+
+    # Save & list & unsave
+    assert (await client.post(f"{API}/users/me/saved-places/{pid}", headers=h)).status_code == 201
+    saved = (await client.get(f"{API}/users/me/saved-places", headers=h)).json()
+    assert any(p["id"] == pid for p in saved)
+    assert (await client.delete(f"{API}/users/me/saved-places/{pid}", headers=h)).status_code == 204
+
+    # Passport
+    passport = (await client.get(f"{API}/users/me/checkins", headers=h)).json()
+    assert passport["explorer_tier"] == "Trailblazer"
+
+    # Forgot + reset password
+    fp = (await client.post(f"{API}/auth/forgot-password", json={"email": email})).json()
+    assert fp["status"] == "sent" and fp["dev_token"] is not None
+    rp = await client.post(
+        f"{API}/auth/reset-password", json={"token": fp["dev_token"], "new_password": "NewPassword9"}
+    )
+    assert rp.status_code == 204
+    assert (
+        await client.post(f"{API}/auth/login", json={"email": email, "password": "NewPassword9"})
+    ).status_code == 200
+
+
+async def test_guides_experiences_bookings_and_admin_analytics(client):
+    user = await _register(client)
+    admin = await _admin(client)
+
+    guides = (await client.get(f"{API}/guides")).json()
+    exps = (await client.get(f"{API}/experiences")).json()
+    assert len(guides) >= 3 and len(exps) >= 3
+
+    b = await client.post(
+        f"{API}/bookings",
+        json={
+            "booking_type": "experience",
+            "experience_id": exps[0]["id"],
+            "start_date": "2027-07-15",
+            "guests": 2,
+        },
+        headers=user,
+    )
+    assert b.status_code == 201, b.text
+    booking = b.json()
+    assert booking["total_pkr"] == exps[0]["price_pkr"] * 2
+    assert booking["commission_pkr"] > 0
+
+    my_b = (await client.get(f"{API}/bookings", headers=user)).json()
+    assert any(x["id"] == booking["id"] for x in my_b)
+
+    analytics = (await client.get(f"{API}/admin/analytics", headers=admin)).json()
+    assert analytics["total_revenue_pkr"] >= booking["total_pkr"]
+    assert len(analytics["daily_series"]) == 30
+
+    patched = await client.patch(
+        f"{API}/admin/bookings/{booking['id']}", json={"status": "completed"}, headers=admin
+    )
+    assert patched.status_code == 200 and patched.json()["status"] == "completed"
+
+
+async def test_family_share_group_trip_and_album(client):
+    owner = await _register(client)
+    friend = await _register(client)
+
+    trip_res = await client.post(
+        f"{API}/trips",
+        json={
+            "region_slug": "swat-malam-jabba",
+            "start": {"lat": 34.7717, "lng": 72.3602, "label": "Mingora"},
+            "start_date": "2027-08-01",
+            "days": 2,
+        },
+        headers=owner,
+    )
+    assert trip_res.status_code == 201
+    trip_id = trip_res.json()["id"]
+
+    # Family live location share -> ping -> view -> revoke
+    sh = (
+        await client.post(
+            f"{API}/trips/{trip_id}/shares",
+            json={"recipient_label": "Home", "duration_hours": 12},
+            headers=owner,
+        )
+    ).json()
+    code = sh["share_code"]
+    ping = await client.post(
+        f"{API}/trips/shares/{code}/ping",
+        json={"lat": 34.8, "lng": 72.5, "battery_pct": 85},
+        headers=owner,
+    )
+    assert ping.status_code == 200 and ping.json()["battery_pct"] == 85
+    pub = await client.get(f"{API}/trips/shares/{code}")
+    assert pub.status_code == 200 and pub.json()["last_lat"] == 34.8
+    assert (await client.delete(f"{API}/trips/{trip_id}/shares/{sh['id']}", headers=owner)).status_code == 204
+    assert (await client.get(f"{API}/trips/shares/{code}")).status_code == 404
+
+    # Group invite & join
+    inv = (await client.post(f"{API}/trips/{trip_id}/invite", headers=owner)).json()
+    joined = await client.post(f"{API}/trips/join/{inv['invite_code']}", headers=friend)
+    assert joined.status_code == 200
+    members = (await client.get(f"{API}/trips/{trip_id}/members", headers=friend)).json()
+    assert len(members) == 2
+
+    # Trip photo album
+    ph = await client.post(
+        f"{API}/trips/{trip_id}/photos",
+        json={"image_url": "https://example.com/swat.jpg", "caption": "Mahodand sunset"},
+        headers=friend,
+    )
+    assert ph.status_code == 201
+    photos = (await client.get(f"{API}/trips/{trip_id}/photos", headers=owner)).json()
+    assert len(photos) == 1

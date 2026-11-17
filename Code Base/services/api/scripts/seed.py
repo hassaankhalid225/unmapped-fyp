@@ -1,25 +1,129 @@
-"""Seed demo regions, places and an admin user.  Usage: python -m scripts.seed [--admin-email x --admin-password y]"""
+"""Seed demo regions, places, guides, experiences and an admin user.
+
+Usage: python -m scripts.seed [--admin-email x --admin-password y]
+"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 
 from sqlalchemy import select
 
 import app.db.models  # noqa: F401  (register all mappers)
-from app.core.enums import PlaceCategory, PlaceSource, SafetyTier, UserRole, VerificationStatus
+from app.core.enums import (
+    PlaceCategory,
+    PlaceSource,
+    SafetyTier,
+    UserRole,
+    VehicleType,
+    VerificationStatus,
+)
 from app.core.security import hash_password
 from app.db.geo import wkt_point
 from app.db.session import SessionLocal
+from app.modules.bookings.models import Experience, Guide
 from app.modules.places.models import Place, PlacePhoto
 from app.modules.regions.models import Region
 from app.modules.users.models import User, UserPreferences
 from app.modules.verification.service import slugify
 
 DATA = Path(__file__).parent / "seed_data"
+
+DEMO_GUIDES = [
+    {
+        "region": "swat-malam-jabba",
+        "full_name": "Tariq Swati",
+        "phone": "+92-345-9100211",
+        "bio": "12 years guiding trekkers across Kalam, Mahodand, Gabin Jabba and hidden alpine passes.",
+        "languages": ["Urdu", "Pashto", "English"],
+        "specialties": ["4x4 Jeep Expeditions", "Hidden Waterfalls", "Alpine Lakes"],
+        "vehicle_type": VehicleType.SUV_4X4,
+        "daily_rate_pkr": 9500,
+        "rating": 4.9,
+        "trips_completed": 148,
+    },
+    {
+        "region": "swat-malam-jabba",
+        "full_name": "Bilal Yousafzai",
+        "phone": "+92-346-9822310",
+        "bio": "Local mountaineer based in Bahrain, specialist in Daral Lake & Malam Jabba ridge trails.",
+        "languages": ["Urdu", "Pashto"],
+        "specialties": ["Meadow Treks", "Winter Snow Safety", "Local Cuisine"],
+        "vehicle_type": VehicleType.SUV_4X4,
+        "daily_rate_pkr": 8000,
+        "rating": 4.8,
+        "trips_completed": 94,
+    },
+    {
+        "region": "murree-galiyat",
+        "full_name": "Kamran Abbasi",
+        "phone": "+92-300-5114209",
+        "bio": "Certified Galiyat forest guide covering Mushkpuri, Miranjani, Ayubia Pipeline and off-trail spots.",
+        "languages": ["Urdu", "Pahari", "English"],
+        "specialties": ["Family Hiking", "Bird Watching", "Pine Trails"],
+        "vehicle_type": VehicleType.CAR,
+        "daily_rate_pkr": 6500,
+        "rating": 4.9,
+        "trips_completed": 182,
+    },
+]
+
+DEMO_EXPERIENCES = [
+    {
+        "region": "swat-malam-jabba",
+        "slug": "swat-valley-hidden-gems-3d",
+        "title": "Swat Valley & Hidden Springs",
+        "subtitle": "Kalam, Mahodand, Malam Jabba & verified secret ridges",
+        "description": "3-day curated journey pairing iconic Swat valleys with Unmapped-verified hidden spots.",
+        "duration_days": 3,
+        "price_pkr": 24999,
+        "rating": 4.9,
+        "review_count": 64,
+        "category": "Valleys",
+        "inclusions": [
+            "Boutique resort stay",
+            "Daily breakfast",
+            "4x4 jeep transfers",
+            "Local verified guide",
+        ],
+        "highlights": ["Mahodand Lake sunrise", "Gabin Jabba pine trail", "Zero Point ridge"],
+        "is_featured": True,
+    },
+    {
+        "region": "swat-malam-jabba",
+        "slug": "malam-jabba-alpine-escape-2d",
+        "title": "Malam Jabba Alpine Escape",
+        "subtitle": "Chairlift views, snow ridges & Tauda Cheena springs",
+        "description": "2-day crisp mountain retreat above Mingora with safe weather-checked routing.",
+        "duration_days": 2,
+        "price_pkr": 16500,
+        "rating": 4.8,
+        "review_count": 41,
+        "category": "Mountains",
+        "inclusions": ["Mountain lodge stay", "Breakfast & dinner", "Transport from Islamabad"],
+        "highlights": ["Malam Jabba ski slopes", "Tauda Cheena hidden spring", "White Palace Marghuzar"],
+        "is_featured": True,
+    },
+    {
+        "region": "murree-galiyat",
+        "slug": "galiyat-forest-trails-2d",
+        "title": "Galiyat Secret Pine Trails",
+        "subtitle": "Nathia Gali, Mushkpuri Top & Ayubia heritage walk",
+        "description": "2-day peaceful escape avoiding Murree Mall Road traffic with verified forest trails.",
+        "duration_days": 2,
+        "price_pkr": 14500,
+        "rating": 4.8,
+        "review_count": 53,
+        "category": "Hidden Gems",
+        "inclusions": ["Cottage stay in Nathia Gali", "Breakfast", "Local forest guide"],
+        "highlights": ["Mushkpuri secret meadow", "Pipeline Track walk", "Kuldana sunrise ledge"],
+        "is_featured": True,
+    },
+]
 
 
 async def seed(admin_email: str, admin_password: str) -> None:
@@ -80,6 +184,22 @@ async def seed(admin_email: str, admin_password: str) -> None:
             s.add(PlacePhoto(place_id=place_id, source="wikimedia", **photo))
             photos_added += 1
 
+        guides_added = 0
+        for g in DEMO_GUIDES:
+            if await s.scalar(select(Guide.id).where(Guide.full_name == g["full_name"])):
+                continue
+            s.add(Guide(region_id=region_ids[g["region"]], **{k: v for k, v in g.items() if k != "region"}))
+            guides_added += 1
+
+        exps_added = 0
+        for e in DEMO_EXPERIENCES:
+            if await s.scalar(select(Experience.id).where(Experience.slug == e["slug"])):
+                continue
+            s.add(
+                Experience(region_id=region_ids[e["region"]], **{k: v for k, v in e.items() if k != "region"})
+            )
+            exps_added += 1
+
         existing_admin = await s.scalar(select(User).where(User.email == admin_email))
         if not existing_admin:
             s.add(
@@ -95,13 +215,14 @@ async def seed(admin_email: str, admin_password: str) -> None:
             existing_admin.password_hash = hash_password(admin_password)
         await s.commit()
         print(
-            f"Seeded {len(regions)} regions, {added} new places, {photos_added} photos, admin={admin_email}"
+            f"Seeded {len(regions)} regions, {added} places, {photos_added} photos, "
+            f"{guides_added} guides, {exps_added} experiences, admin={admin_email}"
         )
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--admin-email", default="admin@unmapped.pk")
-    ap.add_argument("--admin-password", default="1234")
+    ap.add_argument("--admin-email", default=os.getenv("ADMIN_EMAIL", "admin@unmapped.pk"))
+    ap.add_argument("--admin-password", default=os.getenv("ADMIN_PASSWORD", "1234"))
     a = ap.parse_args()
     asyncio.run(seed(a.admin_email, a.admin_password))

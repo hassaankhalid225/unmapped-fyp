@@ -1,5 +1,24 @@
-# Pilot TLS reverse proxy (VPS). Replace domain.
-api.unmapped.pk {
-  encode gzip
+# Production VPS TLS Reverse Proxy (Automatic Let's Encrypt HTTPS)
+# Domains are set via API_DOMAIN and ADMIN_DOMAIN in Code Base/.env
+
+{$API_DOMAIN:api.unmapped.pk} {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
   reverse_proxy api:8000
+}
+
+{$ADMIN_DOMAIN:admin.unmapped.pk} {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options SAMEORIGIN
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
+  reverse_proxy admin:3000
 }

@@ -1,0 +1,92 @@
+# Unmapped stack for a VPS that is SHARED with another project (SnipStream).
+#
+# Differences from docker-compose.prod.yml:
+#   - no Caddy service: the host's existing Caddy (SnipStream's, ports 80/443)
+#     reverse-proxies to `unmapped-api` / `unmapped-admin` over the external
+#     docker network `snipstream_default`.
+#   - service names are prefixed `unmapped-` so DNS names never collide with
+#     the other project's `redis`, `backend`, etc. on the shared network.
+#   - imresamu/postgis (multi-arch) because postgis/postgis has no arm64 build.
+#   - no host ports published; memory limits so ffmpeg jobs keep headroom.
+#
+# Deploy/update from your PC: bash infra/scripts/deploy_shared_vps.sh
+# On the server:  cd ~/unmapped/"Code Base" && docker compose -f docker-compose.shared-vps.yml up -d --build
+name: unmapped
+
+services:
+  unmapped-db:
+    image: imresamu/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-unmapped}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-unmapped}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unmapped} -d ${POSTGRES_DB:-unmapped}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+
+  unmapped-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "60", "1"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+
+  unmapped-api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-unmapped}:${POSTGRES_PASSWORD}@unmapped-db:5432/${POSTGRES_DB:-unmapped}
+      REDIS_URL: redis://unmapped-redis:6379/0
+      OSRM_URL: ${OSRM_URL:-}
+    depends_on:
+      unmapped-db: {condition: service_healthy}
+      unmapped-redis: {condition: service_healthy}
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m scripts.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --workers 2"
+    networks: [default, edge]
+    mem_limit: 1536m
+
+  unmapped-admin:
+    build:
+      context: ./apps/admin
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_URL: http://unmapped-api:8000/api/v1
+      USE_DUMMY_DATA: "false"
+      COOKIE_SECURE: "true"
+    depends_on:
+      unmapped-api: {condition: service_healthy}
+    networks: [default, edge]
+    mem_limit: 512m
+
+networks:
+  default: {}
+  edge:
+    # SnipStream's compose network, where its Caddy lives.
+    external: true
+    name: snipstream_default
+
+volumes:
+  pgdata:
+  redisdata:

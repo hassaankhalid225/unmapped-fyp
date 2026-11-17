@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,12 +26,16 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     redis_url: str = "redis://localhost:6379/0"
 
-    # --- Security
+    # --- Security & Google OAuth ("Continue with Google")
     jwt_secret: str = "change-me-in-env-local-dev-only-0123456789"
     jwt_algorithm: str = "HS256"
     access_token_ttl_min: int = 15
     refresh_token_ttl_days: int = 30
+    password_reset_ttl_min: int = 30
     google_client_ids: list[str] = Field(default_factory=list)
+    google_web_client_id: str | None = None
+    google_android_client_id: str | None = None
+    google_ios_client_id: str | None = None
     hash_salt: str = "change-me-too"  # for hashing social author handles
 
     # --- Rate limits
@@ -43,6 +48,8 @@ class Settings(BaseSettings):
     max_trip_days: int = 10
     default_stability_ratio: float = 0.5
     hazard_route_buffer_m: int = 5000
+    family_share_max_hours: int = 72
+    platform_commission_pct: int = 10
 
     # --- Integrations
     osrm_url: str | None = "http://localhost:5000"
@@ -52,9 +59,40 @@ class Settings(BaseSettings):
     google_places_api_key: str | None = None
     http_timeout_s: float = 10.0
 
-    # --- ML
+    # --- Optional SMTP (for forgot-password emails in production)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str = "noreply@unmapped.pk"
+
+    # --- ML & Monitoring
     ml_artifacts_dir: str = "../../ml/artifacts"
     sentry_dsn: str | None = None
+
+    @field_validator("cors_origins", "google_client_ids", mode="before")
+    @classmethod
+    def _parse_str_list(cls, v: Any) -> list[str]:
+        if v is None or v == "":
+            return []
+        if isinstance(v, list):
+            return [str(x).strip() for x in v if str(x).strip()]
+        if isinstance(v, str):
+            s = v.strip()
+            if s.startswith("["):
+                parsed = json.loads(s)
+                return [str(x).strip() for x in parsed if str(x).strip()]
+            return [item.strip() for item in s.split(",") if item.strip()]
+        return list(v)
+
+    @property
+    def effective_google_client_ids(self) -> list[str]:
+        """Combined list of accepted Google OAuth client IDs (Web + Android + iOS)."""
+        ids = list(self.google_client_ids)
+        for cid in (self.google_web_client_id, self.google_android_client_id, self.google_ios_client_id):
+            if cid and cid.strip() and cid.strip() not in ids:
+                ids.append(cid.strip())
+        return ids
 
     @model_validator(mode="after")
     def _check_secrets(self) -> Settings:

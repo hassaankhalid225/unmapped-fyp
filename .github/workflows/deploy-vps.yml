@@ -1,0 +1,56 @@
+name: Deploy Backend & Admin to VPS
+
+# Deploys the Unmapped API + admin to the VPS it SHARES with SnipStream
+# (docker-compose.shared-vps.yml; SnipStream's Caddy serves the HTTPS hostnames).
+# The repo is private, so the server never pulls from GitHub: this job checks
+# out the code and ships it over SSH with infra/scripts/deploy_shared_vps.sh,
+# the same script you run from your PC.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   VPS_HOST     server IP
+#   VPS_USER     SSH user (ubuntu)
+#   VPS_SSH_KEY  private key of the dedicated deploy key (not your personal key)
+# Optional: secret VPS_PORT (default 22).
+# Runs on manual "Run workflow"; it runs automatically on push to main only
+# if the repository variable ENABLE_VPS_DEPLOY is set to true.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Code Base/services/api/**"
+      - "Code Base/apps/admin/**"
+      - "Code Base/ml/**"
+      - "Code Base/docker-compose.shared-vps.yml"
+      - "Code Base/infra/**"
+      - ".github/workflows/deploy-vps.yml"
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_VPS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Ship code, rebuild, wait for health
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          SSH_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: SSH_KEY="$HOME/.ssh/deploy_key" bash "Code Base/infra/scripts/deploy_shared_vps.sh"

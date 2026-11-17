@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, status
 
 from app.api.deps import CurrentUser, SessionDep
+from app.modules.places.schemas import PlaceSummary
 from app.modules.users.repository import UserRepository
-from app.modules.users.schemas import PreferencesIn, UserOut, UserUpdate
+from app.modules.users.schemas import PassportOut, PreferencesIn, UserOut, UserUpdate
 from app.modules.users.service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -32,3 +35,25 @@ async def set_preferences(data: PreferencesIn, user: CurrentUser, session: Sessi
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(user: CurrentUser, session: SessionDep) -> None:
     await _svc(session).delete_account(user)
+
+
+# --- saved places (wishlist)
+@router.get("/me/saved-places", response_model=list[PlaceSummary])
+async def list_saved_places(user: CurrentUser, session: SessionDep) -> list[PlaceSummary]:
+    return await _svc(session).list_saved_places(user.id)
+
+
+@router.post("/me/saved-places/{place_id}", response_model=PlaceSummary, status_code=status.HTTP_201_CREATED)
+async def save_place(place_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> PlaceSummary:
+    return await _svc(session).save_place(user.id, place_id)
+
+
+@router.delete("/me/saved-places/{place_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def unsave_place(place_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> None:
+    await _svc(session).unsave_place(user.id, place_id)
+
+
+# --- explorer passport (check-ins)
+@router.get("/me/checkins", response_model=PassportOut)
+async def my_checkins(user: CurrentUser, session: SessionDep) -> PassportOut:
+    return await _svc(session).passport(user.id)

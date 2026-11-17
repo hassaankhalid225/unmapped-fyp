@@ -104,12 +104,39 @@ The live OpenAPI docs are at `/docs` (Swagger) and `/redoc`, generated from code
 ```
 
 ### Hazards & weather
-| GET `/hazards/active?bbox=minLng,minLat,maxLng,maxLat` | GET `/weather/daily?lat=&lng=&start=&days=` |
+| GET `/hazards/active?bbox=minLng,minLat,maxLng,maxLat` | POST `/hazards/classify-text` | GET `/hazards/replay-benchmark` | GET `/weather/daily?lat=&lng=&start=&days=` |
+
+### Auth password reset & User wishlist / passport
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/forgot-password` `{email}` | Sends 6-digit time-bound reset code (SMTP optional) |
+| POST | `/auth/reset-password` `{token, new_password}` | Resets password & revokes refresh tokens |
+| GET/POST/DELETE | `/users/me/saved-places[/{place_id}]` | User saved places (wishlist) |
+| GET | `/users/me/checkins` | Visited places passport & explorer tier |
+
+### Guides, Experiences & Bookings
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/guides` / `/guides/{id}` | Verified local guides by region |
+| GET | `/experiences` / `/experiences/{id}` | Curated regional tour packages |
+| POST/GET | `/bookings` | Create & list bookings (PKR + platform commission) |
+| PATCH | `/bookings/{id}/cancel` | Cancel own booking |
+
+### Social & Safety (opt-in, time-bound, revocable)
+| Method | Path | Purpose |
+|---|---|---|
+| POST/GET/DELETE | `/trips/{trip_id}/shares[/{share_id}]` | Opt-in time-bound family live location share |
+| POST/GET | `/trips/shares/{share_code}[/ping]` | Update or view live location (404 when expired/revoked) |
+| POST/GET/DELETE | `/trips/{trip_id}/invite`, `/trips/join/{code}`, `/trips/{trip_id}/members` | Group trip collaboration |
+| GET/POST/DELETE | `/trips/{trip_id}/photos[/{photo_id}]` | Trip photo album |
+| GET/POST | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` | User alerts & notifications |
 
 ### Admin (role ≥ moderator)
 | Method | Path |
 |---|---|
 | GET | `/admin/stats` |
+| GET | `/admin/analytics?region_id=` |
+| GET/PATCH | `/admin/bookings[/{id}]` |
 | GET | `/admin/candidates?status=&region=&sort=-credibility` |
 | POST | `/admin/candidates/{id}/approve` `{name?, lat?, lng?, category, safety_tier, best_months}` |
 | POST | `/admin/candidates/{id}/reject` `{reason}` |

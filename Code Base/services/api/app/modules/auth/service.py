@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import secrets
 from datetime import UTC, datetime, timedelta
 
 from app.core.config import settings
-from app.core.errors import ConflictError, UnauthorizedError
+from app.core.errors import ConflictError, DomainValidationError, UnauthorizedError
 from app.core.security import (
     create_access_token,
     hash_password,
@@ -11,8 +12,9 @@ from app.core.security import (
     new_refresh_token,
     verify_password,
 )
-from app.modules.auth.schemas import LoginIn, RegisterIn, TokenPair
-from app.modules.users.models import RefreshToken, User
+from app.integrations.mailer import send_email
+from app.modules.auth.schemas import ForgotPasswordOut, LoginIn, RegisterIn, TokenPair
+from app.modules.users.models import PasswordResetToken, RefreshToken, User
 from app.modules.users.repository import UserRepository
 
 
@@ -60,7 +62,9 @@ class AuthService:
             info = id_token.verify_oauth2_token(id_token_str, g_requests.Request())
         except ValueError as e:
             raise UnauthorizedError("Invalid Google token", code="invalid_google_token") from e
-        if settings.google_client_ids and info.get("aud") not in settings.google_client_ids:
+
+        accepted_ids = settings.effective_google_client_ids
+        if accepted_ids and info.get("aud") not in accepted_ids:
             raise UnauthorizedError("Google token audience mismatch", code="invalid_google_token")
 
         user = await self.users.get_by_google_sub(info["sub"]) or await self.users.get_by_email(info["email"])
@@ -75,6 +79,8 @@ class AuthService:
             )
         elif not user.google_sub:
             user.google_sub = info["sub"]
+        if not user.is_active:
+            raise UnauthorizedError("Account disabled", code="inactive_user")
         return await self._issue(user, user_agent)
 
     async def refresh(self, raw: str, user_agent: str | None = None) -> TokenPair:
@@ -90,3 +96,44 @@ class AuthService:
 
     async def logout(self, raw: str) -> None:
         await self.users.revoke_refresh(hash_token(raw))
+
+    async def forgot_password(self, email: str) -> ForgotPasswordOut:
+        user = await self.users.get_by_email(email)
+        if user is None or not user.is_active:
+            # Always return 200 to prevent account enumeration
+            return ForgotPasswordOut()
+
+        raw_code = f"{secrets.randbelow(900000) + 100000}"  # 6-digit reset code
+        await self.users.add_password_reset(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hash_token(raw_code),
+                expires_at=datetime.now(UTC) + timedelta(minutes=settings.password_reset_ttl_min),
+            )
+        )
+        sent = await send_email(
+            to_email=user.email,
+            subject="Unmapped — Password Reset Code",
+            body=(
+                f"Salam {user.full_name},\n\n"
+                f"Your Unmapped password reset code is: {raw_code}\n"
+                f"This code expires in {settings.password_reset_ttl_min} minutes.\n\n"
+                "If you did not request this, you can safely ignore this email."
+            ),
+        )
+        dev_token = raw_code if (not sent and settings.environment in {"local", "test"}) else None
+        return ForgotPasswordOut(dev_token=dev_token)
+
+    async def reset_password(self, raw_token: str, new_password: str) -> None:
+        token = await self.users.get_password_reset(hash_token(raw_token.strip()))
+        now = datetime.now(UTC)
+        if token is None or token.used_at is not None or token.expires_at < now:
+            raise DomainValidationError("Invalid or expired reset code", code="invalid_reset_token")
+        user = await self.users.get(token.user_id)
+        if user is None or not user.is_active:
+            raise DomainValidationError("User account not available", code="inactive_user")
+
+        user.password_hash = hash_password(new_password)
+        token.used_at = now
+        await self.users.revoke_all_refresh(user.id)
+        await self.users.s.flush()

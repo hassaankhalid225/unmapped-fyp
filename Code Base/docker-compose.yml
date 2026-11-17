@@ -1,4 +1,4 @@
-# Local/dev & pilot stack. `make up` · `make down` · `make logs`
+# Local/dev stack. `make up` · `make down` · `make logs`
 name: unmapped
 
 services:
@@ -28,7 +28,9 @@ services:
     ports: ["5000:5000"]
 
   api:
-    build: ./services/api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
     env_file:
       - path: .env
         required: false
@@ -44,11 +46,13 @@ services:
 
   admin:
     profiles: ["web"]
-    image: node:20-alpine
-    working_dir: /app
-    volumes: ["./apps/admin:/app"]
-    environment: {API_URL: "http://api:8000/api/v1"}
-    command: sh -c "npm ci && npm run build && npm start"
+    build:
+      context: ./apps/admin
+      dockerfile: Dockerfile
+    environment:
+      API_URL: "http://api:8000/api/v1"
+      USE_DUMMY_DATA: "${USE_DUMMY_DATA:-false}"
+      COOKIE_SECURE: "false"
     ports: ["3000:3000"]
     depends_on: [api]
 

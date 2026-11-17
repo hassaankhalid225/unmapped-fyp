@@ -102,3 +102,28 @@ class HazardSource(StrEnum):
     NHA = "nha"
     ADMIN = "admin"
     USER = "user"
+
+
+class BookingStatus(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class BookingType(StrEnum):
+    GUIDE = "guide"
+    EXPERIENCE = "experience"
+
+
+class NotificationType(StrEnum):
+    HAZARD = "hazard"
+    BOOKING = "booking"
+    VERIFICATION = "verification"
+    TRIP = "trip"
+    SYSTEM = "system"
+
+
+class GroupRole(StrEnum):
+    OWNER = "owner"
+    MEMBER = "member"

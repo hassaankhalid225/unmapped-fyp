@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -34,3 +35,19 @@ class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
     avatar_url: str | None = None
     home_city: str | None = Field(default=None, max_length=80)
+
+
+class VisitedCheckInOut(BaseModel):
+    id: uuid.UUID
+    place_id: uuid.UUID
+    place_name: str
+    category: PlaceCategory
+    is_hidden: bool
+    checked_in_at: datetime
+
+
+class PassportOut(BaseModel):
+    total_visits: int
+    hidden_spots_discovered: int
+    explorer_tier: str
+    visits: list[VisitedCheckInOut]
