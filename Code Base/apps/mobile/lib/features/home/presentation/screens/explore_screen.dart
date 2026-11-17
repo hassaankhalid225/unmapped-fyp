@@ -20,6 +20,9 @@ class ExploreScreen extends ConsumerStatefulWidget {
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   String _selectedCategory = 'All';
+  String _selectedRegion = 'All';
+  int _maxBudget = 120000;
+  int _selectedDuration = 0; // 0: All, 1: 1-3d, 2: 4-5d, 3: 6+d
 
   static const _categories = [
     'All',
@@ -30,15 +33,213 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     'Lakes',
   ];
 
+  static const _regions = [
+    'All',
+    'Swat',
+    'Murree',
+    'Hunza',
+    'Skardu',
+    'Kumrat',
+  ];
+
+  bool get _hasActiveFilters =>
+      _selectedRegion != 'All' || _maxBudget < 120000 || _selectedDuration > 0;
+
+  void _showFilterSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Container(
+              padding: EdgeInsets.only(
+                top: 16,
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.paddingOf(ctx).bottom + 20,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.line,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Filter Expeditions',
+                        style: AppTypography.serif(
+                          size: 22,
+                          weight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(() {
+                            _selectedRegion = 'All';
+                            _maxBudget = 120000;
+                            _selectedDuration = 0;
+                          });
+                          setState(() {});
+                        },
+                        child: Text(
+                          'Reset',
+                          style: AppTypography.sans(
+                            size: 13,
+                            weight: FontWeight.w600,
+                            color: AppColors.forestGreen,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Region / Valley', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.ink)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final r in _regions)
+                        ChoiceChip(
+                          label: Text(r),
+                          selected: _selectedRegion == r,
+                          selectedColor: AppColors.forestGreen,
+                          labelStyle: TextStyle(
+                            color: _selectedRegion == r ? Colors.white : AppColors.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                          onSelected: (_) => setSheetState(() => _selectedRegion = r),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Duration', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.ink)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _durationChip(ctx, setSheetState, 'Any', 0),
+                      const SizedBox(width: 8),
+                      _durationChip(ctx, setSheetState, '1-3 Days', 1),
+                      const SizedBox(width: 8),
+                      _durationChip(ctx, setSheetState, '4-5 Days', 2),
+                      const SizedBox(width: 8),
+                      _durationChip(ctx, setSheetState, '6+ Days', 3),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Max Budget (PKR)', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.ink)),
+                      Text(Fmt.pkr(_maxBudget), style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.forestGreen)),
+                    ],
+                  ),
+                  Slider(
+                    value: _maxBudget.toDouble(),
+                    min: 15000,
+                    max: 120000,
+                    divisions: 7,
+                    activeColor: AppColors.forestGreen,
+                    onChanged: (v) => setSheetState(() => _maxBudget = v.toInt()),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.forestGreen,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                      ),
+                      onPressed: () {
+                        setState(() {});
+                        Navigator.pop(sheetContext);
+                      },
+                      child: Text(
+                        'Apply Filters',
+                        style: AppTypography.sans(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: AppColors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _durationChip(BuildContext context, StateSetter setSheetState, String label, int value) {
+    final isSelected = _selectedDuration == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setSheetState(() => _selectedDuration = value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.forestGreen : AppColors.surfaceGrey,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: isSelected ? AppColors.forestGreen : AppColors.cardBorder),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     const allExperiences = ExperiencesData.all;
     final featured = allExperiences.firstWhere((e) => e.isRecommended, orElse: () => allExperiences.first);
 
-    final filtered = _selectedCategory == 'All'
-        ? allExperiences
-        : allExperiences.where((e) => e.category.toLowerCase() == _selectedCategory.toLowerCase()).toList();
+    final filtered = allExperiences.where((e) {
+      if (_selectedCategory != 'All' && e.category.toLowerCase() != _selectedCategory.toLowerCase()) {
+        return false;
+      }
+      if (_selectedRegion != 'All' && !e.location.toLowerCase().contains(_selectedRegion.toLowerCase())) {
+        return false;
+      }
+      if (e.pricePkr > _maxBudget) {
+        return false;
+      }
+      if (_selectedDuration == 1 && e.days > 3) return false;
+      if (_selectedDuration == 2 && (e.days < 4 || e.days > 5)) return false;
+      if (_selectedDuration == 3 && e.days < 6) return false;
+      return true;
+    }).toList();
 
     return Scaffold(
       backgroundColor: AppColors.snow,
@@ -98,14 +299,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   // Filter Button
                   Pressable(
                     label: 'Filter',
-                    onTap: () => context.push(Routes.search),
+                    onTap: () => _showFilterSheet(context),
                     child: Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.white,
+                        color: _hasActiveFilters ? AppColors.forestGreen : AppColors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.line),
+                        border: Border.all(color: _hasActiveFilters ? AppColors.forestGreen : AppColors.line),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.04),
@@ -114,10 +315,28 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.tune_rounded,
-                        color: AppColors.ink,
-                        size: 20,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            color: _hasActiveFilters ? AppColors.white : AppColors.ink,
+                            size: 20,
+                          ),
+                          if (_hasActiveFilters)
+                            Positioned(
+                              top: 13,
+                              right: 13,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.marigold,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -228,6 +447,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
           ],
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: AppSizes.navClearance - 8),
+        child: FloatingActionButton.extended(
+          backgroundColor: AppColors.forestGreenDark,
+          elevation: 4,
+          icon: const Icon(Icons.map_rounded, color: AppColors.marigold, size: 20),
+          label: Text(
+            'Explore Map',
+            style: AppTypography.sans(
+              size: 13,
+              weight: FontWeight.w700,
+              color: AppColors.white,
+            ),
+          ),
+          onPressed: () => context.push(Routes.map),
         ),
       ),
     );
@@ -409,12 +646,14 @@ class _FeaturedHeroCard extends ConsumerWidget {
   }
 }
 
-class _ExperienceRowCard extends StatelessWidget {
+class _ExperienceRowCard extends ConsumerWidget {
   const _ExperienceRowCard({required this.experience});
   final ExperienceItem experience;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSaved = ref.watch(userDataProvider).ids(UserKeys.saved).contains(experience.id);
+
     return Pressable(
       label: experience.title,
       onTap: () => context.push(Routes.experience(experience.id)),
@@ -489,10 +728,25 @@ class _ExperienceRowCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Icon(
-                  Icons.more_horiz_rounded,
-                  color: AppColors.muted,
-                  size: 20,
+                GestureDetector(
+                  onTap: () {
+                    final nowSaved = !isSaved;
+                    ref.read(userDataProvider.notifier).toggle(UserKeys.saved, experience.id);
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppColors.forestGreenDark,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        content: Text(nowSaved ? 'Saved ${experience.title} to Wishlist' : 'Removed from Wishlist'),
+                      ),
+                    );
+                  },
+                  child: Icon(
+                    isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    color: isSaved ? AppColors.danger : AppColors.muted,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(height: 18),
                 Row(
@@ -518,3 +772,4 @@ class _ExperienceRowCard extends StatelessWidget {
     );
   }
 }
+

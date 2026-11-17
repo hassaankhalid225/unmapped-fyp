@@ -7,60 +7,168 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/storage/local_cache.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/valley_scene.dart';
 import '../../data/trip_models.dart';
+import '../../data/trips_repository.dart';
 import '../providers/trips_providers.dart';
 
-class MyTripsScreen extends ConsumerWidget {
+class MyTripsScreen extends ConsumerStatefulWidget {
   const MyTripsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyTripsScreen> createState() => _MyTripsScreenState();
+}
+
+class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
+  int _selectedFilter = 0; // 0: All, 1: Upcoming, 2: Offline
+
+  @override
+  Widget build(BuildContext context) {
     final trips = ref.watch(myTripsProvider);
-    final text = Theme.of(context).textTheme;
-    final hasTrips = trips.isNotEmpty;
+    final cache = ref.watch(localCacheProvider);
+
+    // Apply filtering
+    final filtered = trips.where((t) {
+      if (_selectedFilter == 1) {
+        // Upcoming: start date is within last 1 day or future
+        final threshold = DateTime.now().subtract(const Duration(days: 1));
+        return t.startDate.isAfter(threshold);
+      } else if (_selectedFilter == 2) {
+        return cache.hasTrip(t.id);
+      }
+      return true;
+    }).toList();
+
     return Scaffold(
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: hasTrips
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: AppSizes.navClearance - AppSpacing.md),
-              child: SizedBox(
-                width: 170,
-                child: PrimaryButton(
-                  accent: true,
-                  icon: Icons.add_rounded,
-                  label: AppStrings.planTrip,
-                  onPressed: () => context.push(Routes.plan),
-                ),
-              ),
-            )
-          : null,
+      backgroundColor: AppColors.snow,
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Luxury Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md),
-              child: Reveal(child: Text(AppStrings.myTrips, style: text.displayMedium)),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your Journeys',
+                          style: AppTypography.serif(
+                            size: 30,
+                            weight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        AppSpacing.gapXs,
+                        Text(
+                          'AI-crafted routes & verified hidden spots',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.muted,
+                                letterSpacing: 0.1,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    onTap: () => context.push(Routes.plan),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs + 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.forestGreen,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add_rounded, size: 16, color: AppColors.white),
+                          AppSpacing.gapXs,
+                          Text(
+                            'Plan New',
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+
+            AppSpacing.gapMd,
+
+            // Filter Tabs
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppColors.lightGrey,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  children: [
+                    _FilterTab(
+                      label: 'All Journeys (${trips.length})',
+                      isSelected: _selectedFilter == 0,
+                      onTap: () => setState(() => _selectedFilter = 0),
+                    ),
+                    _FilterTab(
+                      label: 'Upcoming',
+                      isSelected: _selectedFilter == 1,
+                      onTap: () => setState(() => _selectedFilter = 1),
+                    ),
+                    _FilterTab(
+                      label: 'Offline Ready',
+                      isSelected: _selectedFilter == 2,
+                      onTap: () => setState(() => _selectedFilter = 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            AppSpacing.gapMd,
+
+            // Content List or Empty State
             Expanded(
-              child: trips.isEmpty
-                  ? const _NoTrips()
+              child: filtered.isEmpty
+                  ? _EmptyTripsView(
+                      filterIndex: _selectedFilter,
+                      onReset: () => setState(() => _selectedFilter = 0),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.lg,
-                        0,
+                        AppSpacing.xs,
                         AppSpacing.lg,
-                        AppSizes.fabClearance,
+                        AppSizes.fabClearance + AppSpacing.lg,
                       ),
-                      itemCount: trips.length,
-                      separatorBuilder: (_, __) => AppSpacing.gapSm,
-                      itemBuilder: (_, i) => Reveal(index: i + 1, child: _TripCard(trip: trips[i])),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => AppSpacing.gapMd,
+                      itemBuilder: (context, i) => Reveal(
+                        index: i + 1,
+                        child: _LuxuryTripCard(trip: filtered[i]),
+                      ),
                     ),
             ),
           ],
@@ -70,85 +178,504 @@ class MyTripsScreen extends ConsumerWidget {
   }
 }
 
-class _TripCard extends ConsumerWidget {
-  const _TripCard({required this.trip});
-  final TripListItem trip;
+class _FilterTab extends StatelessWidget {
+  const _FilterTab({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    final saved = ref.watch(localCacheProvider).hasTrip(trip.id);
-    final end = trip.startDate.add(Duration(days: trip.days - 1));
-    final dates =
-        trip.days == 1 ? Fmt.date(trip.startDate) : AppStrings.dateRange(Fmt.date(trip.startDate), Fmt.date(end));
-    return Pressable(
-      label: trip.title,
-      onTap: () => context.push(Routes.trip(trip.id)),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: AppSizes.tripScene, child: ValleyScene(kind: SceneKind.forText(trip.title))),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md - 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(trip.title, style: text.headlineSmall)),
-                      if (saved) const TagLabel(text: AppStrings.downloaded),
-                    ],
-                  ),
-                  Text('$dates, ${AppStrings.dayCount(trip.days)}', style: text.bodySmall),
-                ],
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            boxShadow: isSelected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x12000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? AppColors.forestGreen : AppColors.muted,
+                ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _NoTrips extends StatelessWidget {
-  const _NoTrips();
+class _LuxuryTripCard extends ConsumerWidget {
+  const _LuxuryTripCard({required this.trip});
+  final TripListItem trip;
+
+  void _confirmDelete(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+        title: Text(
+          AppStrings.deleteTrip,
+          style: AppTypography.serif(size: 20, color: AppColors.ink),
+        ),
+        content: const Text(
+          AppStrings.deleteTripBody,
+          style: TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.muted)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: AppColors.white,
+            ),
+            onPressed: () {
+              ref.read(tripsRepositoryProvider).delete(trip.id);
+              ref.invalidate(myTripsProvider);
+              Navigator.of(c).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Journey removed from your plans.'),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final isOffline = ref.watch(localCacheProvider).hasTrip(trip.id);
+    final end = trip.startDate.add(Duration(days: trip.days - 1));
+    final dates = trip.days == 1
+        ? Fmt.date(trip.startDate)
+        : AppStrings.dateRange(Fmt.date(trip.startDate), Fmt.date(end));
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.card,
+        side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Scenic Top Header
+          SizedBox(
+            height: 136,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ValleyScene(kind: SceneKind.forText(trip.title)),
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x00000000),
+                        Color(0x73000000),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Top Left Pill
+                Positioned(
+                  top: AppSpacing.sm,
+                  left: AppSpacing.sm,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isOffline ? AppColors.forestGreen : const Color(0x8C000000),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isOffline ? Icons.offline_pin_rounded : Icons.verified_rounded,
+                          size: 13,
+                          color: AppColors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isOffline ? 'Offline Ready' : 'AI Feasible Route',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Top Right Action Menu
+                Positioned(
+                  top: AppSpacing.xs,
+                  right: AppSpacing.xs,
+                  child: PopupMenuButton<String>(
+                    shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+                    icon: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: const BoxDecoration(
+                        color: Color(0x66000000),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.more_horiz_rounded, color: AppColors.white, size: 18),
+                    ),
+                    onSelected: (val) {
+                      if (val == 'offline') {
+                        ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Downloaded full itinerary for offline use!'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      } else if (val == 'delete') {
+                        _confirmDelete(context, ref);
+                      } else if (val == 'reroute') {
+                        context.push(Routes.trip(trip.id));
+                      }
+                    },
+                    itemBuilder: (c) => [
+                      PopupMenuItem(
+                        value: 'offline',
+                        child: Row(
+                          children: [
+                            Icon(
+                              isOffline ? Icons.check_circle_outline : Icons.download_rounded,
+                              size: 18,
+                              color: AppColors.forestGreen,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(isOffline ? 'Update Offline Copy' : 'Download Offline'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'reroute',
+                        child: Row(
+                          children: [
+                            Icon(Icons.alt_route_rounded, size: 18, color: AppColors.ink),
+                            SizedBox(width: 8),
+                            Text('Re-route / Modify'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuDivider(),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
+                            SizedBox(width: 8),
+                            Text('Delete Journey', style: TextStyle(color: AppColors.danger)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Bottom Title Overlay
+                Positioned(
+                  bottom: AppSpacing.sm,
+                  left: AppSpacing.md,
+                  right: AppSpacing.md,
+                  child: Text(
+                    trip.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.serif(
+                      size: 20,
+                      weight: FontWeight.w700,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Card Body
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Info badges row
+                Row(
+                  children: [
+                    _MetaBadge(
+                      icon: Icons.calendar_month_outlined,
+                      label: dates,
+                    ),
+                    AppSpacing.gapSm,
+                    _MetaBadge(
+                      icon: Icons.timelapse_rounded,
+                      label: AppStrings.dayCount(trip.days),
+                      color: AppColors.forestGreen,
+                    ),
+                  ],
+                ),
+
+                AppSpacing.gapSm,
+
+                // Highlights Row
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded, size: 16, color: AppColors.marigold),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Includes verified hidden spots',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '100% Feasible',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.forestGreen,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Divider(height: 1, color: AppColors.line),
+                ),
+
+                // Bottom Action Buttons
+                Row(
+                  children: [
+                    // Offline quick toggle
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      onTap: () {
+                        ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(isOffline
+                                ? 'Offline data refreshed for ${trip.title}!'
+                                : 'Downloaded ${trip.title} for offline mountain use!'),
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor: AppColors.forestGreen,
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isOffline ? const Color(0x1A1B4332) : AppColors.lightGrey,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          isOffline ? Icons.cloud_done_rounded : Icons.cloud_download_outlined,
+                          size: 19,
+                          color: isOffline ? AppColors.forestGreen : AppColors.muted,
+                        ),
+                      ),
+                    ),
+
+                    AppSpacing.gapSm,
+
+                    // View Itinerary Button
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.forestGreen,
+                          foregroundColor: AppColors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                        ),
+                        onPressed: () => context.push(Routes.trip(trip.id)),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'View Day-by-Day Route',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                            ),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, size: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaBadge extends StatelessWidget {
+  const _MetaBadge({
+    required this.icon,
+    required this.label,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? AppColors.muted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceGrey,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: const Color(0x99E5E7EB)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: c),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: c,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyTripsView extends StatelessWidget {
+  const _EmptyTripsView({
+    required this.filterIndex,
+    required this.onReset,
+  });
+
+  final int filterIndex;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: AppSizes.navClearance),
-      children: [
-        const SizedBox(height: AppSizes.exploreHero * 0.8, child: AnimatedValleyScene(ground: AppColors.snow)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-          child: Column(
-            children: [
-              Reveal(child: Text(AppStrings.noTrips, style: text.displaySmall, textAlign: TextAlign.center)),
-              AppSpacing.gapSm,
-              Reveal(
-                index: 1,
-                child: Text(
-                  AppStrings.noTripsBody,
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge?.copyWith(color: AppColors.muted),
-                ),
+    final isFiltered = filterIndex != 0;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(
+                color: Color(0x141B4332),
+                shape: BoxShape.circle,
               ),
-              AppSpacing.gapLg,
-              Reveal(
-                index: 2,
-                child: PrimaryButton(
-                  accent: true,
-                  label: AppStrings.planTrip,
-                  onPressed: () => context.push(Routes.plan),
-                ),
+              child: const Icon(
+                Icons.landscape_rounded,
+                size: 42,
+                color: AppColors.forestGreen,
               ),
-            ],
-          ),
+            ),
+            AppSpacing.gapMd,
+            Text(
+              isFiltered ? 'No Trips in this Filter' : AppStrings.noTrips,
+              style: AppTypography.serif(size: 24, color: AppColors.ink),
+              textAlign: TextAlign.center,
+            ),
+            AppSpacing.gapSm,
+            Text(
+              isFiltered
+                  ? 'No journeys matched your selected filter. Switch back to all journeys or plan a new one.'
+                  : AppStrings.noTripsBody,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(color: AppColors.muted, height: 1.4),
+            ),
+            AppSpacing.gapLg,
+            if (isFiltered)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.forestGreen,
+                  side: const BorderSide(color: AppColors.forestGreen),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                onPressed: onReset,
+                child: const Text('Show All Journeys'),
+              )
+            else
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.forestGreen,
+                  foregroundColor: AppColors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  elevation: 2,
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: const Text(
+                  'Plan with AI Optimizer',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                onPressed: () => context.push(Routes.plan),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

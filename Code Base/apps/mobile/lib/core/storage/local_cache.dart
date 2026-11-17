@@ -38,6 +38,7 @@ class LocalCache {
         StorageKeys.recentSearches,
         jsonEncode([q, ...recentSearches.where((e) => e != q)].take(AppConstants.recentSearchLimit).toList()),
       );
+  Future<void> clearRecentSearches() => _settings.delete(StorageKeys.recentSearches);
 
   // offline trips
   Future<void> saveTrip(String id, Map<String, dynamic> bundle) => _trips.put(id, jsonEncode(bundle));
