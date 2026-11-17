@@ -167,7 +167,10 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                       separatorBuilder: (_, __) => AppSpacing.gapMd,
                       itemBuilder: (context, i) => Reveal(
                         index: i + 1,
-                        child: _LuxuryTripCard(trip: filtered[i]),
+                        child: _LuxuryTripCard(
+                          trip: filtered[i],
+                          onRefresh: () => setState(() {}),
+                        ),
                       ),
                     ),
             ),
@@ -226,8 +229,9 @@ class _FilterTab extends StatelessWidget {
 }
 
 class _LuxuryTripCard extends ConsumerWidget {
-  const _LuxuryTripCard({required this.trip});
+  const _LuxuryTripCard({required this.trip, required this.onRefresh});
   final TripListItem trip;
+  final VoidCallback onRefresh;
 
   void _confirmDelete(BuildContext context, WidgetRef ref) {
     showDialog<void>(
@@ -255,6 +259,7 @@ class _LuxuryTripCard extends ConsumerWidget {
             onPressed: () {
               ref.read(tripsRepositoryProvider).delete(trip.id);
               ref.invalidate(myTripsProvider);
+              onRefresh();
               Navigator.of(c).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -279,14 +284,16 @@ class _LuxuryTripCard extends ConsumerWidget {
         ? Fmt.date(trip.startDate)
         : AppStrings.dateRange(Fmt.date(trip.startDate), Fmt.date(end));
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.card,
-        side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    return GestureDetector(
+      onTap: () => context.push(Routes.trip(trip.id)),
+      child: Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.card,
+          side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Scenic Top Header
@@ -497,6 +504,7 @@ class _LuxuryTripCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                       onTap: () {
                         ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
+                        onRefresh();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(isOffline
@@ -553,6 +561,7 @@ class _LuxuryTripCard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

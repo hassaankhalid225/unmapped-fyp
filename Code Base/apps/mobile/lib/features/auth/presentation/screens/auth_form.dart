@@ -31,11 +31,36 @@ class AuthScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Reveal(child: Text(title, style: text.displayMedium)),
+                  Reveal(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.forestGreenLight,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0F000000),
+                              blurRadius: 10,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/icons/logo_mark.png',
+                          width: 36,
+                          height: 36,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Reveal(index: 1, child: Text(title, style: text.displayMedium)),
                   AppSpacing.gapXs,
-                  Reveal(index: 1, child: Text(subtitle, style: text.bodyLarge?.copyWith(color: AppColors.muted))),
+                  Reveal(index: 2, child: Text(subtitle, style: text.bodyLarge?.copyWith(color: AppColors.muted))),
                   AppSpacing.gapXl,
-                  for (final (i, c) in children.indexed) Reveal(index: i + 2, child: c),
+                  for (final (i, c) in children.indexed) Reveal(index: i + 3, child: c),
                 ],
               ),
             ),

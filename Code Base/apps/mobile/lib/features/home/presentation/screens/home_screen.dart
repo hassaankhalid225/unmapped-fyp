@@ -11,6 +11,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../account/data/user_data.dart';
 import '../../../places/presentation/providers/places_providers.dart';
 import '../../data/experiences_data.dart';
 
@@ -68,13 +69,10 @@ class HomeScreen extends ConsumerWidget {
                         // Stylized Logo & App Title
                         Row(
                           children: [
-                            Transform.rotate(
-                              angle: -0.4,
-                              child: const Icon(
-                                Icons.near_me_rounded,
-                                color: AppColors.white,
-                                size: 24,
-                              ),
+                            Image.asset(
+                              'assets/icons/logo_mark.png',
+                              width: 26,
+                              height: 26,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -434,13 +432,42 @@ class HomeScreen extends ConsumerWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const HiddenBadge(compact: true),
-                                Text(
-                                  AppStrings.safety(spot.safetyTier),
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.forestGreen,
-                                  ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      AppStrings.safety(spot.safetyTier),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.forestGreen,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () {
+                                        final isSaved = ref.read(userDataProvider).ids(UserKeys.saved).contains(spot.id);
+                                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, spot.id);
+                                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            backgroundColor: AppColors.forestGreenDark,
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            content: Text(!isSaved ? 'Saved ${spot.name} to Wishlist' : 'Removed from Wishlist'),
+                                          ),
+                                        );
+                                      },
+                                      child: Icon(
+                                        ref.watch(userDataProvider).ids(UserKeys.saved).contains(spot.id)
+                                            ? Icons.favorite_rounded
+                                            : Icons.favorite_border_rounded,
+                                        color: ref.watch(userDataProvider).ids(UserKeys.saved).contains(spot.id)
+                                            ? AppColors.danger
+                                            : AppColors.muted,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -538,6 +565,44 @@ class _PopularDestinationCard extends ConsumerWidget {
                       Colors.black.withValues(alpha: 0.85),
                     ],
                     stops: const [0.35, 0.65, 1.0],
+                  ),
+                ),
+              ),
+
+              // Top Right Bookmark Heart
+              Positioned(
+                top: 8,
+                right: 8,
+                child: GestureDetector(
+                  onTap: () {
+                    final isSaved = ref.read(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId);
+                    ref.read(userDataProvider.notifier).toggle(UserKeys.saved, dest.experienceId);
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppColors.forestGreenDark,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        content: Text(!isSaved ? 'Saved ${dest.name} to Wishlist' : 'Removed from Wishlist'),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      ref.watch(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId)
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: ref.watch(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId)
+                          ? AppColors.danger
+                          : AppColors.white,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),

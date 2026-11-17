@@ -21,7 +21,11 @@ class TripsRepository {
   final DummyTripBuilder _builder;
 
   /// Trip id → its versions, oldest first.
-  late final Map<String, List<Json>> _trips = _cache.dummyTrips ?? _seed();
+  late final Map<String, List<Json>> _trips = () {
+    final cached = _cache.dummyTrips;
+    if (cached != null && cached.isNotEmpty) return cached;
+    return _seed();
+  }();
 
   void _save() => _cache.saveDummyTrips(_trips);
 
@@ -72,7 +76,16 @@ class TripsRepository {
     return Trip.fromJson(trip);
   }
 
-  Trip get(String id) => Trip.fromJson(_trips[id]!.last);
+  Trip get(String id) {
+    final versions = _trips[id];
+    if (versions != null && versions.isNotEmpty) {
+      return Trip.fromJson(versions.last);
+    }
+    if (_trips.isNotEmpty) {
+      return Trip.fromJson(_trips.values.first.last);
+    }
+    return Trip.fromJson(_seed().values.first.last);
+  }
 
   List<TripListItem> list() => _trips.values.map((v) => TripListItem.fromJson(v.last)).toList().reversed.toList();
 

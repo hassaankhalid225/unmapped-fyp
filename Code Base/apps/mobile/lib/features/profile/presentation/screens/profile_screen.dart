@@ -403,6 +403,39 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
           ),
+
+          AppSpacing.gapXl,
+
+          // Brand Logo & Version Footer
+          Center(
+            child: Column(
+              children: [
+                Image.asset(
+                  'assets/icons/logo_mark.png',
+                  width: 38,
+                  height: 38,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${AppConstants.appName} v${AppConstants.appVersion}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.muted,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppConstants.tagline,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.mutedLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -13,6 +13,8 @@ import '../../../../core/widgets/place_image.dart';
 import '../../../../shared/models/json.dart';
 import '../../../../shared/models/place.dart';
 import '../../../home/data/experiences_data.dart';
+import '../../../trips/data/trips_repository.dart';
+import '../../../trips/presentation/providers/trips_providers.dart';
 import '../../data/user_data.dart';
 
 /// Luxury Editorial Wishlist Screen for Unmapped
@@ -97,7 +99,18 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen>
                   if (savedExperiences.isNotEmpty || savedPlaces.isNotEmpty)
                     InkWell(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      onTap: () => context.push(Routes.plan),
+                      onTap: () {
+                        if (savedExperiences.isNotEmpty) {
+                          final first = savedExperiences.first;
+                          final isMurree = first.location.toLowerCase().contains('murree') ||
+                              first.location.toLowerCase().contains('galiyat');
+                          final regionSlug = isMurree ? 'murree-galiyat' : 'swat-malam-jabba';
+                          final regions = ref.read(tripsRepositoryProvider).regions();
+                          final match = regions.firstWhere((r) => r.slug == regionSlug, orElse: () => regions.first);
+                          ref.read(planFormProvider.notifier).update((f) => f.copyWith(region: match, days: first.days));
+                        }
+                        context.push(Routes.plan);
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(

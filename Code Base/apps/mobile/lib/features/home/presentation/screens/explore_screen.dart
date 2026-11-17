@@ -554,7 +554,19 @@ class _FeaturedHeroCard extends ConsumerWidget {
                     ),
                     Pressable(
                       label: 'Save',
-                      onTap: () => ref.read(userDataProvider.notifier).toggle(UserKeys.saved, experience.id),
+                      onTap: () {
+                        final nowSaved = !isSaved;
+                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, experience.id);
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: AppColors.forestGreenDark,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            content: Text(nowSaved ? 'Saved ${experience.title} to Wishlist' : 'Removed from Wishlist'),
+                          ),
+                        );
+                      },
                       child: Container(
                         width: 38,
                         height: 38,

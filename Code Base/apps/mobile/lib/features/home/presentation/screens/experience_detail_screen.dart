@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/app_enums.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -11,6 +13,9 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../account/data/user_data.dart';
+import '../../../trips/data/trip_models.dart';
+import '../../../trips/data/trips_repository.dart';
+import '../../../trips/presentation/providers/trips_providers.dart';
 import '../../data/experiences_data.dart';
 
 class ExperienceDetailScreen extends ConsumerStatefulWidget {
@@ -235,8 +240,29 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                         onPressed: () {
                           Navigator.pop(sheetContext);
                           final bookingCode = 'UNM-PK-${(1000 + DateTime.now().microsecond % 9000)}';
-                          // Save to user saved list for quick offline viewing
-                          ref.read(userDataProvider.notifier).toggle(UserKeys.saved, exp.id);
+                          // 1. Add to user saved list
+                          ref.read(userDataProvider.notifier).addId(UserKeys.saved, exp.id);
+
+                          // 2. Create actual trip in repository so it appears in "Your Journeys"
+                          final isMurree = exp.location.toLowerCase().contains('murree') ||
+                              exp.location.toLowerCase().contains('galiyat');
+                          final req = TripRequest(
+                            regionSlug: isMurree ? 'murree-galiyat' : 'swat-malam-jabba',
+                            startLat: AppConstants.pakistanCenterLat,
+                            startLng: AppConstants.pakistanCenterLng,
+                            startLabel: AppConstants.defaultStartLabel,
+                            startDate: _bookingDate,
+                            days: exp.days,
+                            pace: Pace.normal,
+                            interests: const {PlaceCategory.viewpoint, PlaceCategory.lake, PlaceCategory.waterfall},
+                            budget: BudgetBand.mid,
+                            vehicle: VehicleType.car,
+                            people: _guestCount,
+                          );
+                          final created = ref.read(tripsRepositoryProvider).create(req);
+                          ref.read(tripsRepositoryProvider).rename(created.id, '${exp.title} Expedition');
+                          ref.invalidate(myTripsProvider);
+
                           _showBookingSuccessDialog(context, exp, bookingCode, totalPkr);
                         },
                         child: Text(

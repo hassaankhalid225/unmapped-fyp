@@ -30,7 +30,15 @@ class UserData {
   const UserData(this.json);
   final Json json;
 
-  Set<String> ids(String key) => ((json[key] as List<dynamic>?) ?? const []).cast<String>().toSet();
+  Set<String> ids(String key) {
+    final raw = json[key] as List<dynamic>?;
+    if (raw != null) return raw.cast<String>().toSet();
+    if (key == UserKeys.saved) {
+      // Default curated favorites so Wishlist is immediately active and informative
+      return {'swat-escape', 'malam-jabba-ski-resort'};
+    }
+    return const {};
+  }
   List<Json> items(String key) => ((json[key] as List<dynamic>?) ?? const []).cast<Json>();
   bool flag(String key, {bool fallback = true}) => json[key] as bool? ?? fallback;
   String? text(String key) => json[key] as String?;
