@@ -79,7 +79,7 @@ class UserService:
                 select(CheckIn, Place)
                 .join(Place, Place.id == CheckIn.place_id)
                 .where(CheckIn.user_id == user_id)
-                .order_by(CheckIn.checked_in_at.desc())
+                .order_by(CheckIn.created_at.desc())
             )
         ).all()
         visits = [
@@ -89,7 +89,7 @@ class UserService:
                 place_name=p.name,
                 category=p.category,
                 is_hidden=p.is_hidden,
-                checked_in_at=c.checked_in_at,
+                checked_in_at=c.created_at,
             )
             for c, p in rows
         ]
