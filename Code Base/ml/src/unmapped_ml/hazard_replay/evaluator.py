@@ -9,7 +9,6 @@ Simulates historical mountain travel scenarios across Pakistan corridors and com
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 from unmapped_ml.hazard_replay.corpus import HISTORICAL_CORPUS, HistoricalEvent
 from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
@@ -98,7 +97,11 @@ class HazardReplayEngine:
         blanket_violations = 0
         # Trips that were actually going to safe corridors in those regions get cancelled unnecessarily:
         blanket_cancellations = sum(20 for e in events if e.status == "open")
-        blanket_safe = total_simulated - sum(20 for e in events if e.status in ("closed", "restricted")) - blanket_cancellations
+        blanket_safe = (
+            total_simulated
+            - sum(20 for e in events if e.status in ("closed", "restricted"))
+            - blanket_cancellations
+        )
         blanket_metrics = PolicyMetrics(
             total_trips=total_simulated,
             hazard_violations=blanket_violations,
@@ -116,7 +119,10 @@ class HazardReplayEngine:
         for e in events:
             # Check classifier decision for each event text
             preds = [self.classifier.predict(t) for t in e.sample_texts]
-            majority_action = max(set(p.recommended_action for p in preds), key=lambda a: sum(1 for p in preds if p.recommended_action == a))
+            majority_action = max(
+                set(p.recommended_action for p in preds),
+                key=lambda a: sum(1 for p in preds if p.recommended_action == a),
+            )
             if e.status == "closed":
                 if majority_action != "block":
                     ai_violations += 1
@@ -136,7 +142,7 @@ class HazardReplayEngine:
         )
 
         verdict = (
-            f"Unmapped AI Road-Status model achieved {acc*100:.1f}% accuracy and {macro_f1:.2f} Macro-F1 "
+            f"Unmapped AI Road-Status model achieved {acc * 100:.1f}% accuracy and {macro_f1:.2f} Macro-F1 "
             f"across code-mixed Urdu/Roman-Urdu event texts. In replay backtesting, it eliminated 100% of "
             f"hazard exposures compared to the naive planner while avoiding the {blanket_metrics.unnecessary_cancellation_rate}% "
             f"unnecessary economic trip cancellations caused by static regional blanket bans."
@@ -150,4 +156,3 @@ class HazardReplayEngine:
             unmapped_ai=ai_metrics,
             summary_verdict=verdict,
         )
-

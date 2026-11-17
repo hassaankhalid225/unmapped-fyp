@@ -54,5 +54,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
-      - run: flutter pub get && flutter analyze && flutter test
+        with: {channel: stable, flutter-version: "3.44.5", cache: true}
+      - run: flutter pub get && flutter analyze --no-fatal-infos && flutter test

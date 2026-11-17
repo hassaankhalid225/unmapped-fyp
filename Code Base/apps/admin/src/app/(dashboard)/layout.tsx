@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-
 import { Sidebar } from "@/components/sidebar";
+import { TopHeader } from "@/components/top-header";
 import { site } from "@/config/site";
 import { logout } from "../login/actions";
 
@@ -14,10 +14,16 @@ function roleFromToken(token?: string): string {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const role = roleFromToken((await cookies()).get(site.tokenCookie)?.value);
+
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[#f8fafc] text-slate-800 font-sans antialiased">
       <Sidebar role={role} logout={logout} />
-      <main className="flex-1 overflow-x-auto p-8">{children}</main>
+      <div className="flex flex-1 flex-col min-w-0">
+        <TopHeader />
+        <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

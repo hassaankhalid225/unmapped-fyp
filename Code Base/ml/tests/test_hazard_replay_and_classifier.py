@@ -26,7 +26,9 @@ def test_road_status_classifier_roman_urdu():
     clf = RoadStatusClassifier()
 
     # Roman Urdu flood text
-    res_flood = clf.predict("Swat river me sailab aya hua hai, Bahrain Kalam highway bridge damage hone se road block hai")
+    res_flood = clf.predict(
+        "Swat river me sailab aya hua hai, Bahrain Kalam highway bridge damage hone se road block hai"
+    )
     assert res_flood.status == "closed"
     assert res_flood.hazard_type == "flood"
     assert res_flood.severity == "danger"
@@ -34,7 +36,9 @@ def test_road_status_classifier_roman_urdu():
     assert res_flood.corridor == "Bahrain-Kalam Highway"
 
     # Roman Urdu restricted / chains text
-    res_ice = clf.predict("Murree road khuli hai lekin black ice bohat zyada hai, sirf tire chains wali gariyan enter ho sakti hn")
+    res_ice = clf.predict(
+        "Murree road khuli hai lekin black ice bohat zyada hai, sirf tire chains wali gariyan enter ho sakti hn"
+    )
     assert res_ice.status == "restricted"
     assert res_ice.hazard_type == "ice"
     assert res_ice.recommended_action == "require_4x4"
@@ -113,4 +117,3 @@ def test_cross_script_linker():
     coord_murree = (33.90, 73.39)
     res_spatial = linker.link("Zero Point", "Zero Point", coord1=coord_swat, coord2=coord_murree)
     assert res_spatial.is_match is False  # Rejected because > 8 km apart
-

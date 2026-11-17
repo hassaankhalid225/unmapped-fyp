@@ -1,8 +1,32 @@
-export const nav = [
-  { href: "/dashboard", label: "Dashboard", icon: "▦" },
-  { href: "/candidates", label: "Verification queue", icon: "✓" },
-  { href: "/places", label: "Places", icon: "◉" },
-  { href: "/hazards", label: "Hazard alerts", icon: "⚠" },
-  { href: "/users", label: "Users", icon: "☺", adminOnly: true },
-  { href: "/audit", label: "Audit log", icon: "≡", adminOnly: true },
-] as const;
+export interface NavItem {
+  href: string;
+  label: string;
+  badge?: string | number;
+  adminOnly?: boolean;
+}
+
+export interface NavSection {
+  section?: string;
+  items: NavItem[];
+}
+
+export const navSections: NavSection[] = [
+  {
+    items: [
+      { href: "/dashboard", label: "Dashboard" },
+      { href: "/candidates", label: "Verification Queue", badge: "7" },
+      { href: "/places", label: "Places & Spots" },
+      { href: "/hazards", label: "Hazard Alerts", badge: "2" },
+    ],
+  },
+  {
+    section: "System",
+    items: [
+      { href: "/users", label: "Users & Roles", adminOnly: true },
+      { href: "/audit", label: "Audit Logs", adminOnly: true },
+    ],
+  },
+];
+
+// Flat export for backwards compatibility
+export const nav = navSections.flatMap((s) => s.items);

@@ -38,3 +38,8 @@ def merge(cands: list[Candidate]) -> list[Candidate]:
         else:
             out.append(c)
     return out
+
+
+cluster_candidates = merge
+
+__all__ = ["cluster_candidates", "merge", "same_spot"]

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Query
+from unmapped_ml.hazard_replay.evaluator import HazardReplayEngine
+from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
 
 from app.api.deps import SessionDep
 from app.core.errors import DomainValidationError
@@ -11,8 +13,6 @@ from app.modules.hazards.schemas import (
     TextClassifyIn,
 )
 from app.modules.hazards.service import HazardService
-from unmapped_ml.hazard_replay.evaluator import HazardReplayEngine
-from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
 
 router = APIRouter(prefix="/hazards", tags=["hazards"])
 _road_classifier = RoadStatusClassifier()
@@ -49,6 +49,7 @@ async def classify_road_text(data: TextClassifyIn) -> RoadStatusOut:
 @router.get("/replay-benchmark", response_model=ReplayBenchmarkOut)
 async def replay_benchmark() -> ReplayBenchmarkOut:
     res = _replay_engine.run_replay()
+
     def _metrics(m) -> dict:
         return {
             "total_trips": m.total_trips,
@@ -59,6 +60,7 @@ async def replay_benchmark() -> ReplayBenchmarkOut:
             "safe_successful_trips": m.safe_successful_trips,
             "success_rate": m.success_rate,
         }
+
     return ReplayBenchmarkOut(
         nlp_accuracy=res.nlp_accuracy,
         nlp_macro_f1=res.nlp_macro_f1,

@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-
 HazardType = Literal["snow", "landslide", "flood", "ice", "avalanche", "none"]
 RoadStatus = Literal["open", "restricted", "closed"]
 
@@ -159,4 +158,3 @@ HISTORICAL_CORPUS: list[HistoricalEvent] = [
         ],
     ),
 ]
-

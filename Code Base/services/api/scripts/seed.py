@@ -73,7 +73,9 @@ async def seed(admin_email: str, admin_password: str) -> None:
         photos_added = 0
         for name, photo in photos.items():
             place_id = await s.scalar(select(Place.id).where(Place.name == name))
-            if place_id is None or await s.scalar(select(PlacePhoto.id).where(PlacePhoto.place_id == place_id)):
+            if place_id is None or await s.scalar(
+                select(PlacePhoto.id).where(PlacePhoto.place_id == place_id)
+            ):
                 continue
             s.add(PlacePhoto(place_id=place_id, source="wikimedia", **photo))
             photos_added += 1
@@ -89,7 +91,9 @@ async def seed(admin_email: str, admin_password: str) -> None:
                 )
             )
         await s.commit()
-        print(f"Seeded {len(regions)} regions, {added} new places, {photos_added} photos, admin={admin_email}")
+        print(
+            f"Seeded {len(regions)} regions, {added} new places, {photos_added} photos, admin={admin_email}"
+        )
 
 
 if __name__ == "__main__":

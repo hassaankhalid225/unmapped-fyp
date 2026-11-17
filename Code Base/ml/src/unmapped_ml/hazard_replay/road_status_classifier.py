@@ -17,7 +17,6 @@ from typing import Literal
 from unmapped_ml.hazard_replay.corpus import HazardType, RoadStatus
 from unmapped_ml.text.normalize import normalize
 
-
 CORRIDORS: dict[str, list[str]] = {
     "Murree Expressway": [
         "murree expressway",
@@ -73,19 +72,54 @@ CORRIDORS: dict[str, list[str]] = {
 }
 
 CLOSED_WORDS = {
-    "band", "closed", "block", "blocked", "impassable", "muatal", "masdood",
-    "بند", "مسدود", "معطل", "روک", "سیل", "قطع",
+    "band",
+    "closed",
+    "block",
+    "blocked",
+    "impassable",
+    "muatal",
+    "masdood",
+    "بند",
+    "مسدود",
+    "معطل",
+    "روک",
+    "سیل",
+    "قطع",
 }
 
 RESTRICTED_WORDS = {
-    "restricted", "chains", "chain", "one-way", "oneway", "single track", "slow",
-    "phislan", "slippery", "ahtiyat", "careful", "4x4", "single rasta",
-    "پھسلن", "احتیاط", "چین", "سست", "یکطرفہ",
+    "restricted",
+    "chains",
+    "chain",
+    "one-way",
+    "oneway",
+    "single track",
+    "slow",
+    "phislan",
+    "slippery",
+    "ahtiyat",
+    "careful",
+    "4x4",
+    "single rasta",
+    "پھسلن",
+    "احتیاط",
+    "چین",
+    "سست",
+    "یکطرفہ",
 }
 
 OPEN_WORDS = {
-    "khuli", "open", "clear", "clear hai", "saaf", "rawan dawan", "smooth",
-    "کھلی", "صاف", "روان دواں", "کھلا",
+    "khuli",
+    "open",
+    "clear",
+    "clear hai",
+    "saaf",
+    "rawan dawan",
+    "smooth",
+    "کھلی",
+    "صاف",
+    "روان دواں",
+    "کھلا",
 }
 
 HAZARD_KEYWORDS: dict[HazardType, set[str]] = {
@@ -139,13 +173,11 @@ class RoadStatusClassifier:
 
         # Check for negation patterns (e.g. "band nahi", "rasta block nahi")
         is_negated_closed = any(
-            re.search(rf"\b{w}\s+(?:nahi|na)\b|\b(?:nahi|na)\s+{w}\b", norm)
-            for w in CLOSED_WORDS
+            re.search(rf"\b{w}\s+(?:nahi|na)\b|\b(?:nahi|na)\s+{w}\b", norm) for w in CLOSED_WORDS
         ) or any(f"{w} نہیں" in text or f"نہیں {w}" in text for w in CLOSED_WORDS)
 
         is_negated_open = any(
-            re.search(rf"\b{w}\s+(?:nahi|na)\b|\b(?:nahi|na)\s+{w}\b", norm)
-            for w in OPEN_WORDS
+            re.search(rf"\b{w}\s+(?:nahi|na)\b|\b(?:nahi|na)\s+{w}\b", norm) for w in OPEN_WORDS
         ) or any(f"{w} نہیں" in text or f"نہیں {w}" in text for w in OPEN_WORDS)
 
         # Score status cues
@@ -196,4 +228,3 @@ class RoadStatusClassifier:
             recommended_action=action,
             explanation=explanation,
         )
-

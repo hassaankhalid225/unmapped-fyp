@@ -8,25 +8,69 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
 
 from unmapped_ml.text.normalize import normalize
 
-
 EXCLUSIVITY_CUES = {
-    "hidden", "secret", "unexplored", "remote", "offbeat", "untouched",
-    "local guide", "raw nature", "pristine", "quiet", "peaceful", "serene",
-    "unpaved", "jeep track", "hike", "trek", "few tourists", "unmapped",
-    "chupa hua", "khamosh", "kam log", "rawan", "local se poocha", "zero point",
-    "چھپا ہوا", "غیر معروف", "پر سکون", "پوشیدہ", "سنسان", "خاموش",
+    "hidden",
+    "secret",
+    "unexplored",
+    "remote",
+    "offbeat",
+    "untouched",
+    "local guide",
+    "raw nature",
+    "pristine",
+    "quiet",
+    "peaceful",
+    "serene",
+    "unpaved",
+    "jeep track",
+    "hike",
+    "trek",
+    "few tourists",
+    "unmapped",
+    "chupa hua",
+    "khamosh",
+    "kam log",
+    "rawan",
+    "local se poocha",
+    "zero point",
+    "چھپا ہوا",
+    "غیر معروف",
+    "پر سکون",
+    "پوشیدہ",
+    "سنسان",
+    "خاموش",
 }
 
 COMMERCIAL_CUES = {
-    "bazaar", "market", "mall", "chairlift", "resort", "hotel", "motel",
-    "ticket", "entry fee", "crowd", "rush", "food street", "shopping",
-    "parking", "bus stop", "terminal", "commercial", "safari",
-    "bheed", "rush bohat hai", "commercial",
-    "بازار", "ہجوم", "ہوٹل", "ٹکٹ", "رش", "مارکیٹ",
+    "bazaar",
+    "market",
+    "mall",
+    "chairlift",
+    "resort",
+    "hotel",
+    "motel",
+    "ticket",
+    "entry fee",
+    "crowd",
+    "rush",
+    "food street",
+    "shopping",
+    "parking",
+    "bus stop",
+    "terminal",
+    "commercial",
+    "safari",
+    "bheed",
+    "rush bohat hai",
+    "بازار",
+    "ہجوم",
+    "ہوٹل",
+    "ٹکٹ",
+    "رش",
+    "مارکیٹ",
 }
 
 
@@ -119,4 +163,3 @@ class HiddenSpotClassifier:
             difficulty_boost=round(feats["difficulty_factor"], 4),
             explanation=explanation,
         )
-

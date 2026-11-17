@@ -4,4 +4,3 @@ from unmapped_ml.classifier.hidden_spot_classifier import (
 )
 
 __all__ = ["HiddenClassificationResult", "HiddenSpotClassifier"]
-

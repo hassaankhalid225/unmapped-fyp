@@ -19,4 +19,3 @@ __all__ = [
     "parse_route_hints",
     "resolve_candidate",
 ]
-
