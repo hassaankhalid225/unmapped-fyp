@@ -1,6 +1,7 @@
 /// App-wide constants. Change branding and limits ONLY here.
 abstract final class AppConstants {
   static const appName = 'Unmapped';
+  static const appVersion = '1.0.0';
   static const tagline = "Discover the Pakistan maps don't show.";
   static const supportEmail = 'support@unmapped.pk';
   static const mapUserAgent = 'pk.unmapped.app';

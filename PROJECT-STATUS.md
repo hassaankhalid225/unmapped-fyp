@@ -18,6 +18,10 @@ _Last updated: 2026-11-09 · Update this file when you start or finish a task (A
 | Infra | docker-compose (PostGIS, Redis, API, OSRM, admin), OSRM prep, Caddy, backups, CI (api/ml/admin/mobile), Makefile, Windows setup script | `docker compose config` ok |
 
 ## ✅ Verified on Windows (2026-11-17)
+- **Brand & Logo System Integration (Mobile & Web)**:
+  - **Asset Pipeline**: Copied official Unmapped logo marks, app icons, horizontal logos, and stacked logos from `App Design/logo/` to both `apps/mobile/assets/{icons,images}/` and `apps/admin/public/`. Generated multi-density Android launcher icons (`mipmap-mdpi` through `xxxhdpi`) and iOS `AppIcon.appiconset` (20pt to 1024pt).
+  - **Mobile Screens**: Added the official Unmapped logo mark to the top Brand Bar on `HomeScreen`, prominent glowing circle logo on `SplashScreen`, branded icon badge on `AuthScaffold` (Login / Register), and version badge footer on `ProfileScreen`. Passed `flutter analyze` (0 errors) and all 16/16 `flutter test` tests.
+  - **Web Admin**: Placed official logo mark in `Sidebar` (`/unmapped-mark.svg`), brand header in `LoginPage`, and configured dynamic favicon & apple touch icons in Next.js `layout.tsx` metadata. Passed `npx tsc --noEmit` (0 errors) and verified HTTP 200 on all routes.
 - **GitHub Actions CI & iOS Build Reliability**:
   - Pinned `flutter-version: "3.44.5"` in `.github/workflows/ci.yml` matching `.github/workflows/ios.yml` and local environment to avoid newer Flutter SDK analyzer deprecation crashes.
   - Added `--no-fatal-infos` to `flutter analyze` in both `ci.yml` and `ios.yml`.

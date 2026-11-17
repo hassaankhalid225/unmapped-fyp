@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { navSections } from "@/config/nav";
 
@@ -54,19 +55,21 @@ export function Sidebar({ role, logout }: { role: string; logout: () => Promise<
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-100 bg-white p-5 font-sans overflow-y-auto">
-      {/* Brand logo (Green badge + Unmapped.pk) */}
-      <div className="mb-6 flex items-center gap-3 px-1">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20">
-          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 2L3 19h18L12 2z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01" />
-          </svg>
-        </div>
+      {/* Brand logo (Official Unmapped Logo Mark + Unmapped.pk) */}
+      <Link href="/dashboard" className="mb-6 flex items-center gap-3 px-1 transition hover:opacity-90">
+        <Image
+          src="/unmapped-mark.svg"
+          alt="Unmapped Logo"
+          width={38}
+          height={38}
+          className="h-9 w-9 shrink-0 drop-shadow-xs"
+          priority
+        />
         <div>
           <span className="text-xl font-extrabold tracking-tight text-slate-900">Unmapped</span>
           <span className="ml-1 text-[10px] font-bold text-emerald-600 uppercase tracking-wider">.pk</span>
         </div>
-      </div>
+      </Link>
 
       {/* User profile card (Avatar + Name + Super Admin + Settings gear shortcut) */}
       <div className="mb-6 flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/80 p-2.5 shadow-2xs">

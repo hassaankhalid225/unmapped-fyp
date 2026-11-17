@@ -416,9 +416,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   height: 38,
                 ),
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   '${AppConstants.appName} v${AppConstants.appVersion}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.muted,
@@ -426,9 +426,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                const Text(
                   AppConstants.tagline,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color: AppColors.mutedLight,
                   ),

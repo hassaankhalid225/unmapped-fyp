@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { site } from "@/config/site";
 
@@ -43,12 +44,14 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-2xl border border-slate-100 bg-white p-7 shadow-xs">
         {/* Brand Header */}
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20">
-            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 2L3 19h18L12 2z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01" />
-            </svg>
-          </div>
+          <Image
+            src="/unmapped-mark.svg"
+            alt="Unmapped Logo"
+            width={44}
+            height={44}
+            className="h-11 w-11 shrink-0 drop-shadow-xs"
+            priority
+          />
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900">{site.name}</h1>
             <p className="text-xs text-slate-400">{site.tagline}</p>
