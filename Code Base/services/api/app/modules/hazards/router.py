@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Query
-from unmapped_ml.hazard_replay.evaluator import HazardReplayEngine
-from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
 
 from app.api.deps import SessionDep
 from app.core.errors import DomainValidationError
@@ -14,9 +12,17 @@ from app.modules.hazards.schemas import (
 )
 from app.modules.hazards.service import HazardService
 
+try:
+    from unmapped_ml.hazard_replay.evaluator import HazardReplayEngine
+    from unmapped_ml.hazard_replay.road_status_classifier import RoadStatusClassifier
+
+    _road_classifier = RoadStatusClassifier()
+    _replay_engine = HazardReplayEngine(_road_classifier)
+except ImportError:
+    _road_classifier = None  # type: ignore[assignment]
+    _replay_engine = None  # type: ignore[assignment]
+
 router = APIRouter(prefix="/hazards", tags=["hazards"])
-_road_classifier = RoadStatusClassifier()
-_replay_engine = HazardReplayEngine(_road_classifier)
 
 
 def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
@@ -34,6 +40,8 @@ async def active(session: SessionDep, bbox: str = Query(examples=["72.0,34.5,73.
 
 @router.post("/classify-text", response_model=RoadStatusOut)
 async def classify_road_text(data: TextClassifyIn) -> RoadStatusOut:
+    if _road_classifier is None:
+        raise DomainValidationError("Road classifier model not available", code="ml_unavailable")
     pred = _road_classifier.predict(data.text)
     return RoadStatusOut(
         corridor=pred.corridor,
@@ -48,6 +56,8 @@ async def classify_road_text(data: TextClassifyIn) -> RoadStatusOut:
 
 @router.get("/replay-benchmark", response_model=ReplayBenchmarkOut)
 async def replay_benchmark() -> ReplayBenchmarkOut:
+    if _replay_engine is None:
+        raise DomainValidationError("Hazard replay engine not available", code="ml_unavailable")
     res = _replay_engine.run_replay()
 
     def _metrics(m) -> dict:
