@@ -48,6 +48,11 @@ jobs:
           # strip CR: keys pasted from Windows otherwise fail with "error in libcrypto"
           printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /tmp/deploy_key.pub 2>/dev/null; then
+            echo "::error::VPS_SSH_KEY is not a valid private key (expected -----BEGIN OPENSSH PRIVATE KEY----- ... END ...)."
+            exit 1
+          fi
+          echo "Deploy key fingerprint: $(ssh-keygen -lf /tmp/deploy_key.pub)"
           ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: Ship code, rebuild, wait for health
