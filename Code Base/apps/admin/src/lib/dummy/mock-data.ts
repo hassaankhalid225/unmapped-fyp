@@ -1,4 +1,4 @@
-import type { AdminUser, AuditLog, Candidate, Hazard, Page, PlaceSummary, Stats } from "../api/types";
+import type { AdminUser, Analytics, AuditLog, Booking, Candidate, Hazard, Page, PlaceSummary, Stats } from "../api/types";
 
 let currentStats: Stats = {
   users: 142,
@@ -6,6 +6,9 @@ let currentStats: Stats = {
   trips_last_7d: 28,
   checkins: 512,
   active_alerts: 2,
+  bookings: 0,
+  total_revenue_pkr: 0,
+  total_commission_pkr: 0,
   candidates_by_status: {
     new: 5,
     in_review: 2,
@@ -324,6 +327,31 @@ let currentAuditLogs: AuditLog[] = [
 
 export function getMockStats(): Stats {
   return { ...currentStats };
+}
+
+/** Local demo mode only: a 30-day series derived from the mock stats. */
+export function getMockAnalytics(): Analytics {
+  const today = new Date();
+  const verified = currentStats.places_by_status.verified ?? 0;
+  const total = Object.values(currentStats.places_by_status).reduce((a, b) => a + b, 0);
+  return {
+    total_places: total,
+    verified_places: verified,
+    verified_pct: total ? Math.round((verified / total) * 100) : 0,
+    total_trips: currentStats.trips,
+    total_revenue_pkr: currentStats.total_revenue_pkr,
+    new_users_30d: 0,
+    active_hazards: currentStats.active_alerts,
+    daily_series: Array.from({ length: 30 }, (_, i) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - 29 + i);
+      return { date: d.toISOString().slice(0, 10), trips: (i * 7) % 5 };
+    }),
+  };
+}
+
+export function getMockBookings(): Booking[] {
+  return [];
 }
 
 export function getMockCandidates(): Candidate[] {

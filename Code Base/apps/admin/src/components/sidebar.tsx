@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { navSections } from "@/config/nav";
+import type { Me } from "@/lib/api/types";
 
 // Clean, crisp SVG icons for real functional pages
 function NavIcon({ name }: { name: string }) {
@@ -50,8 +51,26 @@ function NavIcon({ name }: { name: string }) {
   }
 }
 
-export function Sidebar({ role, logout }: { role: string; logout: () => Promise<void> }) {
+export function Sidebar({
+  role,
+  logout,
+  badges = {},
+  me = null,
+}: {
+  role: string;
+  logout: () => Promise<void>;
+  badges?: Record<string, number>;
+  me?: Me | null;
+}) {
   const path = usePathname();
+  const displayName = me?.full_name || me?.email || "Admin";
+  const initials =
+    displayName
+      .split(/[\s@.]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || "A";
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-100 bg-white p-5 font-sans overflow-y-auto">
@@ -75,11 +94,10 @@ export function Sidebar({ role, logout }: { role: string; logout: () => Promise<
       <div className="mb-6 flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/80 p-2.5 shadow-2xs">
         <div className="flex items-center gap-3">
           <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-tr from-emerald-600 to-teal-400 font-bold text-white shadow-2xs">
-            HK
-            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+            {initials}
           </div>
-          <div className="leading-tight">
-            <p className="text-xs font-bold text-slate-900">Hassaan Khalid</p>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-xs font-bold text-slate-900" title={me?.email}>{displayName}</p>
             <p className="text-[11px] font-medium text-slate-400 capitalize">{role === "admin" ? "Super Admin" : role}</p>
           </div>
         </div>
@@ -133,8 +151,8 @@ export function Sidebar({ role, logout }: { role: string; logout: () => Promise<
                       <span>{item.label}</span>
                     </div>
 
-                    {/* Badge counter if present */}
-                    {item.badge && (
+                    {/* Live count from the backend; hidden when zero */}
+                    {(badges[item.href] ?? 0) > 0 && (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           isActive
@@ -142,7 +160,7 @@ export function Sidebar({ role, logout }: { role: string; logout: () => Promise<
                             : "bg-emerald-50 text-emerald-700"
                         }`}
                       >
-                        {item.badge}
+                        {badges[item.href]}
                       </span>
                     )}
                   </Link>

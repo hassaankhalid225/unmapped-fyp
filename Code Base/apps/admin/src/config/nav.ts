@@ -1,7 +1,6 @@
 export interface NavItem {
   href: string;
   label: string;
-  badge?: string | number;
   adminOnly?: boolean;
 }
 
@@ -14,9 +13,9 @@ export const navSections: NavSection[] = [
   {
     items: [
       { href: "/dashboard", label: "Dashboard" },
-      { href: "/candidates", label: "Verification Queue", badge: "7" },
+      { href: "/candidates", label: "Verification Queue" },
       { href: "/places", label: "Places & Spots" },
-      { href: "/hazards", label: "Hazard Alerts", badge: "2" },
+      { href: "/hazards", label: "Hazard Alerts" },
     ],
   },
   {

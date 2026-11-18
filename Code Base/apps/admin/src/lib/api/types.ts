@@ -9,6 +9,44 @@ export interface Stats {
   places_by_status: Record<string, number>;
   candidates_by_status: Record<string, number>;
   active_alerts: number;
+  bookings: number;
+  total_revenue_pkr: number;
+  total_commission_pkr: number;
+}
+
+export interface Me {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+}
+
+export interface Analytics {
+  total_places: number;
+  verified_places: number;
+  verified_pct: number;
+  total_trips: number;
+  total_revenue_pkr: number;
+  new_users_30d: number;
+  active_hazards: number;
+  daily_series: { date: string; trips: number }[];
+}
+
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
+
+export interface Booking {
+  id: string;
+  booking_code: string;
+  booking_type: "guide" | "experience";
+  item_title: string | null;
+  customer_name: string | null;
+  start_date: string;
+  guests: number;
+  days: number;
+  total_pkr: number;
+  commission_pkr: number;
+  status: BookingStatus;
+  created_at: string;
 }
 
 export interface Candidate {

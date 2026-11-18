@@ -8,7 +8,9 @@ import {
   addMockHazard,
   approveMockCandidate,
   expireMockHazard,
+  getMockAnalytics,
   getMockAuditLogs,
+  getMockBookings,
   getMockCandidates,
   getMockHazards,
   getMockPlaces,
@@ -43,6 +45,15 @@ function handleMockRoute<T>(path: string, init: RequestInit): T {
   // Stats
   if (pathname === "/admin/stats") {
     return getMockStats() as unknown as T;
+  }
+  if (pathname === "/admin/analytics") {
+    return getMockAnalytics() as unknown as T;
+  }
+  if (pathname === "/admin/bookings") {
+    return getMockBookings() as unknown as T;
+  }
+  if (pathname === "/users/me") {
+    return { id: "demo-admin", email: "admin@unmapped.pk", full_name: "Demo Admin", role: "admin" } as unknown as T;
   }
 
   // Candidates Queue
@@ -97,11 +108,15 @@ function handleMockRoute<T>(path: string, init: RequestInit): T {
   return {} as T;
 }
 
-/** Server-side fetch to the backend with seamless automatic dummy data fallback. */
+/**
+ * Server-side fetch to the backend.
+ * Mock data is served only in local demo mode (USE_DUMMY_DATA not "false", or the
+ * demo login). Against the real backend, errors surface instead of silently
+ * showing fake data.
+ */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = (await cookies()).get(site.tokenCookie)?.value;
 
-  // If logged in with the demo password (1234), or in standalone dummy mode:
   const isMockToken = token?.includes("mockSignature1234");
   const forceDummy = process.env.USE_DUMMY_DATA !== "false";
 
@@ -109,24 +124,19 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     return handleMockRoute<T>(path, init);
   }
 
-  try {
-    const res = await fetch(`${site.apiUrl}${path}`, {
-      ...init,
-      cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init.headers,
-      },
-    });
-    if (res.status === 401) redirect("/login?expired=1");
-    if (!res.ok) {
-      // Fallback to mock data if API is degraded or missing seed data
-      return handleMockRoute<T>(path, init);
-    }
-    return (res.status === 204 ? undefined : await res.json()) as T;
-  } catch {
-    // If backend server is unreachable or offline, serve dummy data
-    return handleMockRoute<T>(path, init);
+  const res = await fetch(`${site.apiUrl}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init.headers,
+    },
+  });
+  if (res.status === 401) redirect("/login?expired=1");
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: string; code?: string } | null;
+    throw new ApiError(body?.detail ?? `Backend request failed (${res.status})`, res.status, body?.code);
   }
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
