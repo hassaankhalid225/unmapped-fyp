@@ -103,9 +103,11 @@ class NotificationsScreen extends ConsumerWidget {
             AppSpacing.gapSm,
             Text(AppStrings.notifications, style: text.displayMedium),
             AppSpacing.gapLg,
-            section(AppStrings.today),
+            if (all.isEmpty)
+              Text(AppStrings.noNotificationsYet, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
+            if (today.isNotEmpty) section(AppStrings.today),
             for (final (i, n) in today.indexed) item(n, i),
-            section(AppStrings.earlier),
+            if (earlier.isNotEmpty) section(AppStrings.earlier),
             for (final (i, n) in earlier.indexed) item(n, i + today.length),
           ],
         ),

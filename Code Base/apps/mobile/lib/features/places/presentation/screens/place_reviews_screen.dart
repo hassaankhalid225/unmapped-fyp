@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
@@ -25,10 +24,10 @@ class PlaceReviewsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final place = ref.watch(placeDetailProvider(placeId));
     final mine = ref.watch(userDataProvider).items(UserKeys.reviews).where((r) => r['place_id'] == placeId).toList();
-    final others = ref.watch(dummyDataProvider).reviewsFor(placeId);
-    final ratings = [...mine.map((r) => r.integer('rating')), ...others.map((r) => r.integer('rating'))];
+    // Only real reviews: the ones this traveller wrote (no sample reviews).
+    final ratings = [for (final r in mine) r.integer('rating')];
     int countOf(int star) => ratings.where((r) => r == star).length;
-    final average = place.ratingAvg ?? 0;
+    final average = ratings.isEmpty ? 0.0 : ratings.reduce((a, b) => a + b) / ratings.length;
 
     Widget bubble(String author, int rating, String when, String body, {bool own = false}) => Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -82,7 +81,7 @@ class PlaceReviewsScreen extends ConsumerWidget {
                   Column(
                     children: [
                       Text(average.toStringAsFixed(1), style: text.displayLarge?.copyWith(color: AppColors.teal)),
-                      Text(AppStrings.reviewsCount(place.ratingCount), style: text.bodySmall),
+                      Text(AppStrings.reviewsCount(ratings.length), style: text.bodySmall),
                     ],
                   ),
                   AppSpacing.gapLg,
@@ -119,13 +118,9 @@ class PlaceReviewsScreen extends ConsumerWidget {
               ),
             ),
             AppSpacing.gapXl,
+            if (mine.isEmpty) Text(AppStrings.noReviewsYet, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
             for (final r in mine)
               bubble(AppStrings.you, r.integer('rating'), AppStrings.daysAgo(0), r.strOrNull('body') ?? '', own: true),
-            for (final (i, r) in others.indexed)
-              Reveal(
-                index: i + 1,
-                child: bubble(r.str('author'), r.integer('rating'), AppStrings.daysAgo(r.integer('days_ago')), r.str('body')),
-              ),
           ],
         ),
       ),

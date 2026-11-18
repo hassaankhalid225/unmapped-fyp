@@ -18,7 +18,6 @@ class DummyData {
         _alerts = source.obj('alerts'),
         cities = (source['cities'] as List<dynamic>).cast<Json>(),
         destinations = (source['destinations'] as List<dynamic>).cast<Json>(),
-        reviewTemplates = (source['review_templates'] as List<dynamic>).cast<Json>(),
         guides = (source['guides'] as List<dynamic>).cast<Json>(),
         notifications = (source['notifications'] as List<dynamic>).cast<Json>(),
         faq = (source['faq'] as List<dynamic>).cast<Json>(),
@@ -26,7 +25,7 @@ class DummyData {
         groupMembers = (source['group_members'] as List<dynamic>).cast<Json>(),
         essentials = source.obj('essentials');
 
-  final List<Json> cities, destinations, reviewTemplates, guides, notifications, faq, contacts, groupMembers;
+  final List<Json> cities, destinations, guides, notifications, faq, contacts, groupMembers;
   final Json essentials;
 
   final List<Json> regions;
@@ -92,13 +91,6 @@ class DummyData {
     return _customPlaces(regionId).firstWhere((p) => p.str('id') == id);
   }
 
-  /// Same few reviews for a place every time, different between places.
-  List<Json> reviewsFor(String placeId) {
-    final offset = placeId.hashCode.abs() % reviewTemplates.length;
-    return [for (var i = 0; i < reviewCount; i++) reviewTemplates[(offset + i) % reviewTemplates.length]];
-  }
-
-  static const reviewCount = 4;
 
   Json guide(String id) => guides.firstWhere((g) => g.str('id') == id);
 

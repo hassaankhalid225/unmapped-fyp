@@ -24,13 +24,6 @@ abstract final class DummyConstants {
   static const stopDescription = 'Sample stop until real places are added for this destination.';
   static const userRole = 'traveller';
 
-  static const seedSwatTripId = 'demo-swat';
-  static const seedMurreeTripId = 'demo-murree';
-  static const seedSwatDays = 3;
-  static const seedMurreeDays = 2;
-  static const seedSwatStartsIn = Duration(days: 7);
-  static const seedMurreeStartsIn = Duration(days: 21);
-
   static const stopsPerDay = {Pace.relaxed: 2, Pace.normal: 3, Pace.packed: 4};
 
   static const firstDayStartHour = 7;

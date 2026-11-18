@@ -610,9 +610,12 @@ class _BodyState extends ConsumerState<_Body> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (p.ratingAvg == null || p.ratingCount == 0)
+          Text(AppStrings.noReviewsYet, style: AppTypography.sans(size: 14, color: AppColors.muted))
+        else
         Row(
           children: [
-            Text('${p.ratingAvg ?? 4.8}', style: AppTypography.sans(size: 36, weight: FontWeight.w800, color: AppColors.ink)),
+            Text(p.ratingAvg!.toStringAsFixed(1), style: AppTypography.sans(size: 36, weight: FontWeight.w800, color: AppColors.ink)),
             const SizedBox(width: 14),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -620,10 +623,10 @@ class _BodyState extends ConsumerState<_Body> {
                 Row(
                   children: [
                     for (int i = 0; i < 5; i++)
-                      const Icon(Icons.star_rounded, color: AppColors.gold, size: 20),
+                      Icon(Icons.star_rounded, color: i < p.ratingAvg!.round() ? AppColors.gold : AppColors.contour, size: 20),
                   ],
                 ),
-                Text('Based on ${p.ratingCount} reviews', style: AppTypography.sans(size: 12, color: AppColors.muted)),
+                Text(AppStrings.reviewsCount(p.ratingCount), style: AppTypography.sans(size: 12, color: AppColors.muted)),
               ],
             ),
           ],

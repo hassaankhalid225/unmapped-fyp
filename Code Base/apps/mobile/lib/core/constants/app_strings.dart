@@ -252,6 +252,8 @@ abstract final class AppStrings {
   static String seeReviews(int n) => 'Read all $n reviews';
   static String daysAgo(int d) => d == 0 ? 'Today' : '$d days ago';
   static const you = 'You';
+  static const noReviewsYet = 'No reviews yet. Be the first to review this place.';
+  static const noNotificationsYet = "You're all caught up. Trip and safety alerts will show up here.";
   static const whatsNearby = 'Fuel, food and help nearby';
 
   // nearby

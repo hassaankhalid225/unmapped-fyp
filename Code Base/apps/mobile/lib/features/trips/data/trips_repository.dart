@@ -1,8 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../core/constants/app_enums.dart';
-import '../../../core/constants/dummy_constants.dart';
 import '../../../core/dummy/dummy_data.dart';
 import '../../../core/storage/local_cache.dart';
 import '../../../shared/models/json.dart';
@@ -20,50 +17,22 @@ class TripsRepository {
   final LocalCache _cache;
   final DummyTripBuilder _builder;
 
-  /// Trip id → its versions, oldest first.
+  /// Ids of sample trips that older app versions pre-filled for every user.
+  static const _legacySampleTripIds = {'demo-swat', 'demo-murree'};
+
+  /// Trip id → its versions, oldest first. A new user starts with no trips.
   late final Map<String, List<Json>> _trips = () {
-    final cached = _cache.dummyTrips;
-    if (cached != null && cached.isNotEmpty) return cached;
-    return _seed();
+    final trips = <String, List<Json>>{...?_cache.dummyTrips};
+    final hadSamples = trips.keys.any(_legacySampleTripIds.contains);
+    trips.removeWhere((id, _) => _legacySampleTripIds.contains(id));
+    if (hadSamples) {
+      _cache.saveDummyTrips(trips);
+      _legacySampleTripIds.forEach(_cache.deleteTrip);
+    }
+    return trips;
   }();
 
   void _save() => _cache.saveDummyTrips(_trips);
-
-  Map<String, List<Json>> _seed() {
-    final now = DateTime.now();
-    TripRequest request(String regionSlug, int days, Pace pace, Duration startsIn) => TripRequest(
-          regionSlug: regionSlug,
-          startLat: AppConstants.pakistanCenterLat,
-          startLng: AppConstants.pakistanCenterLng,
-          startLabel: AppConstants.defaultStartLabel,
-          startDate: now.add(startsIn),
-          days: days,
-          pace: pace,
-          interests: const {PlaceCategory.viewpoint, PlaceCategory.lake, PlaceCategory.waterfall, PlaceCategory.trail},
-          budget: BudgetBand.mid,
-          vehicle: VehicleType.car,
-        );
-    final swat = _data.regions.first.str('slug');
-    final murree = _data.regions.last.str('slug');
-    final seeded = <String, List<Json>>{
-      DummyConstants.seedSwatTripId: [
-        _builder.create(
-          request(swat, DummyConstants.seedSwatDays, Pace.normal, DummyConstants.seedSwatStartsIn),
-          id: DummyConstants.seedSwatTripId,
-          now: now,
-        ),
-      ],
-      DummyConstants.seedMurreeTripId: [
-        _builder.create(
-          request(murree, DummyConstants.seedMurreeDays, Pace.relaxed, DummyConstants.seedMurreeStartsIn),
-          id: DummyConstants.seedMurreeTripId,
-          now: now,
-        ),
-      ],
-    };
-    _cache.saveDummyTrips(seeded);
-    return seeded;
-  }
 
   List<Region> regions() => _data.regions.map(Region.fromJson).toList();
 
@@ -84,7 +53,7 @@ class TripsRepository {
     if (_trips.isNotEmpty) {
       return Trip.fromJson(_trips.values.first.last);
     }
-    return Trip.fromJson(_seed().values.first.last);
+    throw StateError('Trip $id not found');
   }
 
   List<TripListItem> list() => _trips.values.map((v) => TripListItem.fromJson(v.last)).toList().reversed.toList();
