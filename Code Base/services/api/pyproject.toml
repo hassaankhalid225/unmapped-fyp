@@ -27,7 +27,7 @@ dependencies = [
   "argon2-cffi>=23.1",
   "structlog>=24.4",
   "slowapi>=0.1.9",
-  "google-auth>=2.34",
+  "google-auth[requests]>=2.34",  # verify_oauth2_token needs the requests transport
 ]
 
 [project.optional-dependencies]

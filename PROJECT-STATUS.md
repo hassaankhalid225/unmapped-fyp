@@ -26,6 +26,7 @@ _Last updated: 2026-11-22 · Update this file when you start or finish a task (A
   - **Tests:** 30 pass, plus 1 slow tiny-transformer test (`RUN_SLOW=1`); ruff clean.
 
 ## ✅ Verified & Deployed Live (2026-11-22)
+- **Fix: "Continue with Google" returned 500 on every call** (seen on iOS after picking an account). The image had `google-auth` without its `requests` transport, so `verify_oauth2_token` raised `ImportError`. Now `google-auth[requests]`; verification runs in a threadpool; bad/unverifiable tokens and unverified emails → 401 `invalid_google_token`. Test: `tests/modules/test_google_auth.py`.
 - **Production VPS Live Deployment & Network Setup**:
   - **Live Domains**:
     - Backend API: `https://unmapped-api.92-5-11-155.sslip.io` (`/health` returns `{"status":"ok"}`).

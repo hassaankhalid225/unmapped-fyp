@@ -61,13 +61,18 @@ class AuthService:
         return await self._issue(user, user_agent)
 
     async def google(self, id_token_str: str, user_agent: str | None = None) -> TokenPair:
+        from google.auth.exceptions import GoogleAuthError
         from google.auth.transport import requests as g_requests
         from google.oauth2 import id_token
+        from starlette.concurrency import run_in_threadpool
 
         try:
-            info = id_token.verify_oauth2_token(id_token_str, g_requests.Request())
-        except ValueError as e:
+            # Blocking: fetches Google's signing certs over HTTP, so keep it off the event loop.
+            info = await run_in_threadpool(id_token.verify_oauth2_token, id_token_str, g_requests.Request())
+        except (ValueError, GoogleAuthError) as e:
             raise UnauthorizedError("Invalid Google token", code="invalid_google_token") from e
+        if not info.get("email") or info.get("email_verified") is False:
+            raise UnauthorizedError("Google account has no verified email", code="invalid_google_token")
 
         accepted_ids = settings.effective_google_client_ids
         if accepted_ids and info.get("aud") not in accepted_ids:
