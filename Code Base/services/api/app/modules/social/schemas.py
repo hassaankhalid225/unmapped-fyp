@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.enums import GroupRole, NotificationType
+from app.core.validation import SafeUrl
 
 
 # --- Family Live Location Sharing
@@ -56,7 +57,7 @@ class TripMemberOut(BaseModel):
 
 # --- Trip Photo Album
 class TripPhotoCreate(BaseModel):
-    image_url: str = Field(min_length=5, max_length=1000)
+    image_url: SafeUrl
     caption: str | None = Field(default=None, max_length=300)
     place_id: uuid.UUID | None = None
     taken_at: datetime | None = None

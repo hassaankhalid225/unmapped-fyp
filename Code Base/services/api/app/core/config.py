@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     timezone: str = "Asia/Karachi"
+    max_request_body_bytes: int = 1_000_000  # 1 MB; requests above this get 413
 
     # --- Database / cache
     database_url: str = "postgresql+asyncpg://unmapped:unmapped@localhost:5432/unmapped"
@@ -42,6 +43,12 @@ class Settings(BaseSettings):
     rate_limit_default: str = "60/minute"
     rate_limit_auth: str = "10/minute"
     rate_limit_trip_generate: str = "20/hour"
+    rate_limit_public: str = "30/minute"  # unauthenticated lookups by code (share view, group join)
+    rate_limit_enabled: bool = True
+
+    # --- Pagination
+    page_limit_default: int = 20
+    page_limit_max: int = 100
 
     # --- Domain rules
     checkin_max_distance_m: int = 500
@@ -101,6 +108,13 @@ class Settings(BaseSettings):
                 raise ValueError("JWT_SECRET must be set to 32+ random characters outside local/test")
             if self.hash_salt.startswith("change-me"):
                 raise ValueError("HASH_SALT must be set outside local/test")
+        return self
+
+    @model_validator(mode="after")
+    def _check_cors(self) -> Settings:
+        # A wildcard origin together with credentials is unsafe (and rejected by browsers).
+        if self.environment in {"staging", "production"} and "*" in self.cors_origins:
+            raise ValueError("CORS_ORIGINS must list explicit origins outside local/test")
         return self
 
     @property

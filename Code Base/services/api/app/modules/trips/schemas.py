@@ -1,25 +1,28 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.config import settings
+from app.core.constants import ITINERARY_TIMEZONE, MAX_TRIP_LEAD_DAYS
 from app.core.enums import BudgetBand, Pace, PlaceCategory, TripStatus, VehicleType
+from app.core.validation import PkLat, PkLng
 from app.modules.hazards.schemas import HazardOut
 from app.modules.places.schemas import PlaceSummary
 
 
 class StartPoint(BaseModel):
-    lat: float = Field(ge=23, le=37.5)
-    lng: float = Field(ge=60, le=78)
+    lat: PkLat
+    lng: PkLng
     label: str | None = Field(default=None, max_length=120)
 
 
 class TripCreate(BaseModel):
-    region_slug: str
+    region_slug: str = Field(min_length=1, max_length=64)
     start: StartPoint
     start_date: date
     days: int = Field(ge=1, le=settings.max_trip_days)
@@ -29,15 +32,27 @@ class TripCreate(BaseModel):
     vehicle_type: VehicleType = VehicleType.CAR
     people: int = Field(default=1, ge=1, le=30)
     title: str | None = Field(default=None, max_length=120)
+    # Same input + same seed => same itinerary (FR-TRIP-09). Omit for a fresh random plan.
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
+
+    @field_validator("start_date")
+    @classmethod
+    def _sane_start_date(cls, v: date) -> date:
+        today = datetime.now(ZoneInfo(ITINERARY_TIMEZONE)).date()
+        if v < today - timedelta(days=1):
+            raise ValueError("start_date cannot be in the past")
+        if v > today + timedelta(days=MAX_TRIP_LEAD_DAYS):
+            raise ValueError(f"start_date must be within {MAX_TRIP_LEAD_DAYS} days")
+        return v
 
 
 class RerouteRequest(BaseModel):
     scope: Literal["trip", "day"] = "trip"
-    day_index: int | None = None
-    locked_place_ids: list[uuid.UUID] = Field(default_factory=list)
-    excluded_place_ids: list[uuid.UUID] = Field(default_factory=list)
+    day_index: int | None = Field(default=None, ge=0)
+    locked_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    excluded_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
     stability_ratio: float = Field(default=settings.default_stability_ratio, ge=0, le=1)
-    seed: int | None = None
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
 
     @model_validator(mode="after")
     def day_needed(self) -> RerouteRequest:
@@ -119,6 +134,8 @@ class TripDetail(BaseModel):
     summary: TripSummary
     itinerary: list[DayOut]
     alerts: list[HazardOut] = Field(default_factory=list)
+    # True when an active danger alert now blocks a planned stop: the app should offer a re-route.
+    reroute_suggested: bool = False
 
 
 class VersionOut(BaseModel):

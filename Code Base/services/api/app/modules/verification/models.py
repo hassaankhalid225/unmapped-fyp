@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     SmallInteger,
     String,
@@ -46,12 +47,17 @@ class SpotCandidate(UUIDPk, Base):
     merged_into_place_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("places.id")
     )
-    submitted_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    # SET NULL so account deletion (FR-AUTH-05) keeps the anonymous submission for moderation.
+    submitted_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class CheckIn(UUIDPk, Base):
     __tablename__ = "checkins"
+    # Idempotency keys are scoped per user (offline queue replays, FR-OFF-03).
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
@@ -62,13 +68,16 @@ class CheckIn(UUIDPk, Base):
     location = mapped_column(GeoPointType, nullable=False)
     distance_m: Mapped[float] = mapped_column(Float)
     photo_url: Mapped[str | None] = mapped_column(Text)
-    idempotency_key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Review(UUIDPk, Base):
     __tablename__ = "reviews"
-    __table_args__ = (UniqueConstraint("user_id", "place_id"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "place_id"),
+        Index("ix_reviews_place_id_id", "place_id", "id"),  # GET /places/{id}/reviews pagination
+    )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")

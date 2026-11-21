@@ -17,6 +17,9 @@ from app.modules.auth.schemas import ForgotPasswordOut, LoginIn, RegisterIn, Tok
 from app.modules.users.models import PasswordResetToken, RefreshToken, User
 from app.modules.users.repository import UserRepository
 
+# Verified against when the email is unknown so login timing does not reveal registered emails.
+_DUMMY_PASSWORD_HASH = hash_password("timing-equaliser-not-a-real-password-1")
+
 
 class AuthService:
     def __init__(self, users: UserRepository) -> None:
@@ -48,7 +51,10 @@ class AuthService:
 
     async def login(self, data: LoginIn, user_agent: str | None = None) -> TokenPair:
         user = await self.users.get_by_email(data.email)
-        if not user or not user.password_hash or not verify_password(data.password, user.password_hash):
+        if not user or not user.password_hash:
+            verify_password(data.password, _DUMMY_PASSWORD_HASH)
+            raise UnauthorizedError("Invalid email or password", code="invalid_credentials")
+        if not verify_password(data.password, user.password_hash):
             raise UnauthorizedError("Invalid email or password", code="invalid_credentials")
         if not user.is_active:
             raise UnauthorizedError("Account disabled", code="inactive_user")
@@ -86,7 +92,12 @@ class AuthService:
     async def refresh(self, raw: str, user_agent: str | None = None) -> TokenPair:
         token = await self.users.get_refresh(hash_token(raw))
         now = datetime.now(UTC)
-        if token is None or token.revoked_at is not None or token.expires_at < now:
+        if token is not None and token.revoked_at is not None:
+            # Reuse of a rotated token means it leaked: end every session of that user.
+            await self.users.revoke_all_refresh(token.user_id)
+            await self.users.s.commit()  # persist before the error triggers the session rollback
+            raise UnauthorizedError("Invalid refresh token", code="invalid_refresh")
+        if token is None or token.expires_at < now:
             raise UnauthorizedError("Invalid refresh token", code="invalid_refresh")
         await self.users.revoke_refresh(token.token_hash)  # rotation
         user = await self.users.get(token.user_id)

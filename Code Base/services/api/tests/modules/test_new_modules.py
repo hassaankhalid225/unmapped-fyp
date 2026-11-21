@@ -14,9 +14,22 @@ from app.modules.bookings.schemas import BookingCreate
 from app.modules.social.schemas import FamilyShareCreate
 from app.modules.users.service import _explorer_tier
 
+_GOOGLE_ENV = (
+    "GOOGLE_CLIENT_IDS",
+    "GOOGLE_WEB_CLIENT_ID",
+    "GOOGLE_ANDROID_CLIENT_ID",
+    "GOOGLE_IOS_CLIENT_ID",
+    "CORS_ORIGINS",
+)
 
-def test_settings_google_client_ids_parsing():
+
+def test_settings_google_client_ids_parsing(monkeypatch):
+    # Isolate from the developer's .env file and shell environment.
+    for var in _GOOGLE_ENV:
+        monkeypatch.delenv(var, raising=False)
+
     s1 = Settings(
+        _env_file=None,
         google_client_ids="web-id.apps.googleusercontent.com, android-id.apps.googleusercontent.com",
         google_ios_client_id="ios-id.apps.googleusercontent.com",
     )
@@ -27,6 +40,7 @@ def test_settings_google_client_ids_parsing():
     ]
 
     s2 = Settings(
+        _env_file=None,
         google_web_client_id="web-only.apps.googleusercontent.com",
         cors_origins="https://admin.unmapped.pk,http://localhost:3000",
     )

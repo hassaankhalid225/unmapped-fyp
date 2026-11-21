@@ -6,6 +6,7 @@ from sqlalchemy import Select, any_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import VerificationStatus
+from app.core.validation import like_pattern
 from app.modules.places.models import Place, PlaceAlias
 
 LAT = func.ST_Y(func.ST_GeomFromWKB(func.ST_AsBinary(Place.location))).label("lat")
@@ -23,7 +24,20 @@ class PlaceRepository:
         return q
 
     async def get(self, place_id: uuid.UUID):
+        """Any active place, whatever its verification status (admin/internal use)."""
         return (await self.s.execute(self._base(False).where(Place.id == place_id))).first()
+
+    async def get_visible(self, place_id: uuid.UUID):
+        """An active *verified* place — the only kind travellers may ever see (AGENTS.md §2.5)."""
+        return (await self.s.execute(self._base(True).where(Place.id == place_id))).first()
+
+    async def is_visible(self, place_id: uuid.UUID) -> bool:
+        stmt = select(Place.id).where(
+            Place.id == place_id,
+            Place.is_active,
+            Place.verification_status == VerificationStatus.VERIFIED,
+        )
+        return (await self.s.scalar(stmt)) is not None
 
     async def get_model(self, place_id: uuid.UUID) -> Place | None:
         return await self.s.get(Place, place_id)
@@ -47,9 +61,14 @@ class PlaceRepository:
         if hidden is not None:
             stmt = stmt.where(Place.is_hidden == hidden)
         if q:
-            alias_match = select(PlaceAlias.place_id).where(PlaceAlias.alias.ilike(f"%{q}%"))
+            pat = like_pattern(q)
+            alias_match = select(PlaceAlias.place_id).where(PlaceAlias.alias.ilike(pat, escape="\\"))
             stmt = stmt.where(
-                or_(Place.name.ilike(f"%{q}%"), Place.name_ur.ilike(f"%{q}%"), Place.id.in_(alias_match))
+                or_(
+                    Place.name.ilike(pat, escape="\\"),
+                    Place.name_ur.ilike(pat, escape="\\"),
+                    Place.id.in_(alias_match),
+                )
             )
         if after_id:
             stmt = stmt.where(Place.id > after_id)
@@ -57,7 +76,7 @@ class PlaceRepository:
         return list((await self.s.execute(stmt)).all())
 
     async def nearby(self, lat: float, lng: float, radius_m: int, limit: int = 50):
-        pt = func.ST_GeogFromText(f"SRID=4326;POINT({lng} {lat})")
+        pt = func.ST_GeogFromText(f"SRID=4326;POINT({float(lng)} {float(lat)})")
         stmt = (
             self._base(True)
             .where(func.ST_DWithin(Place.location, pt, radius_m))
@@ -74,8 +93,15 @@ class PlaceRepository:
         return list((await self.s.execute(stmt)).all())
 
     async def distance_m(self, place_id: uuid.UUID, lat: float, lng: float) -> float | None:
-        pt = func.ST_GeogFromText(f"SRID=4326;POINT({lng} {lat})")
-        return await self.s.scalar(select(func.ST_Distance(Place.location, pt)).where(Place.id == place_id))
+        """Distance to a *visible* place; None if the place is missing, inactive or unverified."""
+        pt = func.ST_GeogFromText(f"SRID=4326;POINT({float(lng)} {float(lat)})")
+        return await self.s.scalar(
+            select(func.ST_Distance(Place.location, pt)).where(
+                Place.id == place_id,
+                Place.is_active,
+                Place.verification_status == VerificationStatus.VERIFIED,
+            )
+        )
 
     async def add(self, place: Place) -> Place:
         self.s.add(place)

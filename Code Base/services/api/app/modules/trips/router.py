@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Path, Query, Request, status
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
@@ -36,7 +36,7 @@ async def list_trips(
     user: CurrentUser,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    cursor: str | None = None,
+    cursor: Annotated[str | None, Query(max_length=64)] = None,
 ) -> Page[TripListItem]:
     items, nxt = await TripService(session).list(user.id, limit, cursor)
     return Page[TripListItem](items=items, next_cursor=nxt)
@@ -76,7 +76,12 @@ async def versions(trip_id: uuid.UUID, user: CurrentUser, session: SessionDep) -
 
 
 @router.post("/{trip_id}/versions/{version_no}/restore", response_model=TripDetail)
-async def restore(trip_id: uuid.UUID, version_no: int, user: CurrentUser, session: SessionDep) -> TripDetail:
+async def restore(
+    trip_id: uuid.UUID,
+    version_no: Annotated[int, Path(ge=1)],
+    user: CurrentUser,
+    session: SessionDep,
+) -> TripDetail:
     return await TripService(session).restore(user.id, trip_id, version_no)
 
 

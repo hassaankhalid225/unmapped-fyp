@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.constants import ITINERARY_TIMEZONE
 from app.core.enums import BookingStatus, BookingType, VehicleType
 
 
@@ -54,6 +56,15 @@ class BookingCreate(BaseModel):
     guests: int = Field(default=1, ge=1, le=20)
     days: int = Field(default=1, ge=1, le=14)
     notes: str | None = Field(default=None, max_length=500)
+
+    @field_validator("start_date")
+    @classmethod
+    def _not_in_past(cls, v: date) -> date:
+        # Compare in Pakistan time: a booking for "today" in Karachi must be accepted.
+        today = datetime.now(ZoneInfo(ITINERARY_TIMEZONE)).date()
+        if v < today:
+            raise ValueError("start_date cannot be in the past")
+        return v
 
     @model_validator(mode="after")
     def _check_target(self) -> BookingCreate:

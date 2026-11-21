@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Path, Query, Request, status
 
 from app.api.deps import CurrentUser, SessionDep
+from app.core.config import settings
+from app.core.rate_limit import limiter
 from app.modules.social.schemas import (
     FamilyShareCreate,
     FamilyShareOut,
@@ -35,15 +38,19 @@ async def list_family_shares(
     return await SocialService(session).list_family_shares(trip_id, user.id)
 
 
+ShareCode = Annotated[str, Path(min_length=4, max_length=32)]
+
+
 @router.post("/trips/shares/{share_code}/ping", response_model=FamilyShareOut)
 async def ping_family_share(
-    share_code: str, data: FamilySharePingIn, user: CurrentUser, session: SessionDep
+    share_code: ShareCode, data: FamilySharePingIn, user: CurrentUser, session: SessionDep
 ) -> FamilyShareOut:
     return await SocialService(session).ping_family_share(share_code, user.id, data)
 
 
 @router.get("/trips/shares/{share_code}", response_model=FamilyShareOut)
-async def view_family_share(share_code: str, session: SessionDep) -> FamilyShareOut:
+@limiter.limit(settings.rate_limit_public)
+async def view_family_share(request: Request, share_code: ShareCode, session: SessionDep) -> FamilyShareOut:
     """Public time-bound read-only endpoint for family members holding the share code."""
     return await SocialService(session).view_family_share(share_code)
 
@@ -62,7 +69,13 @@ async def create_group_invite(trip_id: uuid.UUID, user: CurrentUser, session: Se
 
 
 @router.post("/trips/join/{invite_code}", response_model=TripMemberOut)
-async def join_group_trip(invite_code: str, user: CurrentUser, session: SessionDep) -> TripMemberOut:
+@limiter.limit(settings.rate_limit_public)
+async def join_group_trip(
+    request: Request,
+    invite_code: Annotated[str, Path(min_length=4, max_length=24)],
+    user: CurrentUser,
+    session: SessionDep,
+) -> TripMemberOut:
     return await SocialService(session).join_group_trip(invite_code, user.id)
 
 
@@ -102,10 +115,15 @@ async def delete_trip_photo(
 
 # --------------------------------------------------------------- notifications
 @router.get("/notifications", response_model=list[NotificationOut])
-async def list_notifications(user: CurrentUser, session: SessionDep) -> list[NotificationOut]:
-    return await SocialService(session).list_notifications(user.id)
+async def list_notifications(
+    user: CurrentUser,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=settings.page_limit_max)] = 50,
+) -> list[NotificationOut]:
+    return await SocialService(session).list_notifications(user.id, limit)
 
 
+@router.patch("/notifications/{notification_id}/read", status_code=status.HTTP_204_NO_CONTENT)
 @router.post("/notifications/{notification_id}/read", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_notification_read(notification_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> None:
     await SocialService(session).mark_read(user.id, notification_id)

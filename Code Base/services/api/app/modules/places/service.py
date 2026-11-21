@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
+from app.core.validation import decode_cursor
 from app.modules.places.repository import PlaceRepository
 from app.modules.places.schemas import Page, PhotoOut, PlaceDetail, PlaceSummary
 from app.modules.verification.models import Review
@@ -33,7 +34,7 @@ class PlaceService:
         self.repo = PlaceRepository(session)
 
     async def list(self, *, limit: int, cursor: str | None, **filters) -> Page[PlaceSummary]:
-        after = uuid.UUID(cursor) if cursor else None
+        after = decode_cursor(cursor)
         rows = await self.repo.list(limit=limit, after_id=after, **filters)
         has_more = len(rows) > limit
         rows = rows[:limit]
@@ -45,8 +46,9 @@ class PlaceService:
     async def nearby(self, lat: float, lng: float, radius_m: int) -> list[PlaceSummary]:
         return [to_summary(r) for r in await self.repo.nearby(lat, lng, radius_m)]
 
-    async def detail(self, place_id: uuid.UUID) -> PlaceDetail:
-        row = await self.repo.get(place_id)
+    async def detail(self, place_id: uuid.UUID, *, include_unverified: bool = False) -> PlaceDetail:
+        """Public callers only ever see verified, active places; admin passes include_unverified."""
+        row = await (self.repo.get(place_id) if include_unverified else self.repo.get_visible(place_id))
         if row is None:
             raise NotFoundError("Place not found", code="place_not_found")
         avg, cnt = (

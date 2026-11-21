@@ -36,7 +36,12 @@ class HazardRepository:
         stmt = (
             select(Place.id)
             .join(HazardAlert, func.ST_DWithin(Place.location, HazardAlert.geom, buffer_m))
-            .where(Place.id.in_(place_ids), _ACTIVE, HazardAlert.severity == "danger")
+            .where(
+                Place.id.in_(place_ids),
+                _ACTIVE,
+                HazardAlert.valid_from <= func.now(),
+                HazardAlert.severity == "danger",
+            )
         )
         return set((await self.s.execute(stmt)).scalars().all())
 

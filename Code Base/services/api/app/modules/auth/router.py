@@ -44,12 +44,14 @@ async def google(request: Request, data: GoogleIn, session: SessionDep) -> Token
 
 
 @router.post("/refresh", response_model=TokenPair)
+@limiter.limit(settings.rate_limit_auth)
 async def refresh(request: Request, data: RefreshIn, session: SessionDep) -> TokenPair:
     return await _svc(session).refresh(data.refresh_token, request.headers.get("user-agent"))
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(data: RefreshIn, session: SessionDep) -> None:
+@limiter.limit(settings.rate_limit_auth)
+async def logout(request: Request, data: RefreshIn, session: SessionDep) -> None:
     await _svc(session).logout(data.refresh_token)
 
 

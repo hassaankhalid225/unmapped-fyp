@@ -13,6 +13,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.core.config import settings
+from app.core.constants import PUBLIC_AUTHOR_HASH_LEN
 from app.core.errors import UnauthorizedError
 
 _hasher = PasswordHasher()
@@ -65,3 +66,9 @@ def hash_token(token: str) -> str:
 def hash_author_handle(handle: str) -> str:
     """Salted HMAC for social-media author handles (never stored raw)."""
     return hmac.new(settings.hash_salt.encode(), handle.lower().encode(), hashlib.sha256).hexdigest()
+
+
+def public_author_id(user_id: str) -> str:
+    """Stable, non-reversible id for showing who wrote public content (never the raw user id)."""
+    digest = hmac.new(settings.hash_salt.encode(), f"author:{user_id}".encode(), hashlib.sha256)
+    return digest.hexdigest()[:PUBLIC_AUTHOR_HASH_LEN]

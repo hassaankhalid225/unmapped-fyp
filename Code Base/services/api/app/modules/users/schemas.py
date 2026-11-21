@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.core.enums import BudgetBand, Pace, PlaceCategory, UserRole, VehicleType
+from app.core.validation import SafeUrl
 
 
 class PreferencesIn(BaseModel):
@@ -33,8 +34,12 @@ class UserOut(BaseModel):
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
-    avatar_url: str | None = None
+    avatar_url: SafeUrl | None = None
     home_city: str | None = Field(default=None, max_length=80)
+
+
+class SavePlaceIn(BaseModel):
+    place_id: uuid.UUID
 
 
 class VisitedCheckInOut(BaseModel):

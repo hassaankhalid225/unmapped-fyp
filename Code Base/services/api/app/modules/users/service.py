@@ -11,7 +11,13 @@ from app.modules.places.schemas import PlaceSummary
 from app.modules.places.service import to_summary
 from app.modules.users.models import User, UserPreferences
 from app.modules.users.repository import UserRepository
-from app.modules.users.schemas import PassportOut, PreferencesIn, UserUpdate, VisitedCheckInOut
+from app.modules.users.schemas import (
+    PassportOut,
+    PreferencesIn,
+    PreferencesOut,
+    UserUpdate,
+    VisitedCheckInOut,
+)
 from app.modules.verification.models import CheckIn
 
 
@@ -46,6 +52,13 @@ class UserService:
         await self.repo.s.flush()
         return user
 
+    @staticmethod
+    def preferences(user: User) -> PreferencesOut:
+        """Saved travel preferences, or the defaults if the user never set any."""
+        if user.preferences is None:
+            return PreferencesOut()
+        return PreferencesOut.model_validate(user.preferences)
+
     async def delete_account(self, user: User) -> None:
         await self.repo.delete(user)
 
@@ -57,13 +70,13 @@ class UserService:
         place_repo = PlaceRepository(self.repo.s)
         out: list[PlaceSummary] = []
         for pid in place_ids:
-            row = await place_repo.get(pid)
+            row = await place_repo.get_visible(pid)  # hide places unverified/deactivated since saving
             if row is not None:
                 out.append(to_summary(row))
         return out
 
     async def save_place(self, user_id: uuid.UUID, place_id: uuid.UUID) -> PlaceSummary:
-        row = await PlaceRepository(self.repo.s).get(place_id)
+        row = await PlaceRepository(self.repo.s).get_visible(place_id)
         if row is None:
             raise NotFoundError("Place not found", code="place_not_found")
         await self.repo.save_place(user_id, place_id)

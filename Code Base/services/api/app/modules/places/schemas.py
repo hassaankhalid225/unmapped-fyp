@@ -6,6 +6,7 @@ from typing import Generic, TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.enums import PlaceCategory, SafetyTier, VerificationStatus
+from app.core.validation import MonthList, PkLat, PkLng
 
 
 class PhotoOut(BaseModel):
@@ -43,18 +44,18 @@ class PlaceDetail(PlaceSummary):
 class PlaceUpsert(BaseModel):
     region_id: uuid.UUID
     name: str = Field(min_length=2, max_length=160)
-    name_ur: str | None = None
+    name_ur: str | None = Field(default=None, max_length=160)
     category: PlaceCategory
-    description: str | None = None
-    lat: float = Field(ge=23, le=37.5)  # Pakistan bounds
-    lng: float = Field(ge=60, le=78)
+    description: str | None = Field(default=None, max_length=5000)
+    lat: PkLat
+    lng: PkLng
     is_hidden: bool = False
     safety_tier: SafetyTier = SafetyTier.B
     access_difficulty: int = Field(default=1, ge=1, le=5)
-    best_months: list[int] = Field(default_factory=list)
+    best_months: MonthList = Field(default_factory=list)
     visit_duration_min: int = Field(default=45, ge=5, le=600)
     opening_hours: dict | None = None
-    entry_fee_pkr: int = Field(default=0, ge=0)
+    entry_fee_pkr: int = Field(default=0, ge=0, le=1_000_000)
     verification_status: VerificationStatus = VerificationStatus.VERIFIED
 
 

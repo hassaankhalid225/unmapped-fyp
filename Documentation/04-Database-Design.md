@@ -121,13 +121,13 @@ id · place_id FK · alias · lang (en, ur, roman_ur). GIN trigram(alias).
 id · place_id FK · url · attribution · source (google, user, admin) · width · height.
 
 ### spot_candidates
-id · region_id · name · location geography NULL · uncertainty_m · mention_count · distinct_authors · evidence jsonb (list of {source, text_snippet, url_hash, date}) · ml_scores jsonb ({ner, hidden_prob, credibility, safety_tier}) · model_version · status (new, in_review, merged, rejected, approved) · merged_into_place_id NULL · submitted_by NULL · created_at.
+id · region_id · name · location geography NULL · uncertainty_m · mention_count · distinct_authors · evidence jsonb (list of {source, text_snippet, url_hash, date}) · ml_scores jsonb ({ner, hidden_prob, credibility, safety_tier}) · model_version · status (new, in_review, merged, rejected, approved) · merged_into_place_id NULL · submitted_by NULL (FK users, ON DELETE SET NULL so account deletion keeps the anonymous submission) · created_at.
 
 ### checkins
-id · user_id · place_id · location geography · distance_m · photo_url NULL · created_at · idempotency_key UNIQUE.
+id · user_id · place_id · location geography · distance_m · photo_url NULL · created_at · idempotency_key NULL. UNIQUE(user_id, idempotency_key) (`uq_checkins_user_id`): offline-queue keys are scoped per user.
 
 ### reviews
-id · user_id · place_id · rating 1–5 · body · created_at. UNIQUE(user_id, place_id).
+id · user_id (NULL after account deletion — review is anonymised) · place_id · rating 1–5 · body · created_at. UNIQUE(user_id, place_id). Index `ix_reviews_place_id_id (place_id, id)` for keyset pagination of `GET /places/{id}/reviews` (UUIDv7 ids are time-ordered). The API never exposes `user_id`; it shows an HMAC-SHA256 author id (salted with `HASH_SALT`) and the author's first name.
 
 ### trips
 id · user_id · title · region_id · start_location geography · start_label · start_date date · days smallint · preferences jsonb · current_version_id NULL · status (draft, planned, active, completed) · created_at · updated_at.
@@ -297,7 +297,18 @@ WHERE (valid_to IS NULL OR valid_to > now())
   AND ST_DWithin(geom, ST_GeogFromText(:route_wkt), 5000);
 ```
 
-## 4. Data retention
+## 5. Migration history
+
+| Revision | File | Change |
+|---|---|---|
+| `313ab2bed6bd` | `20261109_313ab2bed6bd_initial_schema.py` | Core schema, PostGIS/trigram indexes, enums |
+| `7f9a2c4d8e10` | `20261118_7f9a2c4d8e10_full_app_features.py` | Saved places, password reset, guides, experiences, bookings, social, notifications |
+| `a3c5e7f9b1d2` | `20261122_a3c5e7f9b1d2_hardening_constraints.py` | `checkins` idempotency unique per user; `ix_reviews_place_id_id`; `spot_candidates.submitted_by` ON DELETE SET NULL |
+
+All migrations are reversible (`alembic downgrade -1`). Downgrading `a3c5e7f9b1d2` restores the global
+idempotency-key constraint and fails if two users have since reused the same key (clear duplicates first).
+
+## 6. Data retention
 - Refresh tokens: deleted 7 days after expiry.
 - Check-in exact location: kept 12 months, then rounded to 3 decimals.
 - Account deletion: hard delete of the user's personal rows. Reviews are anonymised.

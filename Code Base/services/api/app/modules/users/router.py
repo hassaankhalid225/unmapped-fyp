@@ -7,7 +7,14 @@ from fastapi import APIRouter, status
 from app.api.deps import CurrentUser, SessionDep
 from app.modules.places.schemas import PlaceSummary
 from app.modules.users.repository import UserRepository
-from app.modules.users.schemas import PassportOut, PreferencesIn, UserOut, UserUpdate
+from app.modules.users.schemas import (
+    PassportOut,
+    PreferencesIn,
+    PreferencesOut,
+    SavePlaceIn,
+    UserOut,
+    UserUpdate,
+)
 from app.modules.users.service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -27,6 +34,11 @@ async def update_me(data: UserUpdate, user: CurrentUser, session: SessionDep) ->
     return UserOut.model_validate(await _svc(session).update_profile(user, data))
 
 
+@router.get("/me/preferences", response_model=PreferencesOut)
+async def get_preferences(user: CurrentUser) -> PreferencesOut:
+    return UserService.preferences(user)
+
+
 @router.put("/me/preferences", response_model=UserOut)
 async def set_preferences(data: PreferencesIn, user: CurrentUser, session: SessionDep) -> UserOut:
     return UserOut.model_validate(await _svc(session).set_preferences(user, data))
@@ -41,6 +53,12 @@ async def delete_me(user: CurrentUser, session: SessionDep) -> None:
 @router.get("/me/saved-places", response_model=list[PlaceSummary])
 async def list_saved_places(user: CurrentUser, session: SessionDep) -> list[PlaceSummary]:
     return await _svc(session).list_saved_places(user.id)
+
+
+@router.post("/me/saved-places", response_model=PlaceSummary, status_code=status.HTTP_201_CREATED)
+async def save_place_body(data: SavePlaceIn, user: CurrentUser, session: SessionDep) -> PlaceSummary:
+    """Same as POST /me/saved-places/{place_id}, with the id in the body (API spec form)."""
+    return await _svc(session).save_place(user.id, data.place_id)
 
 
 @router.post("/me/saved-places/{place_id}", response_model=PlaceSummary, status_code=status.HTTP_201_CREATED)

@@ -10,8 +10,10 @@ from sqlalchemy import func, select
 
 from app.api.deps import AdminUser, ModeratorUser, SessionDep
 from app.core.enums import CandidateStatus
-from app.core.errors import NotFoundError
+from app.core.errors import ForbiddenError, NotFoundError
+from app.core.validation import like_pattern
 from app.db.geo import wkt_point
+from app.ml.adapters import model_status
 from app.modules.admin.models import AuditLog
 from app.modules.admin.schemas import AdminUserOut, AdminUserPatch, AuditLogOut
 from app.modules.admin.service import AuditService, StatsService
@@ -24,14 +26,21 @@ from app.modules.places.repository import PlaceRepository
 from app.modules.places.schemas import Page, PlaceDetail, PlaceSummary, PlaceUpsert
 from app.modules.places.service import PlaceService
 from app.modules.users.models import User
+from app.modules.users.repository import UserRepository
 from app.modules.verification.models import SpotCandidate
 from app.modules.verification.schemas import ApproveIn, CandidateOut, MergeIn, RejectIn
-from app.modules.verification.service import VerificationService, slugify
+from app.modules.verification.service import VerificationService, candidate_out, slugify
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 CAND_LAT = func.ST_Y(func.ST_GeomFromWKB(func.ST_AsBinary(SpotCandidate.location))).label("lat")
 CAND_LNG = func.ST_X(func.ST_GeomFromWKB(func.ST_AsBinary(SpotCandidate.location))).label("lng")
+
+
+@router.get("/ml/models")
+async def ml_models(_: ModeratorUser) -> dict:
+    """Registered model versions/metrics vs. what this API process serves (M4, M5)."""
+    return model_status()
 
 
 @router.get("/stats")
@@ -77,33 +86,13 @@ async def candidates(
     if region_id:
         stmt = stmt.where(SpotCandidate.region_id == region_id)
     stmt = stmt.order_by(SpotCandidate.credibility.desc().nulls_last(), SpotCandidate.created_at).limit(limit)
-    out = []
-    for c, lat, lng in (await session.execute(stmt)).all():
-        out.append(
-            CandidateOut(
-                id=c.id,
-                region_id=c.region_id,
-                name=c.name,
-                description=c.description,
-                lat=lat,
-                lng=lng,
-                uncertainty_m=c.uncertainty_m,
-                mention_count=c.mention_count,
-                distinct_authors=c.distinct_authors,
-                credibility=c.credibility,
-                ml_scores=c.ml_scores or {},
-                evidence=c.evidence or [],
-                status=c.status,
-                created_at=c.created_at,
-            )
-        )
-    return out
+    return [candidate_out(c, lat, lng) for c, lat, lng in (await session.execute(stmt)).all()]
 
 
 @router.post("/candidates/{cid}/approve", response_model=PlaceDetail)
 async def approve(cid: uuid.UUID, data: ApproveIn, user: ModeratorUser, session: SessionDep) -> PlaceDetail:
     place = await VerificationService(session).approve(user.id, cid, data)
-    return await PlaceService(session).detail(place.id)
+    return await PlaceService(session).detail(place.id, include_unverified=True)
 
 
 @router.post("/candidates/{cid}/reject", status_code=status.HTTP_204_NO_CONTENT)
@@ -122,9 +111,9 @@ async def admin_places(
     _: ModeratorUser,
     session: SessionDep,
     region_id: uuid.UUID | None = None,
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=80)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    cursor: str | None = None,
+    cursor: Annotated[str | None, Query(max_length=64)] = None,
 ) -> Page[PlaceSummary]:
     return await PlaceService(session).list(
         limit=limit, cursor=cursor, region_id=region_id, q=q, verified_only=False
@@ -138,7 +127,7 @@ async def create_place(data: PlaceUpsert, user: ModeratorUser, session: SessionD
         Place(**fields, slug=slugify(data.name), location=wkt_point(data.lat, data.lng))
     )
     await AuditService(session).log(user.id, "place.create", "place", place.id, data.model_dump(mode="json"))
-    return await PlaceService(session).detail(place.id)
+    return await PlaceService(session).detail(place.id, include_unverified=True)
 
 
 @router.put("/places/{place_id}", response_model=PlaceDetail)
@@ -153,7 +142,7 @@ async def update_place(
     place.location = wkt_point(data.lat, data.lng)
     await AuditService(session).log(user.id, "place.update", "place", place.id, data.model_dump(mode="json"))
     await session.flush()
-    return await PlaceService(session).detail(place.id)
+    return await PlaceService(session).detail(place.id, include_unverified=True)
 
 
 @router.delete("/places/{place_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -179,11 +168,15 @@ async def expire_hazard(alert_id: uuid.UUID, user: ModeratorUser, session: Sessi
 # ----------------------------------------------------------------------- users
 @router.get("/users", response_model=list[AdminUserOut])
 async def users(
-    _: AdminUser, session: SessionDep, q: str | None = None, limit: Annotated[int, Query(ge=1, le=200)] = 50
+    _: AdminUser,
+    session: SessionDep,
+    q: Annotated[str | None, Query(max_length=80)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[AdminUserOut]:
     stmt = select(User).order_by(User.created_at.desc()).limit(limit)
     if q:
-        stmt = stmt.where(User.email.ilike(f"%{q}%") | User.full_name.ilike(f"%{q}%"))
+        pat = like_pattern(q)
+        stmt = stmt.where(User.email.ilike(pat, escape="\\") | User.full_name.ilike(pat, escape="\\"))
     return [AdminUserOut.model_validate(u) for u in (await session.scalars(stmt)).all()]
 
 
@@ -194,8 +187,14 @@ async def patch_user(
     u = await session.get(User, user_id)
     if u is None:
         raise NotFoundError("User not found", code="user_not_found")
-    for k, v in data.model_dump(exclude_unset=True).items():
+    if u.id == actor.id:
+        # Prevents an admin from locking themselves (and possibly everyone) out.
+        raise ForbiddenError("Admins cannot change their own role or status", code="self_modification")
+    changes = data.model_dump(exclude_unset=True)
+    for k, v in changes.items():
         setattr(u, k, v)
+    if changes.get("is_active") is False:
+        await UserRepository(session).revoke_all_refresh(u.id)  # suspended users lose their sessions
     await AuditService(session).log(
         actor.id, "user.patch", "user", u.id, data.model_dump(mode="json", exclude_unset=True)
     )

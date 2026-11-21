@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.enums import GroupRole, NotificationType
 from app.core.errors import DomainValidationError, ForbiddenError, NotFoundError
+from app.modules.places.models import Place
 from app.modules.social.models import FamilyShareSession, Notification, TripMember, TripPhoto
 from app.modules.social.schemas import (
     FamilyShareCreate,
@@ -29,11 +30,20 @@ class SocialService:
     def __init__(self, session: AsyncSession) -> None:
         self.s = session
 
+    async def _is_member(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        member = await self.s.scalar(
+            select(TripMember.id).where(TripMember.trip_id == trip_id, TripMember.user_id == user_id)
+        )
+        return member is not None
+
     async def _require_trip_owner(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> Trip:
         trip = await self.s.get(Trip, trip_id)
         if trip is None:
             raise NotFoundError("Trip not found", code="trip_not_found")
         if trip.user_id != user_id:
+            # Outsiders get 404 so trip ids cannot be probed (10-Security-Privacy §1).
+            if not await self._is_member(trip_id, user_id):
+                raise NotFoundError("Trip not found", code="trip_not_found")
             raise ForbiddenError("Only the trip owner can manage this trip", code="not_trip_owner")
         return trip
 
@@ -41,14 +51,9 @@ class SocialService:
         trip = await self.s.get(Trip, trip_id)
         if trip is None:
             raise NotFoundError("Trip not found", code="trip_not_found")
-        if trip.user_id == user_id:
+        if trip.user_id == user_id or await self._is_member(trip_id, user_id):
             return trip
-        member = await self.s.scalar(
-            select(TripMember).where(TripMember.trip_id == trip_id, TripMember.user_id == user_id)
-        )
-        if member is None:
-            raise ForbiddenError("You do not have access to this trip", code="no_trip_access")
-        return trip
+        raise NotFoundError("Trip not found", code="trip_not_found")
 
     # -------------------------------------------------------- family live share
     def _share_out(
@@ -207,11 +212,14 @@ class SocialService:
         ]
 
     async def remove_group_member(self, trip_id: uuid.UUID, member_id: uuid.UUID, user_id: uuid.UUID) -> None:
-        trip = await self.s.get(Trip, trip_id)
-        if trip is None:
-            raise NotFoundError("Trip not found", code="trip_not_found")
+        """`member_id` may be the membership row id or the member's user id (API spec form)."""
+        trip = await self._require_trip_access(trip_id, user_id)
         member = await self.s.get(TripMember, member_id)
         if member is None or member.trip_id != trip_id:
+            member = await self.s.scalar(
+                select(TripMember).where(TripMember.trip_id == trip_id, TripMember.user_id == member_id)
+            )
+        if member is None:
             raise NotFoundError("Member not found", code="member_not_found")
         if trip.user_id != user_id and member.user_id != user_id:
             raise ForbiddenError("Cannot remove another group member", code="forbidden")
@@ -233,6 +241,8 @@ class SocialService:
         self, trip_id: uuid.UUID, user_id: uuid.UUID, data: TripPhotoCreate
     ) -> TripPhotoOut:
         await self._require_trip_access(trip_id, user_id)
+        if data.place_id is not None and await self.s.get(Place, data.place_id) is None:
+            raise NotFoundError("Place not found", code="place_not_found")
         photo = TripPhoto(
             trip_id=trip_id,
             user_id=user_id,

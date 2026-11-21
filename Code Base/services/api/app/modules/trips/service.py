@@ -18,6 +18,7 @@ from app.core.constants import (
 )
 from app.core.errors import DomainValidationError, NotFoundError
 from app.core.logging import logger
+from app.core.validation import decode_cursor
 from app.db.geo import wkt_point
 from app.integrations.open_meteo import daily_forecast
 from app.integrations.osrm import build_matrix, fetch_route_geometry
@@ -69,6 +70,26 @@ def _at(day: date, minutes: int) -> datetime:
     return datetime.combine(day, time(0, 0), tzinfo=TZ) + timedelta(minutes=minutes)
 
 
+def drop_blocked_stops(
+    by_day: dict[int, list[StopOut]], blocked: set[uuid.UUID]
+) -> tuple[dict[int, list[StopOut]], list[str]]:
+    """Hazards override plans: remove stops an active danger alert now blocks, and say why."""
+    if not blocked:
+        return by_day, []
+    kept: dict[int, list[StopOut]] = {}
+    warnings: list[str] = []
+    for day, stops in by_day.items():
+        kept[day] = []
+        for st in stops:
+            if st.place.id in blocked:
+                warnings.append(
+                    f"Day {day + 1}: {st.place.name} removed due to an active hazard alert. Re-route suggested."
+                )
+            else:
+                kept[day].append(st)
+    return kept, warnings
+
+
 class TripService:
     def __init__(self, session: AsyncSession) -> None:
         self.s = session
@@ -95,7 +116,14 @@ class TripService:
                     id=str(p.id),
                     location=GeoPoint(r.lat, r.lng),
                     category=p.category.value,
-                    visit_min=vdp.predict(p.category.value, p.visit_duration_min),
+                    visit_min=vdp.predict(
+                        p.category.value,
+                        p.visit_duration_min,
+                        access_difficulty=p.access_difficulty,
+                        popularity=p.popularity,
+                        is_hidden=p.is_hidden,
+                        when=datetime.combine(start_date, time(10, 0)),
+                    ),
                     credibility=p.credibility,
                     popularity=p.popularity,
                     is_hidden=p.is_hidden,
@@ -184,7 +212,7 @@ class TripService:
         region = await RegionRepository(self.s).get_by_slug(data.region_slug)
         if region is None:
             raise NotFoundError("Region not found", code="region_not_found")
-        prefs = data.model_dump(mode="json", exclude={"title", "start_date", "days", "region_slug"})
+        prefs = data.model_dump(mode="json", exclude={"title", "start_date", "days", "region_slug", "seed"})
         trip = await self.trips.add(
             Trip(
                 user_id=user_id,
@@ -197,7 +225,7 @@ class TripService:
                 preferences=prefs,
             )
         )
-        seed = random.randint(0, 2**31 - 1)
+        seed = data.seed if data.seed is not None else random.randint(0, 2**31 - 1)
         plan, _ = await self._run_planner(trip, prefs, locked=set(), excluded=set(), seed=seed, previous=None)
         await self._save_version(trip, 1, plan, {"seed": seed})
         logger.info("trip_generated", trip_id=str(trip.id), stops=sum(len(d.stops) for d in plan.days))
@@ -249,7 +277,7 @@ class TripService:
     async def list(
         self, user_id: uuid.UUID, limit: int, cursor: str | None
     ) -> tuple[list[TripListItem], str | None]:
-        trips = await self.trips.list_for_user(user_id, limit, uuid.UUID(cursor) if cursor else None)
+        trips = await self.trips.list_for_user(user_id, limit, decode_cursor(cursor))
         more = len(trips) > limit
         trips = trips[:limit]
         items = [
@@ -275,7 +303,11 @@ class TripService:
         if version is None:
             raise NotFoundError("Itinerary missing", code="itinerary_missing")
 
-        rows = {r.Place.id: r for r in [await self.places.get(st.place_id) for st in version.stops] if r}
+        # Only verified, active places are ever shown in an itinerary (AGENTS.md §2.5): a place
+        # unverified or deactivated after planning silently drops out.
+        rows = {
+            r.Place.id: r for r in [await self.places.get_visible(st.place_id) for st in version.stops] if r
+        }
         by_day: dict[int, list[StopOut]] = defaultdict(list)
         lats, lngs = [trip.preferences["start"]["lat"]], [trip.preferences["start"]["lng"]]
         for st in version.stops:
@@ -294,6 +326,9 @@ class TripService:
                     locked=st.locked,
                 )
             )
+
+        blocked = await self.hazards.blocked_place_ids(list(rows))
+        by_day, hazard_warnings = drop_blocked_stops(by_day, blocked)
 
         weather: list[dict] = []
         if with_weather and version.stops:
@@ -339,10 +374,11 @@ class TripService:
                 hidden_spots=s["hidden_spots"],
                 stops=s["stops"],
                 budget_pkr=BudgetOut(**s["budget_pkr"]),
-                warnings=s.get("warnings", []),
+                warnings=[*s.get("warnings", []), *hazard_warnings],
             ),
             itinerary=days,
             alerts=alerts,
+            reroute_suggested=bool(hazard_warnings),
         )
 
     async def offline_bundle(self, user_id: uuid.UUID, trip_id: uuid.UUID) -> OfflineBundle:

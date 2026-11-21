@@ -22,15 +22,16 @@ class RegisterIn(BaseModel):
 
 class LoginIn(BaseModel):
     email: EmailStr
-    password: str
+    # Upper bound stops very long inputs from making Argon2 verification a DoS vector.
+    password: str = Field(min_length=1, max_length=128)
 
 
 class GoogleIn(BaseModel):
-    id_token: str
+    id_token: str = Field(min_length=10, max_length=4096)
 
 
 class RefreshIn(BaseModel):
-    refresh_token: str
+    refresh_token: str = Field(min_length=10, max_length=256)
 
 
 class ForgotPasswordIn(BaseModel):

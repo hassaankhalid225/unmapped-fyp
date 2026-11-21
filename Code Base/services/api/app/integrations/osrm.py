@@ -39,7 +39,7 @@ async def build_matrix(points: Sequence[GeoPoint], vehicle: str) -> TravelMatrix
     except Exception as e:
         logger.warning("osrm_failed_fallback_haversine", error=str(e))
         return HaversineMatrixProvider().build(points, vehicle)
-    secs = travel_time_corrector().correct(secs, mets, vehicle)
+    secs = travel_time_corrector().correct(secs, mets, vehicle, points=[(p.lat, p.lng) for p in points])
     await cache_set(key, {"s": secs, "m": mets}, settings.matrix_cache_ttl_s)
     return TravelMatrix(seconds=secs, meters=mets)
 

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import math
+from typing import Annotated
+
 from fastapi import APIRouter, Query
 
 from app.api.deps import SessionDep
@@ -30,11 +33,20 @@ def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
         a, b, c, d = (float(x) for x in bbox.split(","))
     except ValueError as e:
         raise DomainValidationError("bbox must be minLng,minLat,maxLng,maxLat", code="bad_bbox") from e
+    if not all(math.isfinite(x) for x in (a, b, c, d)):
+        raise DomainValidationError("bbox values must be finite numbers", code="bad_bbox")
+    if not (-180 <= a < c <= 180 and -90 <= b < d <= 90):
+        raise DomainValidationError(
+            "bbox must satisfy -180<=minLng<maxLng<=180 and -90<=minLat<maxLat<=90", code="bad_bbox"
+        )
     return a, b, c, d
 
 
 @router.get("/active", response_model=list[HazardOut])
-async def active(session: SessionDep, bbox: str = Query(examples=["72.0,34.5,73.0,35.2"])) -> list[HazardOut]:
+async def active(
+    session: SessionDep,
+    bbox: Annotated[str, Query(max_length=120, examples=["72.0,34.5,73.0,35.2"])],
+) -> list[HazardOut]:
     return await HazardService(session).active(parse_bbox(bbox))
 
 
