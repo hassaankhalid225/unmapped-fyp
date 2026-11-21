@@ -20,7 +20,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-nlp = ["torch>=2.3", "transformers>=4.44", "datasets>=2.20", "seqeval>=1.2", "accelerate>=0.33", "onnx>=1.16", "optimum[onnxruntime]>=1.21"]
+nlp = ["torch>=2.3", "transformers>=4.44", "seqeval>=1.2", "onnx>=1.16", "onnxruntime>=1.19", "tokenizers>=0.19"]
+serve = ["onnxruntime>=1.19", "tokenizers>=0.19"]
 geo = ["hdbscan>=0.8.38"]
 dev = ["pytest>=8", "ruff>=0.6"]
 

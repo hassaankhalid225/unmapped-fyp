@@ -1,15 +1,28 @@
-name,lat,lng,kind
-Malam Jabba,34.7997,72.5717,town
-Mingora,34.7795,72.3625,town
-Chuprial,34.8700,72.4600,village
-Kalam,35.4898,72.5795,town
-Bahrain,35.2063,72.5478,town
-Madyan,35.1442,72.5372,town
-Fizagat Park,34.7905,72.3820,park
-White Palace Marghazar,34.6890,72.3260,heritage
-Murree,33.9070,73.3943,town
-Nathia Gali,34.0730,73.3810,town
-Ayubia,34.0475,73.4025,town
-Patriata,33.8547,73.4635,town
-Pindi Point,33.9134,73.3810,viewpoint
-Kashmir Point,33.9180,73.3935,viewpoint
+name,lat,lng,kind,aliases
+Malam Jabba,34.7997,72.5717,town,Malam Jaba|Mallam Jabba|مالم جبہ|ملم جبہ
+Mingora,34.7795,72.3625,town,Mingaora|مینگورہ
+Saidu Sharif,34.7466,72.3550,town,سیدو شریف
+Chuprial,34.8700,72.4600,village,Chuprail|چپریال
+Kalam,35.4898,72.5795,town,کالام
+Bahrain,35.2063,72.5478,town,Behrain|بحرین
+Madyan,35.1442,72.5372,town,Madian|مدین
+Miandam,35.0333,72.5500,village,میاندم
+Fizagat Park,34.7905,72.3820,park,Fizzagat|فضاگٹ
+White Palace Marghazar,34.6890,72.3260,heritage,White Palace|سفید محل
+Mahodand Lake,35.7580,72.6640,lake,Mahodand|مہوڈنڈ جھیل
+Ushu Forest,35.5420,72.6050,forest,Ushu|اوشو جنگل
+Swat,35.2227,72.4258,region,Swat Valley|سوات
+Murree,33.9070,73.3943,town,Mari|مری
+Nathia Gali,34.0730,73.3810,town,Nathiagali|نتھیا گلی
+Ayubia,34.0475,73.4025,town,Ayubiya|ایوبیہ
+Dunga Gali,34.0560,73.3990,town,Doonga Gali|ڈونگا گلی
+Changla Gali,34.0130,73.3830,town,چنگلا گلی
+Khanspur,34.0330,73.4160,village,خانسپور
+Bhurban,33.9620,73.4500,town,بھوربن
+Patriata,33.8547,73.4635,town,New Murree|پتریاٹہ
+Pindi Point,33.9134,73.3810,viewpoint,پنڈی پوائنٹ
+Kashmir Point,33.9180,73.3935,viewpoint,کشمیر پوائنٹ
+Mall Road Murree,33.9065,73.3935,market,Mall Road|مال روڈ
+Mushkpuri Top,34.0620,73.3720,peak,Mushkpuri|مشکپوری
+Miranjani Top,34.0770,73.3920,peak,Miranjani|میرانجانی
+Galiyat,34.0500,73.3900,region,Galyat|گلیات

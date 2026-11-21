@@ -1,18 +1,31 @@
-# M1 — spot-mention NER (Documentation/06 §4)
-model_name: xlm-roberta-base         # ablations: bert-base-multilingual-cased, google/muril-base-cased
+# M1 — spot-mention NER (Documentation/06 §4). All hyper-parameters live here.
+model_name: xlm-roberta-base
+# run `unmapped-ml train-ner --model-name <x>` for each to fill the ablation table
+ablation_backbones: [xlm-roberta-base, bert-base-multilingual-cased, google/muril-base-cased, xlm-roberta-large]
 labels: [O, B-PLACE, I-PLACE, B-ANCHOR, I-ANCHOR, B-ROUTE_HINT, I-ROUTE_HINT]
+use_crf: true
 data:
   train: data/processed/ner_train.jsonl
   dev: data/processed/ner_dev.jsonl
   test: data/processed/ner_test.jsonl
+# loss weight per label_source (gold > synthetic > weak); drop a source with --exclude-sources
+source_weights: {gold: 1.0, synthetic: 0.5, weak: 0.3}
 train:
-  learning_rate: 3.0e-5
+  learning_rate: 3.0e-5        # top encoder layer
+  head_learning_rate: 1.0e-3   # classifier + CRF transitions
+  layer_decay: 0.9             # layer-wise LR decay
   batch_size: 16
+  grad_accum: 1
   epochs: 8
   max_length: 256
   weight_decay: 0.01
   warmup_ratio: 0.1
+  dropout: 0.1
+  max_grad_norm: 1.0
+  fp16: true                   # used only on CUDA
   early_stopping_patience: 2
   seed: 42
+gazetteer: data/gazetteer_seed.csv
 output_dir: artifacts/m1_ner
 export_onnx: true
+quantize_int8: true

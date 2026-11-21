@@ -1,8 +1,30 @@
-# M2 — hidden-spot classifier
+# M2 — hidden-spot classifier (Documentation/06 §4). Tabular columns: classifier/features.py TABULAR.
 model_name: xlm-roberta-base
 classes: [hidden, known, not_a_place]
 context_window_tokens: 64
-tabular_features: [osm_match_score, google_match, mention_count, distinct_authors, has_route_hint, anchor_distance_km]
-baseline: tfidf_logreg
-train: {learning_rate: 2.0e-5, batch_size: 16, epochs: 6, seed: 42}
+use_tabular: true          # --text-only for the ablation row
+data:
+  train: data/processed/m2_train.jsonl
+  dev: data/processed/m2_dev.jsonl
+  test: data/processed/m2_test.jsonl
+source_weights: {gold: 1.0, synthetic: 0.5, weak: 0.3}
+baseline: tfidf_logreg      # classifier/baseline.py
+train:
+  learning_rate: 2.0e-5
+  head_learning_rate: 5.0e-4
+  layer_decay: 0.9
+  batch_size: 16
+  epochs: 6
+  max_length: 160
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  dropout: 0.1
+  label_smoothing: 0.05
+  worthy_loss_weight: 0.5
+  max_grad_norm: 1.0
+  fp16: true
+  early_stopping_patience: 2
+  seed: 42
 output_dir: artifacts/m2_classifier
+export_onnx: true
+quantize_int8: true

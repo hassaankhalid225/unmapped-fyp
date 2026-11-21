@@ -6,3 +6,5 @@ artifacts/*
 __pycache__/
 .ipynb_checkpoints/
 wandb/
+.venv/
+dist/

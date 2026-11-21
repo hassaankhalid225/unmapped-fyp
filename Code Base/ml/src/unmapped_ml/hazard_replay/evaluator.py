@@ -120,15 +120,14 @@ class HazardReplayEngine:
             # Check classifier decision for each event text
             preds = [self.classifier.predict(t) for t in e.sample_texts]
             majority_action = max(
-                set(p.recommended_action for p in preds),
+                {p.recommended_action for p in preds},
                 key=lambda a: sum(1 for p in preds if p.recommended_action == a),
             )
             if e.status == "closed":
                 if majority_action != "block":
                     ai_violations += 1
-            elif e.status == "open":
-                if majority_action == "block":
-                    ai_unnecessary_cancellations += 1
+            elif e.status == "open" and majority_action == "block":
+                ai_unnecessary_cancellations += 1
 
         ai_safe = total_simulated - ai_violations - ai_unnecessary_cancellations
         ai_metrics = PolicyMetrics(

@@ -1,6 +1,8 @@
-# M3 — credibility (binary: verified-real vs not) + safety tier
-data: data/processed/candidates_labelled.csv
+# M3 — credibility (binary: verified-real vs not) + safety tier (Documentation/06 §4)
+data: data/processed/candidates_labelled.csv   # columns: credibility/features.py FEATURES + is_real (+ region)
 target: is_real
+group: region          # CV folds never mix a region's spots (set null to disable)
+cv_folds: 5
 params:
   objective: binary
   learning_rate: 0.05
@@ -9,9 +11,10 @@ params:
   feature_fraction: 0.9
   bagging_fraction: 0.9
   bagging_freq: 1
+  lambda_l2: 1.0
   seed: 42
-num_boost_round: 400
-early_stopping_rounds: 30
+num_boost_round: 600
+early_stopping_rounds: 40
 # +1 = prediction may only increase with the feature (domain prior)
 monotone:
   distinct_authors: 1
@@ -20,4 +23,11 @@ monotone:
   source_diversity: 1
   geotag_spread_m: -1
   promo_score: -1
-output: artifacts/m3_credibility.txt
+output_dir: artifacts/tabular
+safety:
+  data: data/processed/spots_safety.csv        # credibility/safety.py SAFETY_FEATURES + safety_tier (A/B/C)
+  group: region
+  params: {learning_rate: 0.05, num_leaves: 15, min_data_in_leaf: 10, feature_fraction: 0.9, seed: 42}
+  num_boost_round: 600
+  early_stopping_rounds: 40
+  output_dir: artifacts/tabular
