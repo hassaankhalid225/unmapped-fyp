@@ -42,17 +42,19 @@ flowchart LR
 
 | Module | Responsibility | Key tables |
 |---|---|---|
-| `auth` | register, login, Google sign-in, refresh, logout | users, refresh_tokens |
-| `users` | profile, preferences, delete account | users, user_preferences |
+| `auth` | register, login, Google sign-in (multi-client), refresh, logout, password reset | users, refresh_tokens, password_reset_tokens |
+| `users` | profile, preferences, saved places wishlist, explorer passport, delete account | users, user_preferences, saved_places, checkins |
 | `regions` | supported regions, bounding boxes, anchors | regions |
 | `places` | spots CRUD, search, nearby, details | places, place_photos, place_aliases |
 | `verification` | candidates, check-ins, submissions, moderation | spot_candidates, checkins, reviews |
-| `trips` | create/generate/list/delete trips, versions, re-route | trips, itinerary_versions, itinerary_stops |
-| `hazards` | alerts CRUD, active alerts by bbox/route | hazard_alerts |
+| `trips` | create/generate/list/delete trips, versions, re-route, offline bundles | trips, itinerary_versions, itinerary_stops |
+| `bookings` | local guides, curated tour experiences, reservations, integer PKR calculation, platform commission | guides, experiences, bookings |
+| `social` | family live location sharing (opt-in/revocable), group trips & invites, trip photo album, notifications | family_share_sessions, trip_members, trip_photos, notifications |
+| `hazards` | alerts CRUD, active alerts by bbox/route, Roman-Urdu classifier, replay benchmark | hazard_alerts |
 | `weather` | forecast proxy + cache | (redis) |
-| `admin` | KPIs, audit log | audit_logs |
-| `planner` (lib) | OPTW optimizer, budget estimator | — |
-| `ml` (adapters) | NER, classifier, credibility, travel time, duration | model_registry |
+| `admin` | KPIs, 30-day analytics time-series, booking activities, audit log | audit_logs, bookings, places |
+| `planner` (lib) | OPTW optimizer, budget estimator, OSRM curved polyline router | — |
+| `ml` (adapters) | NER, classifier, credibility, travel time, duration, cross-script linker | model_registry |
 
 ## 4. Key flows
 

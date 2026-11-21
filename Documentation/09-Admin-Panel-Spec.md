@@ -8,16 +8,37 @@
 
 Login checks the JWT `role` claim. Travellers are refused.
 
-## Screens
+## Screens & Architecture
+Live production deployment: `https://unmapped-admin.92-5-11-155.sslip.io`. Standalone Next.js 15 Docker container connecting to live FastAPI backend.
+
 | Route | Purpose | Key actions | API |
 |---|---|---|---|
-| `/login` | sign in | — | `POST /auth/login` |
-| `/dashboard` | KPIs | — | `GET /admin/stats` |
-| `/candidates` | verification queue, highest credibility first | approve (edit name, category, safety, access, months) · reject with reason · open on OSM | `GET /admin/candidates`, `POST …/approve`, `POST …/reject` |
-| `/places` | browse/search all places | paginate, search | `GET /admin/places` |
-| `/hazards` | active alerts + create | publish point alert, expire | `GET /hazards/active`, `POST /admin/hazards`, `POST …/expire` |
-| `/users` | user management | change role, suspend/reactivate | `GET/PATCH /admin/users` |
-| `/audit` | audit trail | — | `GET /admin/audit-logs` |
+| `/login` | sign in | Role-checked authentication | `POST /auth/login` |
+| `/dashboard` | KPIs, 30-day analytics & bookings | Interactive SVG scrubbing chart, revenue area curve, gauges, activities table | `GET /admin/stats`, `GET /admin/analytics`, `GET /admin/bookings` |
+| `/candidates` | verification queue | approve (edit name, category, safety, access, months) · reject with reason · open on OSM | `GET /admin/candidates`, `POST …/approve`, `POST …/reject`, `POST …/merge` |
+| `/places` | browse/search all places | paginate, search, view credibility & status | `GET /admin/places` |
+| `/hazards` | active alerts + create | publish point/corridor alert with presets, expire | `GET /hazards/active`, `POST /admin/hazards`, `POST …/expire` |
+| `/users` | user management | change role (`traveller`, `moderator`, `admin`), suspend/reactivate | `GET/PATCH /admin/users` |
+| `/audit` | audit trail | immutable event log | `GET /admin/audit-logs` |
+
+## Dashboard Architecture (WeEats High-End Pattern)
+1. **Sidebar Navigation**:
+   - Official Unmapped mountain compass emblem & branding.
+   - User Profile Card with avatar, role badge (`Super Admin`), and settings shortcut.
+   - Active dark pill state (`bg-[#18181b]`) with live notification count badges.
+2. **Top Navigation Bar (`TopHeader`)**:
+   - Dynamic page title, rounded search bar, and notification bell with active ping dot badge.
+3. **Row 1 — Top Summary & Spot Gauges**:
+   - 3-column metric cards: Total Places, Total Revenue, New Customers with percentage growth indicators.
+   - Spot Performance card with 3 circular SVG progress gauges (`82% Total Order Completed`, `10% Total Delivery Return`, `40% Total Delivery Cancel`).
+4. **Row 2 — Interactive Analytics & Charts**:
+   - Dual-line SVG analytics chart with mouse-scrubbing tooltips across Days 01–30, region filtering (All, Swat, Murree), timeframe (Monthly, Weekly), and status toggle.
+   - Revenue Profile interactive area curve with timeframe switcher (Monthly, Quarterly) and hover tooltips.
+5. **Row 3 — Order & Booking Activities Table**:
+   - Text search, status filter dropdowns, column sort toggles (`⇅`), row checkboxes & multi-select banner.
+   - Browser print action (`window.print()`).
+   - RFC 4180 CSV export (`unmapped_order_activities.csv`).
+   - Column visibility toggle menu.
 
 ## Moderation workflow (hidden spots)
 

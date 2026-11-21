@@ -1,24 +1,19 @@
 # Project Status Board
 
-_Last updated: 2026-11-09 · Update this file when you start or finish a task (AGENTS.md §2.8)._
+_Last updated: 2026-11-22 · Update this file when you start or finish a task (AGENTS.md §2.8)._
 
-## ✅ Done (Sprint 1)
-| Area | What | Verified |
-|---|---|---|
-| Docs | PRD, SRS, architecture, DB, API, ML, optimizer, mobile, admin, security, testing, roadmap, standards, DevOps, risks, glossary, 6 ADRs | reviewed |
-| Research | competitor analysis, literature review, gaps, paper plan, annotation guidelines, experiment plan, ethics, supervisor notes, BibTeX | — |
-| Design | design tokens, design system, brand, user flows, screen specs | — |
-| Backend | FastAPI modular monolith: auth (JWT + rotating refresh, Google), users, regions, places (search/nearby/detail), check-ins (≤500 m, idempotent), reviews, submissions, trips (generate/re-route/versions/restore/offline bundle), hazards, weather, admin (stats, moderation, places, hazards, users, audit) | **20 tests pass** incl. end-to-end on PostGIS |
-| DB | Alembic initial migration (PostGIS, GiST + trigram indexes), seed data for Swat + Galiyat (27 demo places, 5 demo hidden) | `alembic check` clean |
-| Planner | multi-day TOPTW: greedy insertion + 2-opt + swap, opening hours, daylight cap, locks/excludes, stability re-route, single-day re-route, PKR budget | 150 spots × 5 days ≈ 0.05 s; mypy strict |
-| Admin | Next.js 15: login (role-checked, httpOnly cookie), dashboard, verification queue (approve/reject), places, hazards (create/expire), users, audit | typecheck + prod build pass; Playwright smoke |
-| Mobile | Flutter app: auth flow, onboarding, explore, plan trip, itinerary (map + days + cards + re-route + offline), place detail (check-in, navigate), my trips, profile; offline cache + sync queue + tile store | `flutter analyze` clean, **9 tests pass**, debug APK builds (2026-11-09). Not run on a device yet |
-| ML | normalisation (Roman-Urdu variants), rule extractor, gazetteer, route hints, resolver, clustering, credibility (rule + LightGBM monotone), discovery pipeline, NER/M4 training scripts, Label Studio config | **9 tests pass** |
-| Pipelines | OSM gazetteer, YouTube collector, manual CSV import, hazard advisory parser, candidate importer | 1 test |
-| Infra | docker-compose (PostGIS, Redis, API, OSRM, admin), OSRM prep, Caddy, backups, CI (api/ml/admin/mobile), Makefile, Windows setup script | `docker compose config` ok |
+## ✅ Verified & Deployed Live (2026-11-22)
+- **Production VPS Live Deployment & Network Setup**:
+  - **Live Domains**:
+    - Backend API: `https://unmapped-api.92-5-11-155.sslip.io` (`/health` returns `{"status":"ok"}`).
+    - Admin Panel: `https://unmapped-admin.92-5-11-155.sslip.io` (Next.js 15 production server).
+  - **Architecture**: Multi-arch ARM64 Docker Compose stack (`imresamu/postgis:16-3.4`, Redis 7, FastAPI with embedded ML, Next.js Admin).
+  - **Reverse Proxy**: SnipStream host Caddy integration on `snipstream_default` bridge network with automated Let's Encrypt / ZeroSSL TLS certificates and zero host port collisions.
+  - **CI/CD Auto-Deploy**: Added `.github/workflows/deploy-vps.yml` deploying on push to `main` via SSH.
+  - **Documentation Overhaul**: Synchronized `04-Database-Design.md`, `05-API-Specification.md`, `14-DevOps-Deployment.md`, `03-System-Architecture.md`, `08-Mobile-App-Architecture.md`, and `09-Admin-Panel-Spec.md`.
 
 ## ✅ Verified on Windows (2026-11-18)
-- **Full-Stack Production Backend & VPS Deployment Stack**:
+- **Full-Stack Production Backend & Features**:
   - **Auth & Users**: Added `POST /auth/forgot-password` & `POST /auth/reset-password` (time-bound hashed reset codes + optional SMTP mailer `app/integrations/mailer.py`); enhanced `Settings.effective_google_client_ids` to accept `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, and comma-separated/JSON `GOOGLE_CLIENT_IDS`; added wishlist (`GET/POST/DELETE /users/me/saved-places`) and explorer passport (`GET /users/me/checkins`).
   - **Guides, Experiences & Bookings (`app/modules/bookings/`)**: Full CRUD/booking engine (`GET /guides`, `GET /experiences`, `POST/GET /bookings`, `PATCH /bookings/{id}/cancel`) with integer PKR pricing, platform commission, and seeded Swat & Galiyat guides/tours in `scripts/seed.py`.
   - **Social & Safety (`app/modules/social/`)**: Opt-in, time-bound, revocable Family Live Location Sharing (`/trips/{id}/shares`, `/trips/shares/{code}/ping`), Group Trips (`/trips/{id}/invite`, `/trips/join/{code}`, `/trips/{id}/members`), Trip Photo Album (`/trips/{id}/photos`), and Notifications (`/notifications`).
@@ -69,36 +64,24 @@ _Last updated: 2026-11-09 · Update this file when you start or finish a task (A
 - **Admin (Next.js 15 build clean)**:
   - Interactive mountain corridor preset & coordinate hazard alert form (`HazardForm`).
 
-## 🚧 In progress
-- [ ] iOS build in CI (2026-11-10): `.github/workflows/ios.yml` builds an **unsigned** iOS app on `macos-15` and uploads `Unmapped-unsigned.ipa`. iOS 14 minimum (Google Maps), Podfile added, keys go from `secrets.json` to `ios/Flutter/Secrets.xcconfig` via `tool/ios_secrets.sh`. Repository: private https://github.com/hassaankhalid225/unmapped-fyp (root = this folder; workflows in `.github/workflows`). First CI and iOS runs started on 2026-11-10, results not checked yet. Add `GOOGLE_*` keys under repo Settings → Secrets. Signed builds need an Apple Developer account.
-
-- [ ] Google integration and remaining screens (2026-11-10). Code is in; **Google parts are not tested because keys are not set yet**. Keys go in `apps/mobile/secrets.json` (copy `secrets.example.json`, not committed); run with `--dart-define-from-file=secrets.json`. `AppMap` uses Google Maps with a key and OSM without. Road lines use the Routes API (cached 30 days). Start search and Nearby use Places API (New), with dummy results without a key. Continue with Google needs an Android OAuth client for `pk.unmapped.unmapped` and the debug SHA-1. Also added: Open-Meteo weather, share sheet, phone notifications. 23 new screens: forgot password, valley, explore map, notifications, reviews, nearby, full trip map, weather, start search, edit profile, preferences, settings, saved, passport, my spots, offline trips, help, about, legal, family share + live, group trip, guides + detail, album. Family share, group, guides and the album are dummy. Plan trip now has a From/To card and a typed days input. Destination covers 57 places across Pakistan (or any place through Google search once a key is set); places outside Swat and Murree get generated sample stops from `DummyConstants.stopTemplates`, which are not real spots. `flutter_local_notifications` stays on v19 because v23 needs Android SDK 37. `flutter analyze` clean, 14 tests pass, debug build installed and opens on the phone.
-
-- [x] New research-gap report in Roman Urdu (2026-11-10): `reports/Unmapped naye research gaps.md`. Recommends a hazard replay test plus an Urdu/Roman Urdu road-status model. Gap claims are provisional until the manual database checks in the report are done.
-
-- [x] Mobile on dummy data (2026-11-09): the app makes no API calls. All content comes from `apps/mobile/assets/dummy/app_data.json` (built from the API seed files); settings are in `DummyConstants`. Login accepts any valid email and password on the phone only. Trips are made by `DummyTripBuilder`, a stand-in and not the real planner, and are saved in Hive. Circular loaders and pull-to-refresh are gone; screens read data synchronously. The only loading state is a skeleton on network photos. `flutter analyze` clean, 12 tests pass, opens on the phone with no backend link. Photos and map tiles still need internet. Reviews and spot submissions only show a confirmation and store nothing. `core/network/*`, `GeneratingView`, `SecureStore` are kept unused for when the API is attached again; the repositories and providers will need to become async at that point.
-
-- [ ] End-to-end on device: register → plan Swat 3 days → re-route → download offline. App installs and opens on a physical Android 9 phone (onboarding + login screens OK, 2026-11-09); flow itself not tested yet. USB setup: `adb reverse tcp:8000 tcp:8000` and build with `API_BASE_URL=http://127.0.0.1:8000/api/v1`.
-
-- [x] Mobile redesign (Theme A: teal + marigold, Bricolage Grotesque + Hanken Grotesk) with page transitions, plus search, review after check-in, spot submission, emergency numbers, alerts, budget, trip versions/restore, delete trip, delete account, and "Continue as guest" (2026-11-09). `flutter analyze` clean, 9 tests pass, API calls smoke-tested. Not every screen walked through on the phone yet.
-- Photos (2026-11-09): illustrations replaced by real Wikimedia photos. 5 scene photos are bundled in `assets/images`; 27 place photos are seeded from `scripts/seed_data/photos.json` as links with credits (18 of the place itself, 9 labelled "Area photo"). `commons.wikimedia.org` is blocked on this network, so lookups went through en.wikipedia.org. Field photos should replace the area photos.
-- Guest = a generated account on `guest.unmapped.pk`; logging out loses it. Guest accounts are not cleaned up yet.
-- Fonts load from Google Fonts at runtime (not bundled yet), so first launch needs internet. Admin panel still has the old colours. Dark theme and Urdu UI are not designed yet.
-
-## 🔜 Next (Sprint 2 — 24 Nov → 7 Dec)
-- [x] Flutter first compile and analyzer fixes (2026-11-09).
-- [x] Android/iOS location permissions (2026-11-09). iOS not built (needs a Mac).
+## 🚧 In progress & Next Focus
+- [ ] Connect Mobile App to Live VPS Backend: Switch Flutter data layer / repositories from offline dummy data to live VPS API (`https://unmapped-api.92-5-11-155.sslip.io/api/v1`) with offline-first Hive caching.
+- [ ] End-to-end device testing: register → plan Swat 3 days → re-route → download offline against live API.
 - [ ] Supervisor presentation (Research/08) and sign-off on Research/07 ethics.
-- [ ] Start data collection: manual sheet + `pipelines/youtube_collect.py`; `pipelines/osm_gazetteer.py` for both regions.
-- [ ] Label Studio up; pilot annotation round (50 posts × 2 annotators).
-- [ ] Visual mockups of key screens from App Design/04.
+- [ ] Live pilot data collection: manual sheet + `pipelines/youtube_collect.py`; `pipelines/osm_gazetteer.py` for both regions.
+
+## ✅ Completed Highlights
+- [x] iOS build in CI: `.github/workflows/ios.yml` passed cleanly on `macos-15`, generating `Unmapped-unsigned.ipa`.
+- [x] Google Cloud OAuth & credentials architecture: Multi-client ID verification in backend (`Settings.effective_google_client_ids`), Android package `pk.unmapped.unmapped` with debug SHA-1, and iOS client ID.
+- [x] Mountain road curvature: OSRM route geometry integrated into `DayOut.route_polyline` with straight-line fallback.
+- [x] Cross-script linking ("زیرو پوائنٹ" ↔ "Zero Point"): Solved via `CrossScriptLinker` (15/15 ML tests pass).
+- [x] Luxury UI redesign (Mobile & Admin): TripGlide-style mobile redesign (16/16 tests pass) & WeEats-style Admin analytics dashboard.
+- [x] Live VPS production deployment: ARM64 Compose stack (`imresamu/postgis:16-3.4`, Redis, API, Admin) behind Caddy proxy.
 
 ## 🧭 Backlog
 See `Documentation/12-Roadmap-and-Sprints.md` § Product backlog.
 
 ## ⚠️ Known limitations
 - Android build: if Gradle fails with "Unable to establish loopback connection", set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Windows\Temp` for that shell.
-- Itinerary polylines are straight lines (road geometry is a backlog item).
 - Weather needs internet to Open-Meteo. It is skipped gracefully when unreachable.
 - Seed coordinates are approximate demo data. Hidden spots in seed data are placeholders to be field-verified.
-- Cross-script linking ("زیرو پوائنٹ" ↔ "Zero Point") is not solved yet. It is a research item.

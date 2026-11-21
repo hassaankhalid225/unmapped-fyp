@@ -46,9 +46,20 @@ flowchart TB
 | Map tiles for trip bbox (z 8–15) | files `<support>/tiles/z/x/y.png` | same, only if `ALLOW_TILE_PREFETCH` |
 | Check-ins made offline | Hive `sync_queue` | flushed by `PlacesRepository.flushQueue()` |
 
-## 6. Screens (MVP)
-Splash · Onboarding (3) · Login · Register · Explore (home) · Plan trip · Itinerary (map + day chips + stop cards + re-route sheet + budget + alerts) · Place detail (facts, navigate, I visited) · My trips · Profile.
-Specs: `App Design/04-Screen-Specs.md`.
+## 6. Screens (Implemented Luxury Architecture)
+5-Tab persistent navigation shell (`Home · Explore · Trips · Saved · Profile`) plus full-screen flows:
+1. **Home Screen**: High-altitude dark mountain hero with Playfair Display editorial typography, floating search pill with forest-green forward CTA, Pakistan destination carousel (Swat, Malam Jabba, Hunza, Skardu, Kumrat, Nathia Gali), AI itinerary planner card, and verified hidden spots preview.
+2. **Explore Screen**: Category tabs (All, Mountains, Valleys, Hidden Gems, Adventure, Lakes), interactive filter modal sheet (Region, Duration, Budget slider), featured tour package cards, and floating Explore Map shortcut.
+3. **Experience / Spot Detail**: Scenic hero with frosted floating back/heart/share buttons, 4 segmented tabs (`Overview`, `Itinerary`, `Inclusions`, `Reviews`), interactive booking modal with guest stepper, calendar date picker, inclusion badges, PKR calculation, booking confirmation dialog, and 1-5 star review writing sheet.
+4. **My Trips**: Editorial serif header ("Your Journeys"), 3-state filter (`All Journeys`, `Upcoming`, `Offline Ready`), status pills (`Verified Feasible ⚡` and `Offline Ready 📥`), options menu (Share, Re-route, Delete), and 1-tap offline caching.
+5. **Saved / Wishlist**: Dual-tab wishlist (`Curated Expeditions` and `Hidden Mountain Spots`), direct routing, undo removal SnackBar, and "Plan Itinerary from Wishlist" CTA.
+6. **Profile / Traveler Passport**: Deep Forest Green passport banner with gold star tier badge (`Platinum Explorer 🏔️`), traveler toolkit (offline journeys, check-in sync queue, photo albums), check-in stamps, emergency SOS numbers, and preferences.
+7. **Search & Discovery**: Real-time search, "Trending in Pakistan" chips (Malam Jabba, Mahodand Lake, Mushkpuri Top, Katora Lake), recent search history, and hidden spots filter toggle.
+8. **Social & Safety**:
+   - Family Live Location sharing: time-bound, opt-in link generation and real-time battery/GPS heartbeat ping.
+   - Group Trips: 8-character code generation and instant member join.
+   - Trip Photo Album: synchronized photo gallery.
+9. **Urdu Localisation**: Full Urdu UI dictionary (`AppStringsUr`) with runtime language switcher in Settings.
 
 ## 7. Performance budget
 | Metric | Target |
@@ -60,9 +71,10 @@ Specs: `App Design/04-Screen-Specs.md`.
 
 Use `flutter run --profile` with DevTools. Also build with `--split-per-abi --obfuscate --split-debug-info=build/symbols`.
 
-## 8. Backlog (mobile)
-- Road-following polylines (backend to return OSRM route geometry per leg).
-- Marker clustering when > 100 markers (`flutter_map_marker_cluster`).
-- Urdu localisation (ARB files from `app_strings.dart`).
-- Sentry crash reporting.
-- Phase 2: family share, group trips, on-device photo albums (`photo_manager`, EXIF GPS → nearest visited place; images never uploaded).
+## 8. Status & Backlog (mobile)
+- [x] Road-following polylines (OSRM curved route geometry per leg with straight-line fallback).
+- [x] Urdu localisation (`AppStringsUr` and language switcher).
+- [x] Luxury responsive design system (deep forest green `#1B4332`, Playfair Display & Plus Jakarta Sans typography).
+- [x] Offline-first Hive cache & sync queue for check-ins and downloaded bundles.
+- [ ] Marker clustering when > 100 markers (`flutter_map_marker_cluster`).
+- [ ] Sentry crash reporting.

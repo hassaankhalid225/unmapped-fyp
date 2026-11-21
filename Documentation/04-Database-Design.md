@@ -1,6 +1,6 @@
 # Database Design — Unmapped
 
-PostgreSQL 16 with the `postgis`, `pg_trgm` and `citext` extensions. Every primary key is a UUIDv7. Timestamps are `timestamptz` in UTC. The source of truth is the SQLAlchemy models in `Code Base/services/api/app/modules/*/models.py` and the Alembic migrations.
+PostgreSQL 16 with the `postgis`, `pg_trgm` and `citext` extensions. Every primary key is a UUIDv7 (`uuid7()`). Timestamps are `timestamptz` in UTC. The source of truth is the SQLAlchemy models in `Code Base/services/api/app/modules/*/models.py` and the Alembic migrations (`313ab2bed6bd` initial schema, `7f9a2c4d8e10` full app features).
 
 ## 1. ERD
 
@@ -8,25 +8,61 @@ PostgreSQL 16 with the `postgis`, `pg_trgm` and `citext` extensions. Every prima
 erDiagram
   users ||--o| user_preferences : has
   users ||--o{ refresh_tokens : has
+  users ||--o{ password_reset_tokens : has
   users ||--o{ trips : plans
   users ||--o{ checkins : makes
   users ||--o{ reviews : writes
+  users ||--o{ saved_places : saves
+  users ||--o{ bookings : creates
+  users ||--o{ family_share_sessions : initiates
+  users ||--o{ trip_members : belongs_to
+  users ||--o{ trip_photos : uploads
+  users ||--o{ notifications : receives
+
   regions ||--o{ places : contains
   regions ||--o{ trips : "planned in"
   regions ||--o{ spot_candidates : contains
+  regions ||--o{ guides : hosts
+  regions ||--o{ experiences : features
+  regions ||--o{ bookings : "located in"
+
   places ||--o{ place_aliases : "known as"
   places ||--o{ place_photos : has
   places ||--o{ checkins : receives
   places ||--o{ reviews : receives
   places ||--o{ itinerary_stops : "used in"
+  places ||--o{ saved_places : saved_by
+  places ||--o{ trip_photos : tagged_in
   spot_candidates }o--o| places : "merged into"
+
+  guides ||--o{ bookings : assigned_to
+  experiences ||--o{ bookings : booked_for
+
   trips ||--o{ itinerary_versions : versions
+  trips ||--o{ family_share_sessions : shares
+  trips ||--o{ trip_members : includes
+  trips ||--o{ trip_photos : stores
   itinerary_versions ||--o{ itinerary_stops : stops
+
   users ||--o{ hazard_alerts : creates
   users ||--o{ audit_logs : acts
 ```
 
-## 2. Tables
+## 2. Enums
+- `user_role`: `traveller`, `moderator`, `admin`
+- `place_category`: `viewpoint`, `lake`, `waterfall`, `meadow`, `trail`, `heritage`, `religious`, `food`, `market`, `park`, `adventure`, `other`
+- `verification_status`: `candidate`, `pending`, `verified`, `rejected`
+- `place_source`: `osm`, `ml`, `user`, `admin`
+- `trip_status`: `draft`, `planned`, `active`, `completed`
+- `hazard_type`: `road_closure`, `landslide`, `snow`, `flood`, `weather_warning`, `other`
+- `hazard_severity`: `info`, `warning`, `danger`
+- `vehicle_type`: `car`, `suv_4x4`, `motorbike`, `public`
+- `booking_type`: `guide`, `experience`
+- `booking_status`: `pending`, `confirmed`, `completed`, `cancelled`
+- `group_role`: `owner`, `member`
+- `notification_type`: `hazard`, `booking`, `verification`, `trip`, `system`
+
+## 3. Tables
 
 ### users
 | Column | Type | Notes |
@@ -111,7 +147,143 @@ id · actor_id · action · entity · entity_id · diff jsonb · ip · created_a
 ### model_registry
 id · name (m1_ner …) · version · metrics jsonb · artifact_uri · is_active · created_at.
 
-## 3. Key queries
+### password_reset_tokens
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| token_hash | varchar(64) UNIQUE | SHA-256 hash of 6-digit verification code |
+| expires_at | timestamptz | 15 minutes validity |
+| used_at | timestamptz NULL | set on successful password reset |
+| created_at | timestamptz | |
+Index: `ix_password_reset_tokens_user_id`.
+
+### saved_places
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| place_id | uuid FK | references `places.id` (ON DELETE CASCADE) |
+| created_at | timestamptz | |
+Constraints & Indexes: UNIQUE(`user_id`, `place_id`), `ix_saved_places_user_id`, `ix_saved_places_place_id`.
+
+### guides
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| region_id | uuid FK | references `regions.id` |
+| full_name | varchar(120) | |
+| phone | varchar(32) NULL | contact info |
+| bio | text NULL | verified bio & credentials |
+| languages | varchar(32)[] | e.g. `{"Urdu","English","Pashto"}` |
+| specialties | varchar(48)[] | e.g. `{"Trekking","Historical","Jeep Safari"}` |
+| vehicle_type | enum `vehicle_type` | default `suv_4x4` |
+| daily_rate_pkr | int | integer PKR rate per day |
+| rating | float | default 4.8 |
+| trips_completed | int | default 0 |
+| avatar_url | text NULL | |
+| is_verified | bool | default true |
+| is_active | bool | default true |
+| created_at / updated_at | timestamptz | |
+Index: `ix_guides_region_id`.
+
+### experiences
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| region_id | uuid FK | references `regions.id` |
+| slug | varchar(120) UNIQUE | URL-friendly identifier |
+| title | varchar(160) | package title |
+| subtitle | varchar(200) NULL | brief teaser |
+| description | text NULL | full tour package breakdown |
+| duration_days | smallint | default 3 days |
+| price_pkr | int | integer PKR package price |
+| rating | float | default 4.8 |
+| review_count | int | default 0 |
+| category | varchar(48) | e.g. Mountains, Valleys, Hidden Gems |
+| image_url | text NULL | high-res hero image |
+| inclusions | jsonb | list of inclusions (e.g. 4x4 Jeep, Guide, Permits) |
+| highlights | jsonb | key itinerary highlights |
+| is_featured | bool | default false |
+| is_active | bool | default true |
+| created_at / updated_at | timestamptz | |
+Indexes: `ix_experiences_region_id`, `ix_experiences_slug`.
+
+### bookings
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| booking_code | varchar(32) UNIQUE | e.g. `UNM-PK-XXXXXX` |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| region_id | uuid FK | references `regions.id` |
+| booking_type | enum `booking_type` | `guide` or `experience` |
+| guide_id | uuid FK NULL | references `guides.id` (ON DELETE SET NULL) |
+| experience_id | uuid FK NULL | references `experiences.id` (ON DELETE SET NULL) |
+| start_date | date | departure date |
+| guests | smallint | number of travelers (default 1) |
+| days | smallint | duration (default 1) |
+| total_pkr | int | total booking amount |
+| commission_pkr | int | platform revenue (10% of total) |
+| status | enum `booking_status` | `pending`, `confirmed`, `completed`, `cancelled` |
+| notes | text NULL | special requests |
+| created_at / updated_at | timestamptz | |
+Indexes: `ix_bookings_booking_code`, `ix_bookings_user_id`, `ix_bookings_region_id`, `ix_bookings_status`.
+
+### family_share_sessions
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| trip_id | uuid FK | references `trips.id` (ON DELETE CASCADE) |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| share_code | varchar(32) UNIQUE | cryptographically random 12-char token |
+| recipient_label | varchar(80) | e.g. "Family", "Emergency Contact" |
+| last_lat | float NULL | last pinged latitude |
+| last_lng | float NULL | last pinged longitude |
+| battery_pct | smallint NULL | device battery level % |
+| last_ping_at | timestamptz NULL | timestamp of latest location heartbeat |
+| expires_at | timestamptz | default 7 days from creation |
+| revoked_at | timestamptz NULL | non-null if traveller revokes session early |
+| created_at | timestamptz | |
+Indexes: `ix_family_share_sessions_trip_id`, `ix_family_share_sessions_user_id`, `ix_family_share_sessions_share_code`.
+
+### trip_members
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| trip_id | uuid FK | references `trips.id` (ON DELETE CASCADE) |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| role | enum `group_role` | `owner` or `member` |
+| invite_code | varchar(24) NULL | 8-char shareable join code |
+| joined_at | timestamptz | |
+Constraints & Indexes: UNIQUE(`trip_id`, `user_id`), `ix_trip_members_trip_id`, `ix_trip_members_user_id`, `ix_trip_members_invite_code`.
+
+### trip_photos
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| trip_id | uuid FK | references `trips.id` (ON DELETE CASCADE) |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| place_id | uuid FK NULL | references `places.id` (ON DELETE SET NULL) |
+| image_url | text | hosted photo URL |
+| caption | varchar(300) NULL | traveller notes |
+| taken_at | timestamptz NULL | EXIF timestamp |
+| created_at | timestamptz | |
+Indexes: `ix_trip_photos_trip_id`, `ix_trip_photos_user_id`.
+
+### notifications
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| user_id | uuid FK | references `users.id` (ON DELETE CASCADE) |
+| type | enum `notification_type` | `hazard`, `booking`, `verification`, `trip`, `system` |
+| title | varchar(140) | notification headline |
+| body | text | full notification message |
+| data | jsonb | deep-linking payload (e.g. `{trip_id, booking_id}`) |
+| is_read | bool | default false |
+| created_at | timestamptz | |
+Indexes: `ix_notifications_user_id`, `ix_notifications_is_read`.
+
+## 4. Key queries
 
 ```sql
 -- verified spots in a region open during the trip month
