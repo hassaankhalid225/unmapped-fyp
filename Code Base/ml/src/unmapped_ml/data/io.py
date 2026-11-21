@@ -32,3 +32,9 @@ def write_jsonl(rows: Iterable[dict], path: str | Path) -> int:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
             n += 1
     return n
+
+
+def read_jsonl(path: str | Path) -> list[dict]:
+    """Plain JSONL reader (no torch import) for dataset rows."""
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]

@@ -23,8 +23,8 @@ from sklearn.preprocessing import StandardScaler
 
 from unmapped_ml.classifier.features import CLASSES
 from unmapped_ml.config import load_config
+from unmapped_ml.data.io import read_jsonl as read_rows
 from unmapped_ml.evaluation.metrics import bootstrap_ci
-from unmapped_ml.ner.data import read_rows
 from unmapped_ml.paths import ROOT, artifact_path
 
 

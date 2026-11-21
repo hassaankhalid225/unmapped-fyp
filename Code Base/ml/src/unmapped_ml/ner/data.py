@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import torch
 
+from unmapped_ml.data.io import read_jsonl
+
 
 def read_rows(path: str | Path) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    return read_jsonl(path)
 
 
 def encode(tokenizer: Any, words: Sequence[str], max_length: int) -> tuple[list[int], list[int], int]:
