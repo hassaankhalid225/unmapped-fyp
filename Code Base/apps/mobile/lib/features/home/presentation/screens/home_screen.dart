@@ -18,6 +18,7 @@ import '../../../../shared/models/region.dart';
 import '../../../places/presentation/providers/places_providers.dart';
 import '../../data/experiences_repository.dart';
 import '../providers/experiences_providers.dart';
+import '../../../../core/theme/app_overlay.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -56,7 +57,8 @@ class HomeScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // HERO SECTION (Dark Atmospheric Pakistan Mountains)
-            SizedBox(
+            LightStatusBar(
+                child: SizedBox(
               height: 430 + topInset,
               child: Stack(
                 fit: StackFit.expand,
@@ -230,7 +232,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
+            )),
 
             const SizedBox(height: 28),
 
@@ -273,22 +275,22 @@ class HomeScreen extends ConsumerWidget {
             else if (popularAsync.hasError && popular.isEmpty)
               ErrorView(message: errorMessage(popularAsync.error!), onRetry: () => ref.invalidate(experiencesProvider))
             else
-            SizedBox(
-              height: 225,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: AppSpacing.screenPadding,
-                itemCount: popular.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  final dest = popular[index];
-                  return Reveal(
-                    index: 3 + index,
-                    child: _PopularDestinationCard(dest: dest),
-                  );
-                },
+              SizedBox(
+                height: 225,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: AppSpacing.screenPadding,
+                  itemCount: popular.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final dest = popular[index];
+                    return Reveal(
+                      index: 3 + index,
+                      child: _PopularDestinationCard(dest: dest),
+                    );
+                  },
+                ),
               ),
-            ),
 
             const SizedBox(height: 28),
 
@@ -498,9 +500,7 @@ class HomeScreen extends ConsumerWidget {
                                         savedPlaceIds.contains(spot.id)
                                             ? Icons.favorite_rounded
                                             : Icons.favorite_border_rounded,
-                                        color: savedPlaceIds.contains(spot.id)
-                                            ? AppColors.danger
-                                            : AppColors.muted,
+                                        color: savedPlaceIds.contains(spot.id) ? AppColors.danger : AppColors.muted,
                                         size: 18,
                                       ),
                                     ),

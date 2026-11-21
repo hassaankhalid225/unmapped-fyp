@@ -18,6 +18,7 @@ import '../../../bookings/data/bookings_repository.dart';
 import '../../../bookings/presentation/providers/bookings_providers.dart';
 import '../../data/experiences_repository.dart';
 import '../providers/experiences_providers.dart';
+import '../../../../core/theme/app_overlay.dart';
 
 class ExperienceDetailScreen extends ConsumerStatefulWidget {
   const ExperienceDetailScreen({super.key, required this.experienceId});
@@ -126,9 +127,11 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Number of Travelers', style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink)),
+                          Text('Number of Travelers',
+                              style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink)),
                           const SizedBox(height: 2),
-                          Text('Seats reserved in 4x4 Jeep', style: AppTypography.sans(size: 12, color: AppColors.muted)),
+                          Text('Seats reserved in 4x4 Jeep',
+                              style: AppTypography.sans(size: 12, color: AppColors.muted)),
                         ],
                       ),
                       Container(
@@ -140,9 +143,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                           children: [
                             IconButton(
                               icon: const Icon(Icons.remove, size: 18),
-                              onPressed: _guestCount > 1
-                                  ? () => setSheetState(() => _guestCount--)
-                                  : null,
+                              onPressed: _guestCount > 1 ? () => setSheetState(() => _guestCount--) : null,
                             ),
                             Text(
                               '$_guestCount',
@@ -150,9 +151,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                             ),
                             IconButton(
                               icon: const Icon(Icons.add, size: 18),
-                              onPressed: _guestCount < 10
-                                  ? () => setSheetState(() => _guestCount++)
-                                  : null,
+                              onPressed: _guestCount < 10 ? () => setSheetState(() => _guestCount++) : null,
                             ),
                           ],
                         ),
@@ -167,7 +166,8 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Departure Date', style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink)),
+                          Text('Departure Date',
+                              style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink)),
                           const SizedBox(height: 2),
                           Text(
                             '${_bookingDate.day} ${_monthName(_bookingDate.month)} ${_bookingDate.year}',
@@ -177,7 +177,8 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                       ),
                       TextButton.icon(
                         icon: const Icon(Icons.calendar_month_rounded, size: 18, color: AppColors.forestGreen),
-                        label: Text('Change Date', style: AppTypography.sans(size: 13, weight: FontWeight.w600, color: AppColors.forestGreen)),
+                        label: Text('Change Date',
+                            style: AppTypography.sans(size: 13, weight: FontWeight.w600, color: AppColors.forestGreen)),
                         onPressed: () async {
                           final picked = await showDatePicker(
                             context: ctx,
@@ -194,7 +195,8 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                   ),
                   const SizedBox(height: 16),
                   // Included Options Chips
-                  Text('Included with Booking', style: AppTypography.sans(size: 13, weight: FontWeight.w700, color: AppColors.ink)),
+                  Text('Included with Booking',
+                      style: AppTypography.sans(size: 13, weight: FontWeight.w700, color: AppColors.ink)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -362,7 +364,8 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                       const SizedBox(height: 8),
                       _receiptRow('Travelers', '$_guestCount Guests'),
                       const SizedBox(height: 8),
-                      _receiptRow('Departure', '${_bookingDate.day} ${_monthName(_bookingDate.month)} ${_bookingDate.year}'),
+                      _receiptRow(
+                          'Departure', '${_bookingDate.day} ${_monthName(_bookingDate.month)} ${_bookingDate.year}'),
                       const SizedBox(height: 8),
                       _receiptRow('Total Reserved', Fmt.pkr(totalPkr), isGreen: true),
                     ],
@@ -453,381 +456,383 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Stack(
-        children: [
-          // SCROLLABLE CONTENT
-          SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 110),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // HERO HEADER (Photo + Gradient + Title & Rating)
-                SizedBox(
-                  height: 380 + topInset,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // High-res Scenic Mountain Image
-                      Image.asset(
-                        exp.heroAsset,
-                        fit: BoxFit.cover,
-                      ),
-
-                      // Gradient Scrim
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.5),
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.85),
-                            ],
-                            stops: const [0.0, 0.4, 1.0],
-                          ),
-                        ),
-                      ),
-
-                      // Top Controls (Back, Heart, Share)
-                      Positioned(
-                        top: topInset + 10,
-                        left: AppSpacing.lg,
-                        right: AppSpacing.lg,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            // Frosted Circular Back Button
-                            Pressable(
-                              label: 'Back',
-                              onTap: () => context.pop(),
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.35),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-                                ),
-                                child: const Icon(
-                                  Icons.chevron_left_rounded,
-                                  color: AppColors.white,
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                            // Frosted Heart & Share Buttons
-                            Row(
-                              children: [
-                                Pressable(
-                                  label: 'Save',
-                                  onTap: () {
-                                    final nowSaved = ref.read(savedExperiencesProvider.notifier).toggle(exp.id);
-                                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: AppColors.forestGreenDark,
-                                        behavior: SnackBarBehavior.floating,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                        content: Row(
-                                          children: [
-                                            Icon(
-                                              nowSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                              color: nowSaved ? AppColors.danger : AppColors.white,
-                                              size: 20,
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Text(
-                                              nowSaved ? 'Saved to your Wishlist!' : 'Removed from Wishlist',
-                                              style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
-                                            ),
-                                          ],
-                                        ),
-                                        action: nowSaved
-                                            ? SnackBarAction(
-                                                label: 'View',
-                                                textColor: AppColors.gold,
-                                                onPressed: () => context.push(Routes.saved),
-                                              )
-                                            : null,
-                                      ),
-                                    );
-                                  },
-                                  child: Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.35),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-                                    ),
-                                    child: Icon(
-                                      isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                      color: isSaved ? AppColors.danger : AppColors.white,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Pressable(
-                                  label: 'Share',
-                                  onTap: () => SharePlus.instance.share(
-                                    ShareParams(
-                                      text: 'Check out ${exp.title} in Pakistan on Unmapped! ${exp.days} days adventure: ${exp.subtitle}',
-                                      subject: exp.title,
-                                    ),
-                                  ),
-                                  child: Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.35),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-                                    ),
-                                    child: const Icon(
-                                      Icons.ios_share_rounded,
-                                      color: AppColors.white,
-                                      size: 19,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Bottom Overlaid Title, Location, and Rating
-                      Positioned(
-                        left: AppSpacing.lg,
-                        right: AppSpacing.lg,
-                        bottom: 34,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              exp.title,
-                              style: AppTypography.serif(
-                                size: 32,
-                                weight: FontWeight.w700,
-                                color: AppColors.white,
-                                letterSpacing: -0.6,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                const Icon(Icons.location_on_outlined, color: AppColors.white, size: 16),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${exp.location} • ${exp.days} days • ${exp.nights} nights',
-                                  style: AppTypography.sans(
-                                    size: 13,
-                                    weight: FontWeight.w500,
-                                    color: AppColors.white.withValues(alpha: 0.9),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.star_rounded, color: AppColors.gold, size: 17),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${exp.rating} (${exp.reviewsCount} reviews)',
-                                  style: AppTypography.sans(
-                                    size: 13,
-                                    weight: FontWeight.w600,
-                                    color: AppColors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // WHITE CURVED BODY SHEET (Overlapping hero)
-                Transform.translate(
-                  offset: const Offset(0, -18),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
-
-                        // TAB NAVIGATION (Overview, Itinerary, Inclusions, Reviews)
-                        Padding(
-                          padding: AppSpacing.screenPadding,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              for (final (i, label) in _tabs.indexed)
-                                Pressable(
-                                  label: label,
-                                  onTap: () => setState(() => _activeTab = i),
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        label,
-                                        style: AppTypography.sans(
-                                          size: 14,
-                                          weight: _activeTab == i ? FontWeight.w700 : FontWeight.w500,
-                                          color: _activeTab == i ? AppColors.forestGreen : AppColors.muted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      AnimatedContainer(
-                                        duration: const Duration(milliseconds: 200),
-                                        height: 3,
-                                        width: _activeTab == i ? 36 : 0,
-                                        decoration: BoxDecoration(
-                                          color: AppColors.forestGreen,
-                                          borderRadius: BorderRadius.circular(999),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-
-                        const Divider(height: 1, color: AppColors.line),
-                        const SizedBox(height: 20),
-
-                        // TAB CONTENT
-                        Padding(
-                          padding: AppSpacing.screenPadding,
-                          child: switch (_activeTab) {
-                            0 => _buildOverviewTab(exp),
-                            1 => _buildItineraryTab(exp),
-                            2 => _buildInclusionsTab(exp),
-                            3 => _buildReviewsTab(exp),
-                            _ => _buildOverviewTab(exp),
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // STICKY BOTTOM BOOKING BAR ($1,099/person | Book now ->)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // SCROLLABLE CONTENT
+        SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // HERO HEADER (Photo + Gradient + Title & Rating)
+              LightStatusBar(
+                  child: SizedBox(
+                height: 380 + topInset,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    // Price / person
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RichText(
-                          text: TextSpan(
+                    // High-res Scenic Mountain Image
+                    Image.asset(
+                      exp.heroAsset,
+                      fit: BoxFit.cover,
+                    ),
+
+                    // Gradient Scrim
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.5),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.85),
+                          ],
+                          stops: const [0.0, 0.4, 1.0],
+                        ),
+                      ),
+                    ),
+
+                    // Top Controls (Back, Heart, Share)
+                    Positioned(
+                      top: topInset + 10,
+                      left: AppSpacing.lg,
+                      right: AppSpacing.lg,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Frosted Circular Back Button
+                          Pressable(
+                            label: 'Back',
+                            onTap: () => context.pop(),
+                            child: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.35),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                              ),
+                              child: const Icon(
+                                Icons.chevron_left_rounded,
+                                color: AppColors.white,
+                                size: 26,
+                              ),
+                            ),
+                          ),
+                          // Frosted Heart & Share Buttons
+                          Row(
                             children: [
-                              TextSpan(
-                                text: Fmt.pkr(exp.pricePkr),
-                                style: AppTypography.sans(
-                                  size: 20,
-                                  weight: FontWeight.w800,
-                                  color: AppColors.ink,
+                              Pressable(
+                                label: 'Save',
+                                onTap: () {
+                                  final nowSaved = ref.read(savedExperiencesProvider.notifier).toggle(exp.id);
+                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      backgroundColor: AppColors.forestGreenDark,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      content: Row(
+                                        children: [
+                                          Icon(
+                                            nowSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                            color: nowSaved ? AppColors.danger : AppColors.white,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            nowSaved ? 'Saved to your Wishlist!' : 'Removed from Wishlist',
+                                            style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                                          ),
+                                        ],
+                                      ),
+                                      action: nowSaved
+                                          ? SnackBarAction(
+                                              label: 'View',
+                                              textColor: AppColors.gold,
+                                              onPressed: () => context.push(Routes.saved),
+                                            )
+                                          : null,
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                                  ),
+                                  child: Icon(
+                                    isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                    color: isSaved ? AppColors.danger : AppColors.white,
+                                    size: 20,
+                                  ),
                                 ),
                               ),
-                              TextSpan(
-                                text: ' / person',
+                              const SizedBox(width: 10),
+                              Pressable(
+                                label: 'Share',
+                                onTap: () => SharePlus.instance.share(
+                                  ShareParams(
+                                    text:
+                                        'Check out ${exp.title} in Pakistan on Unmapped! ${exp.days} days adventure: ${exp.subtitle}',
+                                    subject: exp.title,
+                                  ),
+                                ),
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                                  ),
+                                  child: const Icon(
+                                    Icons.ios_share_rounded,
+                                    color: AppColors.white,
+                                    size: 19,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Bottom Overlaid Title, Location, and Rating
+                    Positioned(
+                      left: AppSpacing.lg,
+                      right: AppSpacing.lg,
+                      bottom: 34,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            exp.title,
+                            style: AppTypography.serif(
+                              size: 32,
+                              weight: FontWeight.w700,
+                              color: AppColors.white,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(Icons.location_on_outlined, color: AppColors.white, size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${exp.location} • ${exp.days} days • ${exp.nights} nights',
                                 style: AppTypography.sans(
                                   size: 13,
-                                  weight: FontWeight.w400,
-                                  color: AppColors.muted,
+                                  weight: FontWeight.w500,
+                                  color: AppColors.white.withValues(alpha: 0.9),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Estimated budget • All included',
-                          style: AppTypography.sans(
-                            size: 11,
-                            weight: FontWeight.w500,
-                            color: AppColors.forestGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Big Rounded Dark Forest-Green Button (Book now ->)
-                    Pressable(
-                      label: 'Book now',
-                      onTap: () => _showBookingSheet(context, exp),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
-                        decoration: BoxDecoration(
-                          color: AppColors.forestGreen,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.forestGreen.withValues(alpha: 0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Book now',
-                              style: AppTypography.sans(
-                                size: 15,
-                                weight: FontWeight.w700,
-                                color: AppColors.white,
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(Icons.star_rounded, color: AppColors.gold, size: 17),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${exp.rating} (${exp.reviewsCount} reviews)',
+                                style: AppTypography.sans(
+                                  size: 13,
+                                  weight: FontWeight.w600,
+                                  color: AppColors.white,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: AppColors.white,
-                              size: 18,
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
+              )),
+
+              // WHITE CURVED BODY SHEET (Overlapping hero)
+              Transform.translate(
+                offset: const Offset(0, -18),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16),
+
+                      // TAB NAVIGATION (Overview, Itinerary, Inclusions, Reviews)
+                      Padding(
+                        padding: AppSpacing.screenPadding,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            for (final (i, label) in _tabs.indexed)
+                              Pressable(
+                                label: label,
+                                onTap: () => setState(() => _activeTab = i),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      label,
+                                      style: AppTypography.sans(
+                                        size: 14,
+                                        weight: _activeTab == i ? FontWeight.w700 : FontWeight.w500,
+                                        color: _activeTab == i ? AppColors.forestGreen : AppColors.muted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      height: 3,
+                                      width: _activeTab == i ? 36 : 0,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.forestGreen,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      const Divider(height: 1, color: AppColors.line),
+                      const SizedBox(height: 20),
+
+                      // TAB CONTENT
+                      Padding(
+                        padding: AppSpacing.screenPadding,
+                        child: switch (_activeTab) {
+                          0 => _buildOverviewTab(exp),
+                          1 => _buildItineraryTab(exp),
+                          2 => _buildInclusionsTab(exp),
+                          3 => _buildReviewsTab(exp),
+                          _ => _buildOverviewTab(exp),
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // STICKY BOTTOM BOOKING BAR ($1,099/person | Book now ->)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Price / person
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: Fmt.pkr(exp.pricePkr),
+                              style: AppTypography.sans(
+                                size: 20,
+                                weight: FontWeight.w800,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' / person',
+                              style: AppTypography.sans(
+                                size: 13,
+                                weight: FontWeight.w400,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Estimated budget • All included',
+                        style: AppTypography.sans(
+                          size: 11,
+                          weight: FontWeight.w500,
+                          color: AppColors.forestGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Big Rounded Dark Forest-Green Button (Book now ->)
+                  Pressable(
+                    label: 'Book now',
+                    onTap: () => _showBookingSheet(context, exp),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+                      decoration: BoxDecoration(
+                        color: AppColors.forestGreen,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.forestGreen.withValues(alpha: 0.3),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Book now',
+                            style: AppTypography.sans(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: AppColors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: AppColors.white,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
+      ],
     );
   }
 
@@ -969,7 +974,6 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
         ),
 
         const SizedBox(height: 24),
-
       ],
     );
   }
@@ -1004,28 +1008,28 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (day.title.isNotEmpty)
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.forestGreen,
-                        borderRadius: BorderRadius.circular(999),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.forestGreen,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'Day ${day.dayNumber}',
+                          style: AppTypography.sans(size: 12, weight: FontWeight.w700, color: AppColors.white),
+                        ),
                       ),
-                      child: Text(
-                        'Day ${day.dayNumber}',
-                        style: AppTypography.sans(size: 12, weight: FontWeight.w700, color: AppColors.white),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          day.title,
+                          style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        day.title,
-                        style: AppTypography.sans(size: 15, weight: FontWeight.w700, color: AppColors.ink),
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 for (final stop in day.stops)
                   Padding(
@@ -1102,7 +1106,8 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
       children: [
         Row(
           children: [
-            Text(exp.rating.toStringAsFixed(1), style: AppTypography.sans(size: 38, weight: FontWeight.w800, color: AppColors.ink)),
+            Text(exp.rating.toStringAsFixed(1),
+                style: AppTypography.sans(size: 38, weight: FontWeight.w800, color: AppColors.ink)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -1111,11 +1116,13 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                   Row(
                     children: [
                       for (int i = 0; i < 5; i++)
-                        Icon(Icons.star_rounded, color: i < exp.rating.round() ? AppColors.gold : AppColors.contour, size: 20),
+                        Icon(Icons.star_rounded,
+                            color: i < exp.rating.round() ? AppColors.gold : AppColors.contour, size: 20),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(AppStrings.reviewsCount(exp.reviewsCount), style: AppTypography.sans(size: 12, color: AppColors.muted)),
+                  Text(AppStrings.reviewsCount(exp.reviewsCount),
+                      style: AppTypography.sans(size: 12, color: AppColors.muted)),
                 ],
               ),
             ),

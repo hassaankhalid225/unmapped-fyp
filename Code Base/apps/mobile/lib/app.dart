@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/app_overlay.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/logger.dart';
 import 'features/auth/presentation/providers/auth_controller.dart';
@@ -64,6 +66,12 @@ class _UnmappedAppState extends ConsumerState<UnmappedApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: ref.watch(routerProvider),
+      // Default for every screen: dark status-bar icons. Photos and dark headers opt
+      // into white icons with LightStatusBar / ValleyScene (the innermost region wins).
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppOverlay.darkIcons,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

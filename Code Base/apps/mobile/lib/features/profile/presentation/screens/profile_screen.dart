@@ -15,6 +15,7 @@ import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../places/data/places_repository.dart';
 import '../../../places/presentation/providers/places_providers.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../../core/theme/app_overlay.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -105,7 +106,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.only(bottom: AppSizes.navClearance + AppSpacing.lg),
         children: [
           // Luxury Forest Green Passport Banner
-          Container(
+          LightStatusBar(
+              child: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -218,7 +220,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-          ),
+          )),
 
           // 3-Column Luxury Stats Row
           Padding(
@@ -577,8 +579,7 @@ class _LuxuryCardGroup extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             children[i],
-            if (i < children.length - 1)
-              const Divider(height: 1, indent: 56, color: AppColors.line),
+            if (i < children.length - 1) const Divider(height: 1, indent: 56, color: AppColors.line),
           ],
         ],
       ),

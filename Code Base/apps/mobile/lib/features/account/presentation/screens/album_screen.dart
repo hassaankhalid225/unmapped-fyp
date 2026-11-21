@@ -13,6 +13,7 @@ import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../trips/data/social_repository.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../../core/theme/app_overlay.dart';
 
 /// Instant-film prints scattered down a dark page.
 /// With [tripId] it is that trip's shared album (add/remove photos); without, every trip's photos.
@@ -76,7 +77,8 @@ class AlbumScreen extends ConsumerWidget {
     final id = tripId;
     final photos = id == null ? ref.watch(allTripPhotosProvider) : ref.watch(tripPhotosProvider(id));
 
-    return Scaffold(
+    return LightStatusBar(
+        child: Scaffold(
       backgroundColor: AppColors.ink,
       floatingActionButton: id == null
           ? null
@@ -100,7 +102,8 @@ class AlbumScreen extends ConsumerWidget {
               color: AppColors.ink,
               child: AsyncValueView(
                 value: photos,
-                onRetry: () => id == null ? ref.invalidate(allTripPhotosProvider) : ref.invalidate(tripPhotosProvider(id)),
+                onRetry: () =>
+                    id == null ? ref.invalidate(allTripPhotosProvider) : ref.invalidate(tripPhotosProvider(id)),
                 data: (list) => list.isEmpty
                     ? const ColoredBox(
                         color: AppColors.snow,
@@ -158,6 +161,6 @@ class AlbumScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

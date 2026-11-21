@@ -20,6 +20,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../data/places_repository.dart';
 import '../providers/places_providers.dart';
 import '../widgets/place_row.dart';
+import '../../../../core/theme/app_overlay.dart';
 
 class PlaceDetailScreen extends ConsumerWidget {
   const PlaceDetailScreen({super.key, required this.placeId});
@@ -81,7 +82,9 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _toggleSaved() async {
     try {
       final saved = await ref.read(wishlistProvider.notifier).toggle(widget.place);
-      if (mounted) showSnack(context, saved ? AppStrings.savedToWishlist(widget.place.name) : AppStrings.removedFromWishlist);
+      if (mounted) {
+        showSnack(context, saved ? AppStrings.savedToWishlist(widget.place.name) : AppStrings.removedFromWishlist);
+      }
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message);
     }
@@ -104,7 +107,8 @@ class _BodyState extends ConsumerState<_Body> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // FULL BLEED HERO PHOTO
-              SizedBox(
+              LightStatusBar(
+                  child: SizedBox(
                 height: 380 + top,
                 child: Stack(
                   fit: StackFit.expand,
@@ -292,7 +296,7 @@ class _BodyState extends ConsumerState<_Body> {
                     ),
                   ],
                 ),
-              ),
+              )),
 
               // CURVED WHITE BODY
               Transform.translate(
@@ -615,7 +619,8 @@ class _BodyState extends ConsumerState<_Body> {
       children: [
         _infoRow(Icons.near_me_outlined, AppStrings.whatsNearby, () => context.push(Routes.nearby(p.id))),
         const SizedBox(height: 10),
-        _infoRow(Icons.rate_review_outlined, AppStrings.seeReviews(p.ratingCount), () => context.push(Routes.reviews(p.id))),
+        _infoRow(
+            Icons.rate_review_outlined, AppStrings.seeReviews(p.ratingCount), () => context.push(Routes.reviews(p.id))),
         _NearbySpots(place: p),
         if (p.photoCredit != null) ...[
           const SizedBox(height: 20),
@@ -639,7 +644,8 @@ class _BodyState extends ConsumerState<_Body> {
           children: [
             Icon(icon, color: AppColors.forestGreen, size: 20),
             const SizedBox(width: 12),
-            Expanded(child: Text(title, style: AppTypography.sans(size: 14, weight: FontWeight.w600, color: AppColors.ink))),
+            Expanded(
+                child: Text(title, style: AppTypography.sans(size: 14, weight: FontWeight.w600, color: AppColors.ink))),
             const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
@@ -655,24 +661,27 @@ class _BodyState extends ConsumerState<_Body> {
         if (p.ratingAvg == null || p.ratingCount == 0)
           Text(AppStrings.noReviewsYet, style: AppTypography.sans(size: 14, color: AppColors.muted))
         else
-        Row(
-          children: [
-            Text(p.ratingAvg!.toStringAsFixed(1), style: AppTypography.sans(size: 36, weight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(width: 14),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    for (int i = 0; i < 5; i++)
-                      Icon(Icons.star_rounded, color: i < p.ratingAvg!.round() ? AppColors.gold : AppColors.contour, size: 20),
-                  ],
-                ),
-                Text(AppStrings.reviewsCount(p.ratingCount), style: AppTypography.sans(size: 12, color: AppColors.muted)),
-              ],
-            ),
-          ],
-        ),
+          Row(
+            children: [
+              Text(p.ratingAvg!.toStringAsFixed(1),
+                  style: AppTypography.sans(size: 36, weight: FontWeight.w800, color: AppColors.ink)),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      for (int i = 0; i < 5; i++)
+                        Icon(Icons.star_rounded,
+                            color: i < p.ratingAvg!.round() ? AppColors.gold : AppColors.contour, size: 20),
+                    ],
+                  ),
+                  Text(AppStrings.reviewsCount(p.ratingCount),
+                      style: AppTypography.sans(size: 12, color: AppColors.muted)),
+                ],
+              ),
+            ],
+          ),
         const SizedBox(height: 16),
         Pressable(
           label: 'Write Review',
@@ -796,7 +805,8 @@ class _NearbySpots extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(AppStrings.nearbySpots, style: AppTypography.sans(size: 16, weight: FontWeight.w700, color: AppColors.ink)),
+          Text(AppStrings.nearbySpots,
+              style: AppTypography.sans(size: 16, weight: FontWeight.w700, color: AppColors.ink)),
           AppSpacing.gapSm,
           for (final n in others) PlaceRow(place: n),
         ],

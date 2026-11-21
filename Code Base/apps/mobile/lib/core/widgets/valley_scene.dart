@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../constants/asset_paths.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
+import '../theme/app_overlay.dart';
 
 enum SceneKind {
   peaks(AssetPaths.sceneKalam),
@@ -80,10 +81,7 @@ class ValleyScene extends StatelessWidget {
     );
     if (scrim != SceneScrim.top && !dim) return layered;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.transparent,
-        statusBarIconBrightness: Brightness.light,
-      ),
+      value: AppOverlay.lightIcons,
       child: layered,
     );
   }
