@@ -41,9 +41,6 @@ abstract final class AppStrings {
   static const passwordRule = '8+ characters with a letter and a number';
   static const invalidEmail = 'Enter a valid email';
   static const logout = 'Log out';
-  static const continueGuest = 'Continue as guest';
-  static const guestName = 'Guest Traveller';
-  static const guestEmail = 'guest@unmapped.pk';
   static const showPassword = 'Show password';
   static const hidePassword = 'Hide password';
 
@@ -216,15 +213,15 @@ abstract final class AppStrings {
 
   // google
   static const continueGoogle = 'Continue with Google';
-  static const googleFailed = 'Google sign-in is not available yet. Try email or guest.';
+  static const googleFailed = 'Google sign-in is not available right now. Try email and password.';
 
   // forgot password
   static const forgotLink = 'Forgot password?';
   static const forgotTitle = 'Locked out?';
-  static const forgotBody = "Enter your email and we'll send a reset link.";
-  static const sendLink = 'Send reset link';
+  static const forgotBody = "Enter your email and we'll send you a reset code.";
+  static const sendLink = 'Send reset code';
   static const forgotSentTitle = 'Check your inbox';
-  static String forgotSentBody(String email) => 'A reset link is on its way to $email.';
+  static String forgotSentBody(String email) => 'If $email has an account, a reset code is on its way. Enter it below with a new password.';
   static const backToLogin = 'Back to log in';
 
   // valley
@@ -373,7 +370,7 @@ abstract final class AppStrings {
   static String hoursLabel(int h) => h < 24 ? '$h hours' : '${h ~/ 24} ${h == 24 ? 'day' : 'days'}';
   static const familyConsent = 'I agree to share my live location with these people until the time ends.';
   static const startSharing = 'Start sharing';
-  static const pickPerson = 'Choose at least one person.';
+  static const pickPerson = 'Say who you are sharing with.';
   static const sharingLive = 'Sharing live';
   static String sharingUntil(String time) => 'Until $time';
   static String sharingWith(String names) => 'Visible to $names';
@@ -406,4 +403,86 @@ abstract final class AppStrings {
   static const album = 'Your album';
   static const albumBody = 'Your trip, sorted by the places you stood.';
   static const albumEmpty = 'Visit a place and its photos collect here.';
+
+  // ---------------------------------------------------------------- live data
+  // auth
+  static const forgotSentFallback = 'If that email is registered, a reset code has been sent.';
+  static const resetPassword = 'Set new password';
+  static const resetCode = 'Reset code';
+  static const newPassword = 'New password';
+  static const passwordResetTitle = 'Password changed';
+  static const passwordResetBody = 'Log in with your new password.';
+
+  // places, wishlist, passport
+  static const checkedIn = 'Checked in. Stamp added to your passport.';
+  static String savedToWishlist(String name) => 'Saved $name to Wishlist';
+  static const removedFromWishlist = 'Removed from Wishlist';
+  static const nearbySpots = 'Nearby spots';
+  static const youPending = 'You (waiting to sync)';
+  static const traveller = 'Traveller';
+  static const reviewQueued = 'Saved. Your review will post when you are online.';
+  static const essentialsOffline = 'Offline reference list. Add a Google Maps key for live results.';
+  static String hiddenFound(int n) => n == 1 ? '1 hidden spot' : '$n hidden spots';
+  static const stageRejected = 'Not approved';
+  static const stampsLabel = 'Stamps';
+  static const explorer = 'Explorer';
+
+  // sync
+  static const stillOffline = 'Still offline. We will try again soon.';
+  static const allSynced = 'Everything is synced';
+  static String queuedItems(int n) => n == 1 ? '1 check-in or review waiting' : '$n check-ins or reviews waiting';
+
+  // guides & bookings
+  static const noGuides = 'No guides listed for this region yet.';
+  static String tripsDone(int n) => '$n trips';
+  static String bookingConfirmed(String code) => 'Booked · $code';
+  static const myBookings = 'My bookings';
+  static const myBookingsHint = 'Guides and expeditions you reserved';
+  static const noBookings = 'Bookings you make show up here.';
+  static const cancelBooking = 'Cancel booking';
+  static String cancelBookingBody(String code) => 'Cancel booking $code? The guide or operator is told right away.';
+  static const bookingCancelled = 'Booking cancelled.';
+  static String bookingKind(String type) => type == 'guide' ? 'Guide booking' : 'Experience booking';
+  static String bookingStatus(String status) => switch (status) {
+        'pending' => 'Pending',
+        'confirmed' => 'Confirmed',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+        _ => status,
+      };
+  static String guestCount(int n) => n == 1 ? '1 guest' : '$n guests';
+
+  // trips
+  static const rerouted = 'Route updated.';
+  static const rerouteSuggested = 'Conditions changed on this route. Tap Re-route for a safer plan.';
+  static const planNeedsNetwork = 'Planning a trip needs a connection. Try again when you are online.';
+  static const plannerRegionsHint = 'Trips are planned in regions where every stop is verified.';
+  static const joinTrip = 'Join a group trip';
+  static const join = 'Join';
+
+  // family share & group
+  static const shareWithHint = 'e.g. Ammi, Abbu, my brother';
+  static const notSharing = 'You are not sharing your location on this trip.';
+  static String shareCodeLabel(String code) => 'Share code: $code';
+  static String lastSent(String time) => 'Last sent at $time';
+  static const sendShareCode = 'Send the code';
+  static String shareCodeText(String code) => 'Follow my trip live on Unmapped. Share code: $code';
+  static String memberRole(String role) => role == 'owner' ? 'Organiser' : 'Member';
+  static const inviteHint = 'Create a code and send it to the people going with you.';
+  static const createInvite = 'Create invite code';
+
+  // album
+  static const addPhoto = 'Add photo';
+  static const photoLink = 'Photo link';
+  static const photoLinkHint = 'https://…';
+  static const caption = 'Caption';
+
+  // experiences
+  static const noExperiences = 'No experiences match these filters.';
+  static const duration = 'Duration';
+  static const nights = 'Nights';
+  static const rating = 'Rating';
+  static const category = 'Category';
+  static const highlights = 'Highlights';
+  static const hiddenIncludedBody = 'This package visits spots that Unmapped moderators have verified.';
 }

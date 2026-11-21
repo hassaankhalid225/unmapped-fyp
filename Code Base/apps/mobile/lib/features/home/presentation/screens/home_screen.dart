@@ -11,9 +11,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../../shared/models/place.dart';
+import '../../../../shared/models/region.dart';
 import '../../../places/presentation/providers/places_providers.dart';
-import '../../data/experiences_data.dart';
+import '../../data/experiences_repository.dart';
+import '../providers/experiences_providers.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -21,8 +25,28 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final topInset = MediaQuery.paddingOf(context).top;
-    const popular = ExperiencesData.popularDestinations;
-    final hiddenSpots = ref.watch(hiddenPlacesProvider);
+    final popularAsync = ref.watch(featuredExperiencesProvider);
+    final popular = popularAsync.valueOrNull ?? const <ExperienceItem>[];
+    final hiddenSpots = ref.watch(hiddenPlacesProvider).valueOrNull ?? const <PlaceSummary>[];
+    final savedPlaceIds = ref.watch(savedPlaceIdsProvider);
+    final regions = ref.watch(regionsProvider).valueOrNull ?? const <Region>[];
+
+    Future<void> toggleSpot(PlaceSummary spot) async {
+      final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+      try {
+        final saved = await ref.read(wishlistProvider.notifier).toggle(spot);
+        messenger.showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.forestGreenDark,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            content: Text(saved ? AppStrings.savedToWishlist(spot.name) : AppStrings.removedFromWishlist),
+          ),
+        );
+      } on ApiException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
 
     return Scaffold(
       backgroundColor: AppColors.snow,
@@ -227,7 +251,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   Pressable(
                     label: 'View all',
-                    onTap: () => context.push(Routes.pickDestination),
+                    onTap: () => context.go(Routes.explore),
                     child: Text(
                       'View all',
                       style: AppTypography.sans(
@@ -244,6 +268,11 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // Horizontal Carousel of Portrait Rounded Cards
+            if (popularAsync.isLoading && popular.isEmpty)
+              const SizedBox(height: 225, child: LoadingView(rows: 1, rowHeight: 200))
+            else if (popularAsync.hasError && popular.isEmpty)
+              ErrorView(message: errorMessage(popularAsync.error!), onRetry: () => ref.invalidate(experiencesProvider))
+            else
             SizedBox(
               height: 225,
               child: ListView.separated(
@@ -345,6 +374,26 @@ class HomeScreen extends ConsumerWidget {
 
             const SizedBox(height: 28),
 
+            // VALLEYS (GET /regions) → valley page with live hazard alerts
+            if (regions.isNotEmpty) ...[
+              Padding(
+                padding: AppSpacing.screenPadding,
+                child: Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final r in regions)
+                      ActionChip(
+                        avatar: const Icon(Icons.landscape_rounded, size: 18, color: AppColors.forestGreen),
+                        label: Text(r.name),
+                        onPressed: () => context.push(Routes.valley(r.id)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+            ],
+
             // VERIFIED HIDDEN SPOTS SECTION
             if (hiddenSpots.isNotEmpty) ...[
               Padding(
@@ -444,24 +493,12 @@ class HomeScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     GestureDetector(
-                                      onTap: () {
-                                        final isSaved = ref.read(userDataProvider).ids(UserKeys.saved).contains(spot.id);
-                                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, spot.id);
-                                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            backgroundColor: AppColors.forestGreenDark,
-                                            behavior: SnackBarBehavior.floating,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                            content: Text(!isSaved ? 'Saved ${spot.name} to Wishlist' : 'Removed from Wishlist'),
-                                          ),
-                                        );
-                                      },
+                                      onTap: () => toggleSpot(spot),
                                       child: Icon(
-                                        ref.watch(userDataProvider).ids(UserKeys.saved).contains(spot.id)
+                                        savedPlaceIds.contains(spot.id)
                                             ? Icons.favorite_rounded
                                             : Icons.favorite_border_rounded,
-                                        color: ref.watch(userDataProvider).ids(UserKeys.saved).contains(spot.id)
+                                        color: savedPlaceIds.contains(spot.id)
                                             ? AppColors.danger
                                             : AppColors.muted,
                                         size: 18,
@@ -519,16 +556,18 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// A featured experience (GET /experiences) as a portrait card.
 class _PopularDestinationCard extends ConsumerWidget {
   const _PopularDestinationCard({required this.dest});
-  final PopularDestination dest;
+  final ExperienceItem dest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isSaved = ref.watch(savedExperiencesProvider).contains(dest.id);
     return Pressable(
-      label: dest.name,
+      label: dest.title,
       onTap: () {
-        context.push(Routes.experience(dest.experienceId));
+        context.push(Routes.experience(dest.id));
       },
       child: Container(
         width: 148,
@@ -549,7 +588,7 @@ class _PopularDestinationCard extends ConsumerWidget {
             children: [
               // Photo
               Image.asset(
-                dest.asset,
+                dest.heroAsset,
                 fit: BoxFit.cover,
               ),
 
@@ -575,15 +614,14 @@ class _PopularDestinationCard extends ConsumerWidget {
                 right: 8,
                 child: GestureDetector(
                   onTap: () {
-                    final isSaved = ref.read(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId);
-                    ref.read(userDataProvider.notifier).toggle(UserKeys.saved, dest.experienceId);
+                    final saved = ref.read(savedExperiencesProvider.notifier).toggle(dest.id);
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         backgroundColor: AppColors.forestGreenDark,
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        content: Text(!isSaved ? 'Saved ${dest.name} to Wishlist' : 'Removed from Wishlist'),
+                        content: Text(saved ? AppStrings.savedToWishlist(dest.title) : AppStrings.removedFromWishlist),
                       ),
                     );
                   },
@@ -595,12 +633,8 @@ class _PopularDestinationCard extends ConsumerWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      ref.watch(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId)
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      color: ref.watch(userDataProvider).ids(UserKeys.saved).contains(dest.experienceId)
-                          ? AppColors.danger
-                          : AppColors.white,
+                      isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: isSaved ? AppColors.danger : AppColors.white,
                       size: 16,
                     ),
                   ),
@@ -616,7 +650,7 @@ class _PopularDestinationCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      dest.name,
+                      dest.title,
                       style: AppTypography.sans(
                         size: 16,
                         weight: FontWeight.w700,
@@ -627,7 +661,7 @@ class _PopularDestinationCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      dest.region,
+                      dest.location.isEmpty ? dest.subtitle : dest.location,
                       style: AppTypography.sans(
                         size: 12,
                         weight: FontWeight.w400,

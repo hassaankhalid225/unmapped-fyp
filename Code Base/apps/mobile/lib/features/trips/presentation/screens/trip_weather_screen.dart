@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../data/trip_models.dart';
 import '../../data/weather_repository.dart';
 import '../providers/trips_providers.dart';
@@ -28,16 +29,23 @@ class TripWeatherScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+        backgroundColor: AppColors.tealDeep,
+        body: SafeArea(
+          child: AsyncValueView(
+            value: ref.watch(tripControllerProvider(tripId)),
+            onRetry: () => ref.invalidate(tripControllerProvider(tripId)),
+            data: (trip) => _weather(context, ref, trip),
+          ),
+        ),
+      );
+
+  Widget _weather(BuildContext context, WidgetRef ref, Trip trip) {
     final text = Theme.of(context).textTheme;
-    final trip = ref.watch(tripControllerProvider(tripId));
     final forecast = ref.watch(tripWeatherProvider(trip));
     final white = text.bodyLarge?.copyWith(color: AppColors.white);
 
-    return Scaffold(
-      backgroundColor: AppColors.tealDeep,
-      body: SafeArea(
-        child: forecast.when(
+    return forecast.when(
           loading: () => ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.lg),
             itemCount: trip.days,
@@ -103,8 +111,6 @@ class TripWeatherScreen extends ConsumerWidget {
               ],
             );
           },
-        ),
-      ),
-    );
+        );
   }
 }

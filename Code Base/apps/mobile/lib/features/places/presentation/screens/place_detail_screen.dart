@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,8 +14,12 @@ import '../../../../core/utils/maps_launcher.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../../../shared/models/place.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/widgets/controls.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../data/places_repository.dart';
 import '../providers/places_providers.dart';
+import '../widgets/place_row.dart';
 
 class PlaceDetailScreen extends ConsumerWidget {
   const PlaceDetailScreen({super.key, required this.placeId});
@@ -24,7 +29,20 @@ class PlaceDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.white,
-      body: _Body(place: ref.watch(placeDetailProvider(placeId))),
+      body: AsyncValueView(
+        value: ref.watch(placeDetailProvider(placeId)),
+        onRetry: () => ref.invalidate(placeDetailProvider(placeId)),
+        loading: const SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: EdgeInsets.all(AppSpacing.md), child: RoundBackButton()),
+              Expanded(child: LoadingView(rows: 5, rowHeight: 96)),
+            ],
+          ),
+        ),
+        data: (place) => _Body(place: place),
+      ),
     );
   }
 }
@@ -41,9 +59,32 @@ class _BodyState extends ConsumerState<_Body> {
   int _activeTab = 0; // 0: Overview, 1: Details, 2: Reviews
   bool _isDescriptionExpanded = false;
 
-  void _checkIn() {
-    ref.read(userDataProvider.notifier).addId(UserKeys.visited, widget.place.id);
-    context.push<void>(Routes.review(widget.place.id, widget.place.name));
+  bool _checkingIn = false;
+
+  /// Server-verified check-in from the phone's position; queued when offline.
+  Future<void> _checkIn() async {
+    if (_checkingIn) return;
+    setState(() => _checkingIn = true);
+    try {
+      final result = await ref.read(checkInProvider)(widget.place.id);
+      if (!mounted) return;
+      if (result == null) return showSnack(context, AppStrings.locationUnavailable);
+      showSnack(context, result == WriteResult.queued ? AppStrings.checkinQueued : AppStrings.checkedIn);
+      await context.push<void>(Routes.review(widget.place.id, widget.place.name));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _checkingIn = false);
+    }
+  }
+
+  Future<void> _toggleSaved() async {
+    try {
+      final saved = await ref.read(wishlistProvider.notifier).toggle(widget.place);
+      if (mounted) showSnack(context, saved ? AppStrings.savedToWishlist(widget.place.name) : AppStrings.removedFromWishlist);
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
   }
 
   Future<void> _navigate() => openDirections(widget.place.latLng);
@@ -52,7 +93,7 @@ class _BodyState extends ConsumerState<_Body> {
   Widget build(BuildContext context) {
     final p = widget.place;
     final top = MediaQuery.paddingOf(context).top;
-    final isSaved = ref.watch(userDataProvider).ids(UserKeys.saved).contains(p.id);
+    final isSaved = ref.watch(savedPlaceIdsProvider).contains(p.id);
 
     return Stack(
       children: [
@@ -119,7 +160,7 @@ class _BodyState extends ConsumerState<_Body> {
                             children: [
                               Pressable(
                                 label: 'Save',
-                                onTap: () => ref.read(userDataProvider.notifier).toggle(UserKeys.saved, p.id),
+                                onTap: _toggleSaved,
                                 child: Container(
                                   width: 42,
                                   height: 42,
@@ -404,7 +445,7 @@ class _BodyState extends ConsumerState<_Body> {
                   // Plan / Check-in Button (Forest green CTA)
                   Pressable(
                     label: AppStrings.iVisited,
-                    onTap: _checkIn,
+                    onTap: _checkingIn ? null : _checkIn,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                       decoration: BoxDecoration(
@@ -575,6 +616,7 @@ class _BodyState extends ConsumerState<_Body> {
         _infoRow(Icons.near_me_outlined, AppStrings.whatsNearby, () => context.push(Routes.nearby(p.id))),
         const SizedBox(height: 10),
         _infoRow(Icons.rate_review_outlined, AppStrings.seeReviews(p.ratingCount), () => context.push(Routes.reviews(p.id))),
+        _NearbySpots(place: p),
         if (p.photoCredit != null) ...[
           const SizedBox(height: 20),
           Text(AppStrings.photoBy(p.photoCredit!), style: AppTypography.sans(size: 12, color: AppColors.muted)),
@@ -735,6 +777,30 @@ class _MonthStrip extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Other verified places within a few km (GET /places/nearby). Hidden when there are none.
+class _NearbySpots extends ConsumerWidget {
+  const _NearbySpots({required this.place});
+  final PlaceDetail place;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nearby = ref.watch(nearbyPlacesProvider((place.lat, place.lng))).valueOrNull ?? const <PlaceSummary>[];
+    final others = nearby.where((n) => n.id != place.id).take(AppConstants.nearbyPreviewLimit).toList();
+    if (others.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.nearbySpots, style: AppTypography.sans(size: 16, weight: FontWeight.w700, color: AppColors.ink)),
+          AppSpacing.gapSm,
+          for (final n in others) PlaceRow(place: n),
+        ],
+      ),
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -10,12 +10,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/place_image.dart';
-import '../../../../shared/models/json.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../../../shared/models/place.dart';
-import '../../../home/data/experiences_data.dart';
-import '../../../trips/data/trips_repository.dart';
+import '../../../../shared/models/region.dart';
+import '../../../home/data/experiences_repository.dart';
+import '../../../home/presentation/providers/experiences_providers.dart';
+import '../../../places/presentation/providers/places_providers.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
-import '../../data/user_data.dart';
 
 /// Luxury Editorial Wishlist Screen for Unmapped
 /// Supports both Curated Expeditions (experiences) and Hidden Mountain Spots.
@@ -44,17 +45,16 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen>
 
   @override
   Widget build(BuildContext context) {
-    final savedIds = ref.watch(userDataProvider).ids(UserKeys.saved);
-
-    // Filter saved expeditions (experiences)
-    final savedExperiences = ExperiencesData.all.where((e) => savedIds.contains(e.id)).toList();
-
-    // Filter saved places
-    final dummyPlaces = ref.watch(dummyDataProvider).places;
-    final savedPlaces = dummyPlaces
-        .where((p) => savedIds.contains(p.str('id')))
-        .map(PlaceSummary.fromJson)
+    // Saved expeditions: ids kept on this phone, details from GET /experiences.
+    final savedExperienceIds = ref.watch(savedExperiencesProvider);
+    final experiencesAsync = ref.watch(experiencesProvider);
+    final savedExperiences = (experiencesAsync.valueOrNull ?? const <ExperienceItem>[])
+        .where((e) => savedExperienceIds.contains(e.id))
         .toList();
+
+    // Saved places: GET /users/me/saved-places.
+    final placesAsync = ref.watch(wishlistProvider);
+    final savedPlaces = placesAsync.valueOrNull ?? const <PlaceSummary>[];
 
     final canPop = context.canPop();
 
@@ -102,11 +102,8 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen>
                       onTap: () {
                         if (savedExperiences.isNotEmpty) {
                           final first = savedExperiences.first;
-                          final isMurree = first.location.toLowerCase().contains('murree') ||
-                              first.location.toLowerCase().contains('galiyat');
-                          final regionSlug = isMurree ? 'murree-galiyat' : 'swat-malam-jabba';
-                          final regions = ref.read(tripsRepositoryProvider).regions();
-                          final match = regions.firstWhere((r) => r.slug == regionSlug, orElse: () => regions.first);
+                          final regions = ref.read(regionsProvider).valueOrNull ?? const <Region>[];
+                          final match = regions.where((r) => r.id == first.regionId).firstOrNull;
                           ref.read(planFormProvider.notifier).update((f) => f.copyWith(region: match, days: first.days));
                         }
                         context.push(Routes.plan);
@@ -182,7 +179,9 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen>
                 controller: _tabController,
                 children: [
                   // Tab 1: Expeditions
-                  savedExperiences.isEmpty
+                  experiencesAsync.isLoading && savedExperiences.isEmpty && savedExperienceIds.isNotEmpty
+                      ? const LoadingView(rows: 2, rowHeight: 180)
+                      : savedExperiences.isEmpty
                       ? _EmptyWishlistView(
                           title: 'No Expeditions Saved Yet',
                           subtitle:
@@ -207,7 +206,11 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen>
                         ),
 
                   // Tab 2: Hidden Spots
-                  savedPlaces.isEmpty
+                  placesAsync.isLoading && savedPlaces.isEmpty
+                      ? const LoadingView(rows: 4)
+                      : placesAsync.hasError && savedPlaces.isEmpty
+                      ? ErrorView(message: errorMessage(placesAsync.error!), onRetry: () => ref.invalidate(wishlistProvider))
+                      : savedPlaces.isEmpty
                       ? _EmptyWishlistView(
                           title: 'No Hidden Spots Saved',
                           subtitle:
@@ -316,7 +319,8 @@ class _SavedExperienceCard extends ConsumerWidget {
                       icon: const Icon(Icons.favorite_rounded, color: AppColors.coral, size: 24),
                       tooltip: 'Remove from Wishlist',
                       onPressed: () {
-                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, item.id);
+                        final saved = ref.read(savedExperiencesProvider.notifier);
+                        saved.toggle(item.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('Removed ${item.title} from wishlist.'),
@@ -324,9 +328,7 @@ class _SavedExperienceCard extends ConsumerWidget {
                             action: SnackBarAction(
                               label: 'Undo',
                               textColor: AppColors.marigold,
-                              onPressed: () {
-                                ref.read(userDataProvider.notifier).toggle(UserKeys.saved, item.id);
-                              },
+                              onPressed: () => saved.toggle(item.id),
                             ),
                           ),
                         );
@@ -527,21 +529,25 @@ class _SavedPlaceRow extends ConsumerWidget {
             IconButton(
               icon: const Icon(Icons.favorite_rounded, color: AppColors.coral, size: 22),
               tooltip: 'Remove',
-              onPressed: () {
-                ref.read(userDataProvider.notifier).toggle(UserKeys.saved, place.id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Removed ${place.name} from wishlist.'),
-                    behavior: SnackBarBehavior.floating,
-                    action: SnackBarAction(
-                      label: 'Undo',
-                      textColor: AppColors.marigold,
-                      onPressed: () {
-                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, place.id);
-                      },
+              onPressed: () async {
+                final wishlist = ref.read(wishlistProvider.notifier);
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await wishlist.toggle(place);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Removed ${place.name} from wishlist.'),
+                      behavior: SnackBarBehavior.floating,
+                      action: SnackBarAction(
+                        label: 'Undo',
+                        textColor: AppColors.marigold,
+                        onPressed: () => wishlist.toggle(place).ignore(),
+                      ),
                     ),
-                  ),
-                );
+                  );
+                } on ApiException catch (e) {
+                  messenger.showSnackBar(SnackBar(content: Text(e.message)));
+                }
               },
             ),
           ],

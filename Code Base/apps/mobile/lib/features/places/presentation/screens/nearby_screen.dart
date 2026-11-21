@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/config/env.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/content/reference_content.dart';
 import '../../../../core/google/google_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -13,6 +13,7 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../../shared/models/place.dart';
 import '../providers/places_providers.dart';
 
 enum _Essential {
@@ -29,12 +30,13 @@ enum _Essential {
 
 const _kmPerDegree = 111.0;
 
-/// Google Places when a key is set; dummy results until then.
+/// Google Places when a key is set; otherwise the bundled offline essentials list (static reference content).
 final _nearbyProvider =
     FutureProvider.autoDispose.family<List<NearbyPlace>, (double, double, String)>((ref, query) async {
   final (lat, lng, type) = query;
   if (Env.hasGoogleMaps) return ref.watch(googleApiProvider).nearby(LatLng(lat, lng), type);
-  final rows = (ref.watch(dummyDataProvider).essentials[type] as List<dynamic>).cast<List<dynamic>>();
+  final rows = ((ref.watch(referenceContentProvider).essentials[type] as List<dynamic>?) ?? const [])
+      .cast<List<dynamic>>();
   return [
     for (final r in rows)
       NearbyPlace(
@@ -62,14 +64,20 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
   _Essential _type = _Essential.fuel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+        body: AsyncValueView(
+          value: ref.watch(placeDetailProvider(widget.placeId)),
+          onRetry: () => ref.invalidate(placeDetailProvider(widget.placeId)),
+          data: (place) => _body(context, place),
+        ),
+      );
+
+  Widget _body(BuildContext context, PlaceDetail place) {
     final text = Theme.of(context).textTheme;
-    final place = ref.watch(placeDetailProvider(widget.placeId));
     final results = ref.watch(_nearbyProvider((place.lat, place.lng, _type.api)));
     final from = place.latLng;
 
-    return Scaffold(
-      body: SafeArea(
+    return SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -116,6 +124,11 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
                 ],
               ),
             ),
+            if (!Env.hasGoogleMaps)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
+                child: Text(AppStrings.essentialsOffline, style: text.bodySmall?.copyWith(color: AppColors.muted)),
+              ),
             AppSpacing.gapMd,
             Expanded(
               child: results.when(
@@ -188,7 +201,6 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }

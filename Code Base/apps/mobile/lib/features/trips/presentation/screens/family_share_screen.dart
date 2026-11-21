@@ -4,16 +4,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../shared/models/json.dart';
-import '../../../account/data/user_data.dart';
+import '../../data/social_repository.dart';
+import '../providers/trips_providers.dart';
 
 /// A consent form: who, how long, and a clear agreement before anything starts.
+/// Creates a time-bound share on the server (POST /trips/{id}/shares).
 class FamilyShareScreen extends ConsumerStatefulWidget {
   const FamilyShareScreen({super.key, required this.tripId});
   final String tripId;
@@ -23,17 +24,31 @@ class FamilyShareScreen extends ConsumerStatefulWidget {
 }
 
 class _FamilyShareScreenState extends ConsumerState<FamilyShareScreen> {
-  final _people = <String>{};
+  static const _maxLabel = 80;
+  final _who = TextEditingController();
   int _hours = AppConstants.shareHourOptions[1];
   bool _agreed = false;
+  bool _busy = false;
 
-  void _start() {
-    if (_people.isEmpty) return showSnack(context, AppStrings.pickPerson);
-    ref.read(userDataProvider.notifier).setAll({
-      UserKeys.sharingWith: _people.toList(),
-      UserKeys.shareUntil: DateTime.now().add(Duration(hours: _hours)).toIso8601String(),
-    });
-    context.pushReplacement(Routes.tripFamilyLive(widget.tripId));
+  @override
+  void dispose() {
+    _who.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    final who = _who.text.trim();
+    if (who.isEmpty) return showSnack(context, AppStrings.pickPerson);
+    setState(() => _busy = true);
+    try {
+      await ref.read(socialRepositoryProvider).createShare(widget.tripId, recipient: who, hours: _hours);
+      ref.invalidate(familySharesProvider(widget.tripId));
+      if (mounted) context.pushReplacement(Routes.tripFamilyLive(widget.tripId));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -52,15 +67,13 @@ class _FamilyShareScreenState extends ConsumerState<FamilyShareScreen> {
             Text(AppStrings.familyBody, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
             AppSpacing.gapLg,
             Text(AppStrings.whoCanSee, style: text.headlineSmall),
-            for (final Json c in ref.watch(dummyDataProvider).contacts)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.teal,
-                title: Text(c.str('name'), style: text.titleMedium),
-                subtitle: Text(c.str('relation'), style: text.bodySmall),
-                value: _people.contains(c.str('id')),
-                onChanged: (on) => setState(() => on! ? _people.add(c.str('id')) : _people.remove(c.str('id'))),
-              ),
+            AppSpacing.gapXs,
+            TextField(
+              controller: _who,
+              maxLength: _maxLabel,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(hintText: AppStrings.shareWithHint, counterText: ''),
+            ),
             AppSpacing.gapMd,
             Text(AppStrings.forHowLong, style: text.headlineSmall),
             AppSpacing.gapXs,
@@ -81,7 +94,7 @@ class _FamilyShareScreenState extends ConsumerState<FamilyShareScreen> {
               onChanged: (v) => setState(() => _agreed = v!),
             ),
             AppSpacing.gapMd,
-            PrimaryButton(accent: true, label: AppStrings.startSharing, onPressed: _agreed ? _start : null),
+            PrimaryButton(accent: true, label: AppStrings.startSharing, loading: _busy, onPressed: _agreed ? _start : null),
           ],
         ),
       ),

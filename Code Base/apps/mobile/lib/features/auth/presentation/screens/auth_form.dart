@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/asset_paths.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
@@ -42,14 +44,14 @@ class AuthScaffold extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x0F000000),
+                              color: AppColors.shadow,
                               blurRadius: 10,
                               offset: Offset(0, 4),
                             ),
                           ],
                         ),
                         child: Image.asset(
-                          'assets/icons/logo_mark.png',
+                          AssetPaths.logoMark,
                           width: 36,
                           height: 36,
                         ),
@@ -85,6 +87,8 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
     setState(() => _open = true);
     try {
       await ref.read(authControllerProvider.notifier).continueWithGoogle();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
     } on PlatformException {
       if (mounted) showSnack(context, AppStrings.googleFailed);
     } finally {

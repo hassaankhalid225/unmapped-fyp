@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../../shared/models/json.dart';
-import '../../data/user_data.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../data/notifications_repository.dart';
+import '../providers/notifications_providers.dart';
 
 /// An inbox on a vertical timeline, split into today and earlier.
 class NotificationsScreen extends ConsumerWidget {
@@ -18,29 +19,39 @@ class NotificationsScreen extends ConsumerWidget {
   static const _hoursInDay = 24;
 
   (IconData, Color) _style(String kind) => switch (kind) {
-        'alert' => (Icons.warning_amber_rounded, AppColors.danger),
-        'weather' => (Icons.cloud_rounded, AppColors.info),
+        'hazard' => (Icons.warning_amber_rounded, AppColors.danger),
+        'booking' => (Icons.confirmation_number_rounded, AppColors.info),
+        'verification' => (Icons.verified_rounded, AppColors.forestGreen),
         'trip' => (Icons.route_rounded, AppColors.teal),
         _ => (Icons.auto_awesome_rounded, AppColors.marigold),
       };
 
+  static int _hoursAgo(AppNotification n) => DateTime.now().difference(n.createdAt).inHours;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final all = ref.watch(dummyDataProvider).notifications;
-    final user = ref.watch(userDataProvider);
-    final read = user.ids(UserKeys.readNotifications);
-    final notifier = ref.read(userDataProvider.notifier);
-    final today = all.where((n) => n.integer('hours_ago') < _hoursInDay).toList();
-    final earlier = all.where((n) => n.integer('hours_ago') >= _hoursInDay).toList();
+    final async = ref.watch(notificationsProvider);
+    final all = async.valueOrNull ?? const <AppNotification>[];
+    final notifier = ref.read(notificationsProvider.notifier);
+    final today = all.where((n) => _hoursAgo(n) < _hoursInDay).toList();
+    final earlier = all.where((n) => _hoursAgo(n) >= _hoursInDay).toList();
 
-    Widget item(Json n, int i) {
-      final (icon, color) = _style(n.str('kind'));
-      final unread = !read.contains(n.str('id'));
+    Future<void> act(Future<void> Function() call) async {
+      try {
+        await call();
+      } on ApiException catch (e) {
+        if (context.mounted) showSnack(context, e.message);
+      }
+    }
+
+    Widget item(AppNotification n, int i) {
+      final (icon, color) = _style(n.type);
+      final unread = !n.isRead;
       return Reveal(
         index: i,
         child: InkWell(
-          onTap: () => notifier.addId(UserKeys.readNotifications, n.str('id')),
+          onTap: unread ? () => act(() => notifier.markRead(n.id)) : null,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,11 +75,11 @@ class NotificationsScreen extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Expanded(child: Text(n.str('title'), style: unread ? text.titleLarge : text.titleMedium)),
-                            Text(AppStrings.hoursAgo(n.integer('hours_ago')), style: text.bodySmall),
+                            Expanded(child: Text(n.title, style: unread ? text.titleLarge : text.titleMedium)),
+                            Text(AppStrings.hoursAgo(_hoursAgo(n)), style: text.bodySmall),
                           ],
                         ),
-                        Text(n.str('body'), style: text.bodyMedium?.copyWith(color: AppColors.muted)),
+                        Text(n.body, style: text.bodyMedium?.copyWith(color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -95,7 +106,7 @@ class NotificationsScreen extends ConsumerWidget {
                 const RoundBackButton(),
                 const Spacer(),
                 TextButton(
-                  onPressed: () => notifier.set(UserKeys.readNotifications, all.map((n) => n.str('id')).toList()),
+                  onPressed: all.any((n) => !n.isRead) ? () => act(notifier.markAllRead) : null,
                   child: const Text(AppStrings.markAllRead),
                 ),
               ],
@@ -103,7 +114,10 @@ class NotificationsScreen extends ConsumerWidget {
             AppSpacing.gapSm,
             Text(AppStrings.notifications, style: text.displayMedium),
             AppSpacing.gapLg,
-            if (all.isEmpty)
+            if (async.isLoading && all.isEmpty) const LoadingView(rows: 4),
+            if (async.hasError && all.isEmpty)
+              ErrorView(message: errorMessage(async.error!), onRetry: () => ref.invalidate(notificationsProvider)),
+            if (async.hasValue && all.isEmpty)
               Text(AppStrings.noNotificationsYet, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
             if (today.isNotEmpty) section(AppStrings.today),
             for (final (i, n) in today.indexed) item(n, i),

@@ -11,8 +11,9 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
-import '../../data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../shared/models/user.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 
 /// Icon grid for interests, stacked radio rows for everything else.
 class PreferencesScreen extends ConsumerStatefulWidget {
@@ -24,22 +25,28 @@ class PreferencesScreen extends ConsumerStatefulWidget {
 
 class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   static const _columns = 4;
-  late final UserData _start = ref.read(userDataProvider);
+  late final UserPreferences _start = ref.read(userPreferencesProvider);
   late Pace _pace = _start.pace;
   late BudgetBand _budget = _start.budget;
   late VehicleType _vehicle = _start.vehicle;
-  late final Set<PlaceCategory> _interests = {..._start.interests};
+  late final Set<PlaceCategory> _interests = {..._start.effectiveInterests};
+  bool _busy = false;
 
-  void _save() {
-    ref.read(userDataProvider.notifier).setAll({
-      UserKeys.pace: _pace.name,
-      UserKeys.budget: _budget.name,
-      UserKeys.vehicle: _vehicle.name,
-      UserKeys.interests: _interests.map((e) => e.name).toList(),
-    });
-    ref.invalidate(planFormProvider);
-    showSnack(context, AppStrings.preferencesSaved);
-    context.pop();
+  /// PUT /users/me/preferences. The plan form re-reads them.
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(authControllerProvider.notifier).setPreferences(
+            UserPreferences(pace: _pace, interests: _interests, budget: _budget, vehicle: _vehicle),
+          );
+      if (!mounted) return;
+      showSnack(context, AppStrings.preferencesSaved);
+      context.pop();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -126,7 +133,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
             title(AppStrings.vehicle),
             choice(VehicleType.values, _vehicle, (v) => v.label, (v) => _vehicle = v),
             AppSpacing.gapXl,
-            PrimaryButton(accent: true, label: AppStrings.savePreferences, onPressed: _interests.isEmpty ? null : _save),
+            PrimaryButton(
+              accent: true,
+              label: AppStrings.savePreferences,
+              loading: _busy,
+              onPressed: _interests.isEmpty ? null : _save,
+            ),
           ],
         ),
       ),

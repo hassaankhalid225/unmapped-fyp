@@ -22,8 +22,11 @@ class ApiClient {
   }
 
   Future<T> get<T>(String path, {Json? query}) => _guard(() => _dio.get<dynamic>(path, queryParameters: query));
-  Future<T> post<T>(String path, {Object? body, Map<String, String>? headers}) =>
-      _guard(() => _dio.post<dynamic>(path, data: body, options: Options(headers: headers)));
+
+  /// [timeout] overrides the receive timeout for slow calls (trip planning).
+  Future<T> post<T>(String path, {Object? body, Map<String, String>? headers, Duration? timeout}) => _guard(
+        () => _dio.post<dynamic>(path, data: body, options: Options(headers: headers, receiveTimeout: timeout)),
+      );
   Future<T> put<T>(String path, {Object? body}) => _guard(() => _dio.put<dynamic>(path, data: body));
   Future<T> patch<T>(String path, {Object? body}) => _guard(() => _dio.patch<dynamic>(path, data: body));
   Future<void> delete(String path) => _guard<dynamic>(() => _dio.delete<dynamic>(path));

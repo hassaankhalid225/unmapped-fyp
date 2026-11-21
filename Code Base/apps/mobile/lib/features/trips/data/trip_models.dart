@@ -4,30 +4,7 @@ import '../../../core/constants/app_enums.dart';
 import '../../../shared/models/json.dart';
 import '../../../shared/models/place.dart';
 
-class Region {
-  const Region({required this.id, required this.slug, required this.name, required this.centerLat, required this.centerLng});
-  final String id;
-  final String slug;
-  final String name;
-  final double centerLat;
-  final double centerLng;
-
-  static const _nameSeparator = ' & ';
-
-  /// "Swat & Malam Jabba" → "Swat".
-  String get shortName => name.split(_nameSeparator).first;
-
-  /// "Swat & Malam Jabba" → "Malam Jabba"; null when the name has one part.
-  String? get subName => name.contains(_nameSeparator) ? name.split(_nameSeparator).last : null;
-
-  factory Region.fromJson(Json j) => Region(
-        id: j.str('id'),
-        slug: j.str('slug'),
-        name: j.str('name'),
-        centerLat: j.dbl('center_lat'),
-        centerLng: j.dbl('center_lng'),
-      );
-}
+export '../../../shared/models/region.dart';
 
 class TripRequest {
   const TripRequest({
@@ -70,14 +47,22 @@ class TripRequest {
 }
 
 class WeatherDay {
-  const WeatherDay({required this.code, required this.summary, this.tMax, this.tMin});
+  const WeatherDay({required this.code, required this.summary, this.tMax, this.tMin, this.date, this.precipMm});
   final int code;
   final String summary;
   final double? tMax;
   final double? tMin;
+  final DateTime? date;
+  final double? precipMm;
 
-  factory WeatherDay.fromJson(Json j) =>
-      WeatherDay(code: j.integer('code'), summary: j.str('summary'), tMax: j.dblOrNull('t_max'), tMin: j.dblOrNull('t_min'));
+  factory WeatherDay.fromJson(Json j) => WeatherDay(
+        code: j.integer('code'),
+        summary: j.strOrNull('summary') ?? '',
+        tMax: j.dblOrNull('t_max'),
+        tMin: j.dblOrNull('t_min'),
+        date: DateTime.tryParse(j.strOrNull('date') ?? ''),
+        precipMm: j.dblOrNull('precip_mm'),
+      );
 }
 
 class Stop {
@@ -140,10 +125,21 @@ class Budget {
       );
 }
 
+/// HazardOut: a road closure, landslide, snow or weather warning. Always overrides the plan.
 class HazardAlert {
-  const HazardAlert({required this.id, required this.title, required this.severity, required this.type, this.description});
+  const HazardAlert({
+    required this.id,
+    required this.title,
+    required this.severity,
+    required this.type,
+    this.description,
+    this.source,
+    this.validTo,
+  });
   final String id, title, severity, type;
   final String? description;
+  final String? source;
+  final DateTime? validTo;
 
   factory HazardAlert.fromJson(Json j) => HazardAlert(
         id: j.str('id'),
@@ -151,6 +147,8 @@ class HazardAlert {
         severity: j.str('severity'),
         type: j.str('type'),
         description: j.strOrNull('description'),
+        source: j.strOrNull('source'),
+        validTo: j.dateOrNull('valid_to'),
       );
 }
 
@@ -168,10 +166,22 @@ class Trip {
     required this.budget,
     required this.alerts,
     this.startLabel,
+    this.regionId,
+    this.status,
+    this.warnings = const [],
+    this.rerouteSuggested = false,
   });
+
+  /// Server hint: a new hazard affects this plan, re-routing is recommended.
+  final bool rerouteSuggested;
 
   final String id;
   final String title;
+  final String? regionId;
+  final String? status;
+
+  /// Planner notes, e.g. "Day 2 is over the daily driving limit".
+  final List<String> warnings;
   final String? startLabel;
   final DateTime startDate;
   final int days;
@@ -190,6 +200,10 @@ class Trip {
     return Trip(
       id: j.str('id'),
       title: j.str('title'),
+      regionId: j.strOrNull('region_id'),
+      status: j.strOrNull('status'),
+      warnings: s.strings('warnings'),
+      rerouteSuggested: j.boolean('reroute_suggested'),
       startLabel: j.strOrNull('start_label'),
       startDate: j.date('start_date'),
       days: j.integer('days'),
@@ -205,13 +219,67 @@ class Trip {
 }
 
 class TripListItem {
-  const TripListItem({required this.id, required this.title, required this.startDate, required this.days});
+  const TripListItem({
+    required this.id,
+    required this.title,
+    required this.startDate,
+    required this.days,
+    this.regionId,
+    this.status,
+    this.version = 1,
+  });
   final String id, title;
   final DateTime startDate;
   final int days;
+  final String? regionId;
+  final String? status;
+  final int version;
 
-  factory TripListItem.fromJson(Json j) =>
-      TripListItem(id: j.str('id'), title: j.str('title'), startDate: j.date('start_date'), days: j.integer('days'));
+  factory TripListItem.fromJson(Json j) => TripListItem(
+        id: j.str('id'),
+        title: j.str('title'),
+        startDate: j.date('start_date'),
+        days: j.integer('days'),
+        regionId: j.strOrNull('region_id'),
+        status: j.strOrNull('status'),
+        version: j.integer('version', 1),
+      );
+
+  factory TripListItem.fromTrip(Trip t) =>
+      TripListItem(id: t.id, title: t.title, startDate: t.startDate, days: t.days, regionId: t.regionId, status: t.status, version: t.version);
+}
+
+/// GET /trips/{id}/offline-bundle: everything needed to open the trip with no signal.
+class OfflineBundle {
+  const OfflineBundle({
+    required this.trip,
+    required this.tileBbox,
+    required this.minZoom,
+    required this.maxZoom,
+    required this.emergencyContacts,
+    this.generatedAt,
+  });
+
+  final Trip trip;
+  final List<double> tileBbox;
+  final int minZoom, maxZoom;
+  final List<(String, String)> emergencyContacts;
+  final DateTime? generatedAt;
+
+  factory OfflineBundle.fromJson(Json j) {
+    final zoom = (j['tile_zoom'] as List<dynamic>?)?.cast<num>() ?? const [8, 15];
+    return OfflineBundle(
+      trip: Trip.fromJson(j.obj('trip')),
+      tileBbox: ((j['tile_bbox'] as List<dynamic>?) ?? const []).cast<num>().map((e) => e.toDouble()).toList(),
+      minZoom: zoom.first.toInt(),
+      maxZoom: zoom.last.toInt(),
+      emergencyContacts: [
+        for (final c in ((j['emergency_contacts'] as List<dynamic>?) ?? const []).cast<Json>())
+          (c.strOrNull('name') ?? c.strOrNull('label') ?? '', c.strOrNull('phone') ?? c.strOrNull('number') ?? ''),
+      ],
+      generatedAt: j.dateOrNull('generated_at'),
+    );
+  }
 }
 
 class TripVersion {

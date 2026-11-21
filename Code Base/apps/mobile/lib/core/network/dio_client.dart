@@ -58,9 +58,13 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
         ..headers['Authorization'] = 'Bearer ${data['access_token']}'
         ..extra['retried'] = true;
       handler.resolve(await _dio.fetch<dynamic>(retry));
-    } on DioException {
-      await _store.clear();
-      _ref.read(sessionExpiredProvider.notifier).state++;
+    } on DioException catch (e) {
+      // Only a rejected refresh token ends the session; no signal must not log the traveller out.
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        await _store.clear();
+        _ref.read(sessionExpiredProvider.notifier).state++;
+      }
       handler.next(err);
     }
   }

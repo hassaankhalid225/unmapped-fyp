@@ -1,0 +1,198 @@
+{
+  "_about": "Static reference content bundled with the app (no backend endpoint). FAQ, start cities, and an offline fallback list of travel essentials used only when no Google Maps key is configured.",
+  "faq": [
+    {
+      "q": "What is a hidden spot?",
+      "a": "A place travellers talk about that most maps do not show. A moderator checks each one before it reaches a plan."
+    },
+    {
+      "q": "What does the percent sure mean?",
+      "a": "It is how confident we are that the place is real and can be reached, based on reports and checks."
+    },
+    {
+      "q": "Can I use a trip with no signal?",
+      "a": "Yes. Save the trip first, while you have internet. The plan and details then open without signal."
+    },
+    {
+      "q": "What does locking a stop do?",
+      "a": "A locked stop stays in your plan when you re-route, so you can change the rest around it."
+    },
+    {
+      "q": "Who can see my location?",
+      "a": "Only the people you choose in Family share, and only for the time you set. You can stop it at any moment."
+    }
+  ],
+  "cities": [
+    {
+      "name": "Islamabad",
+      "detail": "Capital Territory",
+      "lat": 33.6844,
+      "lng": 73.0479
+    },
+    {
+      "name": "Rawalpindi",
+      "detail": "Punjab",
+      "lat": 33.5651,
+      "lng": 73.0169
+    },
+    {
+      "name": "Lahore",
+      "detail": "Punjab",
+      "lat": 31.5204,
+      "lng": 74.3587
+    },
+    {
+      "name": "Karachi",
+      "detail": "Sindh",
+      "lat": 24.8607,
+      "lng": 67.0011
+    },
+    {
+      "name": "Peshawar",
+      "detail": "Khyber Pakhtunkhwa",
+      "lat": 34.0151,
+      "lng": 71.5249
+    },
+    {
+      "name": "Multan",
+      "detail": "Punjab",
+      "lat": 30.1575,
+      "lng": 71.5249
+    },
+    {
+      "name": "Faisalabad",
+      "detail": "Punjab",
+      "lat": 31.4504,
+      "lng": 73.135
+    },
+    {
+      "name": "Mingora",
+      "detail": "Swat",
+      "lat": 34.7717,
+      "lng": 72.36
+    },
+    {
+      "name": "Abbottabad",
+      "detail": "Khyber Pakhtunkhwa",
+      "lat": 34.1688,
+      "lng": 73.2215
+    }
+  ],
+  "essentials": {
+    "gas_station": [
+      [
+        "PSO Fuel Station",
+        "Main GT Road",
+        4.1,
+        true,
+        1.2
+      ],
+      [
+        "Shell Petrol Pump",
+        "Bazaar Road",
+        3.9,
+        true,
+        3.4
+      ],
+      [
+        "Total Parco",
+        "Bypass Chowk",
+        4.3,
+        false,
+        6.8
+      ]
+    ],
+    "hospital": [
+      [
+        "Tehsil Headquarters Hospital",
+        "Hospital Road",
+        3.6,
+        true,
+        2.6
+      ],
+      [
+        "Rescue 1122 Station",
+        "Main Chowk",
+        4.5,
+        true,
+        3.1
+      ],
+      [
+        "Al-Shifa Clinic",
+        "Bazaar Road",
+        4.0,
+        false,
+        5.2
+      ]
+    ],
+    "restaurant": [
+      [
+        "River View Dhaba",
+        "River Road",
+        4.4,
+        true,
+        0.8
+      ],
+      [
+        "Chapli Kabab Corner",
+        "Main Bazaar",
+        4.6,
+        true,
+        1.5
+      ],
+      [
+        "Green Valley Restaurant",
+        "Mall Road",
+        4.0,
+        false,
+        2.9
+      ]
+    ],
+    "atm": [
+      [
+        "HBL ATM",
+        "Main Bazaar",
+        3.8,
+        true,
+        1.4
+      ],
+      [
+        "Meezan Bank ATM",
+        "GT Road",
+        4.2,
+        true,
+        2.2
+      ],
+      [
+        "UBL Omni Agent",
+        "Chowk Bazaar",
+        3.5,
+        false,
+        4.1
+      ]
+    ],
+    "lodging": [
+      [
+        "Pine Top Guest House",
+        "Upper Road",
+        4.3,
+        true,
+        1.9
+      ],
+      [
+        "Valley Inn",
+        "River Road",
+        4.0,
+        true,
+        2.4
+      ],
+      [
+        "Hilltop Hotel",
+        "Ridge Road",
+        4.5,
+        true,
+        5.5
+      ]
+    ]
+  }
+}

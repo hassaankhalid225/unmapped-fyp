@@ -43,6 +43,7 @@ abstract final class ApiEndpoints {
   static String tripJoin(String code) => '/trips/join/$code';
   static String tripMembers(String tripId) => '/trips/$tripId/members';
   static String tripPhotos(String tripId) => '/trips/$tripId/photos';
+  static String tripPhoto(String tripId, String photoId) => '/trips/$tripId/photos/$photoId';
   static const notifications = '/notifications';
   static String notificationRead(String id) => '/notifications/$id/read';
   static const notificationsReadAll = '/notifications/read-all';

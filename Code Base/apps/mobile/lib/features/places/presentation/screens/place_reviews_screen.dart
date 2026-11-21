@@ -6,8 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../../shared/models/json.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../data/places_repository.dart';
 import '../providers/places_providers.dart';
 
 /// Score and rating bars on the left, then reviews as speech bubbles.
@@ -22,10 +22,10 @@ class PlaceReviewsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final place = ref.watch(placeDetailProvider(placeId));
-    final mine = ref.watch(userDataProvider).items(UserKeys.reviews).where((r) => r['place_id'] == placeId).toList();
-    // Only real reviews: the ones this traveller wrote (no sample reviews).
-    final ratings = [for (final r in mine) r.integer('rating')];
+    final placeName = ref.watch(placeDetailProvider(placeId)).valueOrNull?.name ?? '';
+    final reviewsAsync = ref.watch(placeReviewsProvider(placeId));
+    final reviews = reviewsAsync.valueOrNull ?? const <PlaceReview>[];
+    final ratings = [for (final r in reviews) r.rating];
     int countOf(int star) => ratings.where((r) => r == star).length;
     final average = ratings.isEmpty ? 0.0 : ratings.reduce((a, b) => a + b) / ratings.length;
 
@@ -60,7 +60,7 @@ class PlaceReviewsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xxs),
-              Text('$author, $when', style: text.bodySmall),
+              Text(when.isEmpty ? author : '$author, $when', style: text.bodySmall),
             ],
           ),
         );
@@ -72,7 +72,7 @@ class PlaceReviewsScreen extends ConsumerWidget {
           children: [
             const Align(alignment: Alignment.centerLeft, child: RoundBackButton()),
             AppSpacing.gapSm,
-            Text(place.name, style: text.titleMedium?.copyWith(color: AppColors.muted)),
+            Text(placeName, style: text.titleMedium?.copyWith(color: AppColors.muted)),
             Text(AppStrings.reviews, style: text.displayMedium),
             AppSpacing.gapMd,
             Reveal(
@@ -118,9 +118,23 @@ class PlaceReviewsScreen extends ConsumerWidget {
               ),
             ),
             AppSpacing.gapXl,
-            if (mine.isEmpty) Text(AppStrings.noReviewsYet, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
-            for (final r in mine)
-              bubble(AppStrings.you, r.integer('rating'), AppStrings.daysAgo(0), r.strOrNull('body') ?? '', own: true),
+            if (reviewsAsync.isLoading && reviews.isEmpty)
+              const LoadingView(rows: 3)
+            else if (reviewsAsync.hasError && reviews.isEmpty)
+              ErrorView(
+                message: errorMessage(reviewsAsync.error!),
+                onRetry: () => ref.invalidate(placeReviewsProvider(placeId)),
+              )
+            else if (reviews.isEmpty)
+              Text(AppStrings.noReviewsYet, style: text.bodyLarge?.copyWith(color: AppColors.muted)),
+            for (final r in reviews)
+              bubble(
+                r.pending ? AppStrings.youPending : (r.authorName ?? AppStrings.traveller),
+                r.rating,
+                r.createdAt == null ? '' : AppStrings.daysAgo(DateTime.now().difference(r.createdAt!).inDays),
+                r.body ?? '',
+                own: r.pending,
+              ),
           ],
         ),
       ),

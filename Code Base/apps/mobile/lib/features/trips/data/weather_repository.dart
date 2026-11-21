@@ -1,11 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/constants/api_endpoints.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/google/google_api.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../shared/models/json.dart';
 import 'trip_models.dart';
 
@@ -21,40 +23,26 @@ import 'trip_models.dart';
       _ => (AppStrings.wxCloudy, Icons.cloud_rounded),
     };
 
-/// Live forecast by day where Open-Meteo covers the date; the plan's own values otherwise.
+/// Live forecast by day from GET /weather/daily where it covers the trip; the plan's own values otherwise.
 final tripWeatherProvider = FutureProvider.autoDispose.family<List<WeatherDay?>, Trip>((ref, trip) async {
   final planned = [for (final d in trip.itinerary) d.weather];
   final firstStop = trip.allStops.firstOrNull;
   if (firstStop == null) return planned;
   final daysAway = trip.startDate.difference(DateTime.now()).inDays;
-  if (daysAway + trip.days > AppConstants.weatherForecastDays || daysAway < 0) return planned;
+  if (daysAway < 0 || daysAway + trip.days > AppConstants.weatherForecastDays) return planned;
   try {
-    String day(DateTime d) => d.toIso8601String().substring(0, 10);
-    final res = await Dio().get<Json>(
-      AppConstants.weatherUrl,
-      queryParameters: {
-        'latitude': firstStop.place.lat,
-        'longitude': firstStop.place.lng,
-        'daily': 'weather_code,temperature_2m_max,temperature_2m_min',
-        'timezone': 'auto',
-        'start_date': day(trip.startDate),
-        'end_date': day(trip.startDate.add(Duration(days: trip.days - 1))),
+    final res = await ref.watch(apiClientProvider).get<List<dynamic>>(
+      ApiEndpoints.weatherDaily,
+      query: {
+        'lat': firstStop.place.lat,
+        'lng': firstStop.place.lng,
+        'start': trip.startDate.toIso8601String().substring(0, 10),
+        'days': trip.days,
       },
     );
-    final daily = res.data!.obj('daily');
-    final codes = (daily['weather_code'] as List<dynamic>).cast<num>();
-    final highs = (daily['temperature_2m_max'] as List<dynamic>).cast<num>();
-    final lows = (daily['temperature_2m_min'] as List<dynamic>).cast<num>();
-    return [
-      for (var i = 0; i < codes.length; i++)
-        WeatherDay(
-          code: codes[i].toInt(),
-          summary: describeWeather(codes[i].toInt()).$1,
-          tMax: highs[i].toDouble(),
-          tMin: lows[i].toDouble(),
-        ),
-    ];
-  } on DioException {
+    final live = res.cast<Json>().map(WeatherDay.fromJson).toList();
+    return [for (var i = 0; i < trip.days; i++) i < live.length ? live[i] : (i < planned.length ? planned[i] : null)];
+  } on ApiException {
     return planned;
   }
 });

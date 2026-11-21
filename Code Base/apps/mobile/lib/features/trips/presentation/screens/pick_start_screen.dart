@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/env.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/content/reference_content.dart';
 import '../../../../core/google/google_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
@@ -79,7 +79,7 @@ class _PickStartScreenState extends ConsumerState<PickStartScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final term = _q.text.trim().toLowerCase();
-    final cities = ref.watch(dummyDataProvider).cities.where((c) => c.str('name').toLowerCase().contains(term));
+    final cities = ref.watch(referenceContentProvider).cities.where((c) => c.str('name').toLowerCase().contains(term));
     final showGoogle = Env.hasGoogleMaps && term.isNotEmpty;
 
     Widget row(IconData icon, String title, String detail, VoidCallback? onTap) => InkWell(

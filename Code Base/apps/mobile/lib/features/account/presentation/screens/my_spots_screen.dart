@@ -10,23 +10,22 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_views.dart';
-import '../../../../shared/models/json.dart';
-import '../../data/user_data.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../places/data/places_repository.dart';
+import '../../../places/presentation/providers/places_providers.dart';
 
 /// Parcel-tracking style: each spot shows how far along its review is.
 class MySpotsScreen extends ConsumerWidget {
   const MySpotsScreen({super.key});
 
   static const _stages = [AppStrings.stageSent, AppStrings.stageChecking, AppStrings.stageLive];
-  static const _checkingAfter = Duration(minutes: 1);
   static const _node = 14.0;
-
-  int _stage(Json spot) => DateTime.now().difference(spot.date('at')) > _checkingAfter ? 1 : 0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final spots = ref.watch(userDataProvider).items(UserKeys.submissions);
+    final async = ref.watch(mySubmissionsProvider);
+    final spots = async.valueOrNull ?? const <SpotSubmission>[];
 
     Widget tracker(int at) => Row(
           children: [
@@ -66,7 +65,10 @@ class MySpotsScreen extends ConsumerWidget {
             AppSpacing.gapSm,
             Text(AppStrings.mySpots, style: text.displaySmall),
             AppSpacing.gapLg,
-            if (spots.isEmpty) ...[
+            if (async.isLoading && spots.isEmpty) const LoadingView(rows: 3),
+            if (async.hasError && spots.isEmpty)
+              ErrorView(message: errorMessage(async.error!), onRetry: () => ref.invalidate(mySubmissionsProvider)),
+            if (!async.isLoading && !async.hasError && spots.isEmpty) ...[
               const EmptyView(message: AppStrings.mySpotsEmpty, icon: Icons.add_location_alt_outlined),
               PrimaryButton(accent: true, label: AppStrings.addSpot, onPressed: () => context.push(Routes.submitSpot)),
             ],
@@ -80,10 +82,13 @@ class MySpotsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.str('name'), style: text.titleLarge),
-                      Text('${s.str('type')}, ${s.str('region')}', style: text.bodySmall),
+                      Text(s.name, style: text.titleLarge),
+                      if (s.createdAt != null) Text(Fmt.dayDate(s.createdAt!), style: text.bodySmall),
                       AppSpacing.gapMd,
-                      tracker(_stage(s)),
+                      if (s.stage < 0)
+                        Text(AppStrings.stageRejected, style: text.titleSmall?.copyWith(color: AppColors.dangerText))
+                      else
+                        tracker(s.stage),
                     ],
                   ),
                 ),

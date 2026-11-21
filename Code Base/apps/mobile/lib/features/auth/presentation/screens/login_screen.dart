@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../providers/auth_controller.dart';
 import 'auth_form.dart';
@@ -21,6 +23,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -29,9 +32,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_form.currentState!.validate()) return;
-    ref.read(authControllerProvider.notifier).login(_email.text.trim());
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(authControllerProvider.notifier).login(_email.text.trim(), _password.text);
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -75,15 +85,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: TextButton(onPressed: () => context.push(Routes.forgot), child: const Text(AppStrings.forgotLink)),
         ),
         AppSpacing.gapXs,
-        PrimaryButton(label: AppStrings.login, onPressed: _submit),
+        PrimaryButton(label: AppStrings.login, loading: _busy, onPressed: _submit),
         AppSpacing.gapSm,
         const GoogleButton(),
-        AppSpacing.gapSm,
-        PrimaryButton(
-          accent: true,
-          label: AppStrings.continueGuest,
-          onPressed: () => ref.read(authControllerProvider.notifier).continueAsGuest(),
-        ),
         TextButton(onPressed: () => context.go(Routes.register), child: const Text(AppStrings.noAccount)),
       ],
     );

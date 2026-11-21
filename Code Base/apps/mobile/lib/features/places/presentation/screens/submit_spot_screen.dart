@@ -9,12 +9,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/app_map.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/screens/auth_form.dart';
-import '../../../trips/data/trip_models.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../../shared/models/region.dart';
+import '../../data/places_repository.dart';
+import '../providers/places_providers.dart';
 
 class SubmitSpotScreen extends ConsumerStatefulWidget {
   const SubmitSpotScreen({super.key});
@@ -32,6 +33,7 @@ class _SubmitSpotScreenState extends ConsumerState<SubmitSpotScreen> {
   Region? _region;
   PlaceCategory _type = PlaceCategory.waterfall;
   LatLng? _pin;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -42,24 +44,35 @@ class _SubmitSpotScreenState extends ConsumerState<SubmitSpotScreen> {
 
   void _chooseRegion(Region r) => setState(() => _region = r);
 
-  void _send() {
+  /// POST /places/submissions. Goes to moderators; it never reaches a plan before it is verified.
+  Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
     if (_region == null) return showSnack(context, AppStrings.needRegion);
     if (_pin == null) return showSnack(context, AppStrings.needPin);
-    ref.read(userDataProvider.notifier).addItem(UserKeys.submissions, {
-      'name': _name.text.trim(),
-      'region': _region!.shortName,
-      'type': _type.label,
-      'at': DateTime.now().toIso8601String(),
-    });
-    showSnack(context, AppStrings.submitted);
-    context.pop();
+    setState(() => _busy = true);
+    try {
+      await ref.read(placesRepositoryProvider).submitSpot(
+            regionId: _region!.id,
+            name: _name.text.trim(),
+            lat: _pin!.latitude,
+            lng: _pin!.longitude,
+            description: '${_type.label}. ${_how.text.trim()}',
+          );
+      ref.invalidate(mySubmissionsProvider);
+      if (!mounted) return;
+      showSnack(context, AppStrings.submitted);
+      context.pop();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final regions = ref.watch(regionsProvider);
+    final regions = ref.watch(regionsProvider).valueOrNull ?? const <Region>[];
     final types = PlaceCategory.values.where((c) => c != PlaceCategory.other);
     Widget label(String s) => Padding(
           padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
@@ -128,7 +141,7 @@ class _SubmitSpotScreenState extends ConsumerState<SubmitSpotScreen> {
                 validator: Validators.notEmpty,
               ),
               AppSpacing.gapLg,
-              PrimaryButton(accent: true, label: AppStrings.sendChecking, onPressed: _send),
+              PrimaryButton(accent: true, label: AppStrings.sendChecking, loading: _busy, onPressed: _send),
             ],
           ),
         ),

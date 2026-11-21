@@ -8,8 +8,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../account/data/user_data.dart';
-import '../../data/experiences_data.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../../shared/models/region.dart';
+import '../../../places/presentation/providers/places_providers.dart';
+import '../../data/experiences_repository.dart';
+import '../providers/experiences_providers.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -33,14 +37,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     'Lakes',
   ];
 
-  static const _regions = [
-    'All',
-    'Swat',
-    'Murree',
-    'Hunza',
-    'Skardu',
-    'Kumrat',
-  ];
+  /// 'All' plus the short name of every region from GET /regions.
+  List<String> get _regions => [
+        'All',
+        for (final r in ref.read(regionsProvider).valueOrNull ?? const <Region>[]) r.shortName,
+      ];
 
   bool get _hasActiveFilters =>
       _selectedRegion != 'All' || _maxBudget < 120000 || _selectedDuration > 0;
@@ -222,8 +223,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    const allExperiences = ExperiencesData.all;
-    final featured = allExperiences.firstWhere((e) => e.isRecommended, orElse: () => allExperiences.first);
+    final async = ref.watch(experiencesProvider);
+    ref.watch(regionsProvider);
+    final allExperiences = async.valueOrNull ?? const <ExperienceItem>[];
+    final featured = allExperiences.where((e) => e.isRecommended).firstOrNull ?? allExperiences.firstOrNull;
 
     final filtered = allExperiences.where((e) {
       if (_selectedCategory != 'All' && e.category.toLowerCase() != _selectedCategory.toLowerCase()) {
@@ -389,10 +392,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             const SizedBox(height: 20),
 
             // LARGE FEATURED DESTINATION CARD ("Recommended")
-            Padding(
-              padding: AppSpacing.screenPadding,
-              child: _FeaturedHeroCard(experience: featured),
-            ),
+            if (featured != null)
+              Padding(
+                padding: AppSpacing.screenPadding,
+                child: _FeaturedHeroCard(experience: featured),
+              ),
+            if (async.isLoading && allExperiences.isEmpty) const LoadingView(rows: 3, rowHeight: 110),
+            if (async.hasError && allExperiences.isEmpty)
+              ErrorView(message: errorMessage(async.error!), onRetry: () => ref.invalidate(experiencesProvider)),
+            if (async.hasValue && filtered.isEmpty)
+              const EmptyView(message: AppStrings.noExperiences, icon: Icons.landscape_outlined),
 
             const SizedBox(height: 26),
 
@@ -413,7 +422,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                   Pressable(
                     label: 'View all',
-                    onTap: () => context.push(Routes.pickDestination),
+                    onTap: () => setState(() {
+                      _selectedCategory = 'All';
+                      _selectedRegion = 'All';
+                      _maxBudget = 120000;
+                      _selectedDuration = 0;
+                    }),
                     child: Text(
                       'View all',
                       style: AppTypography.sans(
@@ -477,7 +491,7 @@ class _FeaturedHeroCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isSaved = ref.watch(userDataProvider).ids(UserKeys.saved).contains(experience.id);
+    final isSaved = ref.watch(savedExperiencesProvider).contains(experience.id);
 
     return Pressable(
       label: experience.title,
@@ -556,7 +570,7 @@ class _FeaturedHeroCard extends ConsumerWidget {
                       label: 'Save',
                       onTap: () {
                         final nowSaved = !isSaved;
-                        ref.read(userDataProvider.notifier).toggle(UserKeys.saved, experience.id);
+                        ref.read(savedExperiencesProvider.notifier).toggle(experience.id);
                         ScaffoldMessenger.of(context).hideCurrentSnackBar();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -618,7 +632,7 @@ class _FeaturedHeroCard extends ConsumerWidget {
                         const Icon(Icons.star_rounded, color: AppColors.gold, size: 16),
                         const SizedBox(width: 4),
                         Text(
-                          '${experience.rating} (${(experience.reviewsCount / 1000).toStringAsFixed(1)}k)',
+                          '${experience.rating} (${experience.reviewsCount})',
                           style: AppTypography.sans(
                             size: 12,
                             weight: FontWeight.w600,
@@ -664,7 +678,7 @@ class _ExperienceRowCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isSaved = ref.watch(userDataProvider).ids(UserKeys.saved).contains(experience.id);
+    final isSaved = ref.watch(savedExperiencesProvider).contains(experience.id);
 
     return Pressable(
       label: experience.title,
@@ -743,7 +757,7 @@ class _ExperienceRowCard extends ConsumerWidget {
                 GestureDetector(
                   onTap: () {
                     final nowSaved = !isSaved;
-                    ref.read(userDataProvider.notifier).toggle(UserKeys.saved, experience.id);
+                    ref.read(savedExperiencesProvider.notifier).toggle(experience.id);
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

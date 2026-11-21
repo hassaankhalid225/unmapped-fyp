@@ -1,99 +1,127 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/dummy/dummy_data.dart';
+import '../../../core/constants/api_endpoints.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/storage_keys.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/network/offline_first.dart';
 import '../../../core/storage/local_cache.dart';
 import '../../../shared/models/json.dart';
-import 'dummy_trip_builder.dart';
 import 'trip_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>(
-  (ref) => TripsRepository(ref.watch(dummyDataProvider), ref.watch(localCacheProvider)),
+  (ref) => TripsRepository(ref.watch(apiClientProvider), ref.watch(localCacheProvider)),
 );
 
-/// Trips from local dummy data. Every call is immediate, so screens need no loader.
+/// Trips live on the server; the server planner builds every itinerary (AGENTS.md §2.1).
+///
+/// A trip downloaded with [downloadOffline] is stored as its full offline bundle in Hive and
+/// opens with no network (AGENTS.md §2.4). Other reads fall back to the last cached response.
 class TripsRepository {
-  TripsRepository(this._data, this._cache) : _builder = DummyTripBuilder(_data);
-  final DummyData _data;
+  TripsRepository(this._api, this._cache);
+  final ApiClient _api;
   final LocalCache _cache;
-  final DummyTripBuilder _builder;
 
-  /// Ids of sample trips that older app versions pre-filled for every user.
-  static const _legacySampleTripIds = {'demo-swat', 'demo-murree'};
+  OfflineFirst get _offline => OfflineFirst(_cache);
 
-  /// Trip id → its versions, oldest first. A new user starts with no trips.
-  late final Map<String, List<Json>> _trips = () {
-    final trips = <String, List<Json>>{...?_cache.dummyTrips};
-    final hadSamples = trips.keys.any(_legacySampleTripIds.contains);
-    trips.removeWhere((id, _) => _legacySampleTripIds.contains(id));
-    if (hadSamples) {
-      _cache.saveDummyTrips(trips);
-      _legacySampleTripIds.forEach(_cache.deleteTrip);
+  /// POST /trips. The server plans the itinerary; this can take a while.
+  Future<Trip> create(TripRequest req, {String? title}) async {
+    final json = await _api.post<Json>(
+      ApiEndpoints.trips,
+      body: {...req.toJson(), if (title != null) 'title': title},
+      timeout: AppConstants.planTimeout,
+    );
+    await _cache.writeJson(StorageKeys.cacheTrip(json.str('id')), json);
+    return Trip.fromJson(json);
+  }
+
+  /// GET /trips (first page, newest first). Offline: the cached list, else the downloaded trips.
+  Future<List<TripListItem>> list() async {
+    try {
+      return await _offline.fetch(
+        key: StorageKeys.cacheTrips,
+        remote: () => _api.get<Json>(ApiEndpoints.trips, query: {'limit': AppConstants.tripListLimit}),
+        parse: (j) => (j! as Json).list('items', TripListItem.fromJson),
+      );
+    } on ApiException catch (e) {
+      if (!e.canUseCache) rethrow;
+      final offline = offlineTrips();
+      if (offline.isEmpty) rethrow;
+      return offline.map(TripListItem.fromTrip).toList();
     }
-    return trips;
-  }();
-
-  void _save() => _cache.saveDummyTrips(_trips);
-
-  List<Region> regions() => _data.regions.map(Region.fromJson).toList();
-
-  Trip create(TripRequest req) {
-    final now = DateTime.now();
-    final id = 'trip-${now.microsecondsSinceEpoch}';
-    final trip = _builder.create(req, id: id, now: now);
-    _trips[id] = [trip];
-    _save();
-    return Trip.fromJson(trip);
   }
 
-  Trip get(String id) {
-    final versions = _trips[id];
-    if (versions != null && versions.isNotEmpty) {
-      return Trip.fromJson(versions.last);
+  /// GET /trips/{id}. Offline: the downloaded bundle first, then the last cached copy.
+  Future<Trip> get(String id) async {
+    try {
+      final json = await _api.get<Json>(ApiEndpoints.trip(id));
+      await _cache.writeJson(StorageKeys.cacheTrip(id), json);
+      return Trip.fromJson(json);
+    } on ApiException catch (e) {
+      if (!e.canUseCache) rethrow;
+      final local = offlineTrip(id) ?? _offline.cached(StorageKeys.cacheTrip(id), (j) => Trip.fromJson(j! as Json));
+      if (local == null) rethrow;
+      return local;
     }
-    if (_trips.isNotEmpty) {
-      return Trip.fromJson(_trips.values.first.last);
-    }
-    throw StateError('Trip $id not found');
   }
 
-  List<TripListItem> list() => _trips.values.map((v) => TripListItem.fromJson(v.last)).toList().reversed.toList();
-
-  Trip _add(String id, Json version) {
-    _trips[id]!.add(version);
-    _save();
-    return Trip.fromJson(version);
+  Future<Trip> _write(String id, Future<Json> call) async {
+    final json = await call;
+    await _cache.writeJson(StorageKeys.cacheTrip(id), json);
+    if (isOffline(id)) await _refreshBundleTrip(id, json);
+    return Trip.fromJson(json);
   }
 
-  Trip reroute(String id, RerouteRequest req) => _add(id, _builder.reroute(_trips[id]!.last, req, DateTime.now()));
-
-  List<TripVersion> versions(String id) => _trips[id]!.reversed
-      .map((v) => TripVersion.fromJson(<String, dynamic>{...v, 'version_no': v.integer('version')}))
-      .toList();
-
-  /// Restoring adds a new latest version, so nothing is lost.
-  Trip restore(String id, int version) {
-    final all = _trips[id]!;
-    final chosen = all.firstWhere((v) => v.integer('version') == version);
-    return _add(id, <String, dynamic>{
-      ...chosen,
-      'version': all.last.integer('version') + 1,
-      'created_at': DateTime.now().toIso8601String(),
-    });
+  /// Keeps a downloaded copy in step with edits made online.
+  Future<void> _refreshBundleTrip(String id, Json trip) async {
+    final bundle = _cache.readTrip(id);
+    if (bundle != null) await _cache.saveTrip(id, {...bundle, 'trip': trip});
   }
 
-  Trip rename(String id, String title) {
-    _trips[id] = [for (final v in _trips[id]!) <String, dynamic>{...v, 'title': title}];
-    _save();
-    return get(id);
+  Future<Trip> rename(String id, String title) =>
+      _write(id, _api.patch<Json>(ApiEndpoints.trip(id), body: {'title': title}));
+
+  Future<Trip> reroute(String id, RerouteRequest req) =>
+      _write(id, _api.post<Json>(ApiEndpoints.tripReroute(id), body: req.toJson(), timeout: AppConstants.planTimeout));
+
+  Future<List<TripVersion>> versions(String id) async {
+    final res = await _api.get<List<dynamic>>(ApiEndpoints.tripVersions(id));
+    return res.cast<Json>().map(TripVersion.fromJson).toList()..sort((a, b) => b.number.compareTo(a.number));
   }
 
-  void delete(String id) {
-    _trips.remove(id);
-    _save();
-    _cache.deleteTrip(id);
+  /// Restoring creates a new latest version on the server, so nothing is lost.
+  Future<Trip> restore(String id, int version) =>
+      _write(id, _api.post<Json>(ApiEndpoints.tripRestore(id, version)));
+
+  Future<void> delete(String id) async {
+    await _api.delete(ApiEndpoints.trip(id));
+    await _cache.deleteTrip(id);
+    await _cache.removeJson(StorageKeys.cacheTrip(id));
   }
 
-  void downloadOffline(String id) => _cache.saveTrip(id, _trips[id]!.last);
+  /// Downloads the offline bundle (itinerary, places, alerts, emergency numbers) into Hive.
+  Future<OfflineBundle> downloadOffline(String id) async {
+    final json = await _api.get<Json>(ApiEndpoints.tripOffline(id));
+    final bundle = OfflineBundle.fromJson(json);
+    await _cache.saveTrip(id, json);
+    return bundle;
+  }
+
+  Future<void> removeOffline(String id) => _cache.deleteTrip(id);
 
   bool isOffline(String id) => _cache.hasTrip(id);
+
+  OfflineBundle? offlineBundle(String id) {
+    final json = _cache.readTrip(id);
+    return json == null ? null : OfflineBundle.fromJson(json);
+  }
+
+  Trip? offlineTrip(String id) => offlineBundle(id)?.trip;
+
+  /// Every downloaded trip, newest start date first. Works with no network.
+  List<Trip> offlineTrips() => [
+        for (final id in _cache.offlineTripIds)
+          if (offlineTrip(id) case final Trip t) t,
+      ]..sort((a, b) => b.startDate.compareTo(a.startDate));
 }

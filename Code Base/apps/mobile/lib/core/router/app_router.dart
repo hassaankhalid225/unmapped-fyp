@@ -15,6 +15,7 @@ import '../../features/account/presentation/screens/saved_places_screen.dart';
 import '../../features/account/presentation/screens/settings_screen.dart';
 import '../../features/account/presentation/screens/visited_screen.dart';
 import '../../features/auth/presentation/providers/auth_controller.dart';
+import '../../features/bookings/presentation/screens/my_bookings_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/guides/presentation/screens/guide_detail_screen.dart';
 import '../../features/guides/presentation/screens/guides_screen.dart';
@@ -154,6 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       axis(Routes.legal, const LegalScreen()),
       axis(Routes.guides, const GuidesScreen()),
       axis(Routes.album, const AlbumScreen()),
+      axis(Routes.bookings, const MyBookingsScreen()),
       withId(Routes.guidePattern, (id) => GuideDetailScreen(guideId: id)),
       withId(Routes.valleyPattern, (id) => ValleyScreen(regionId: id)),
       withId(Routes.experiencePattern, (id) => ExperienceDetailScreen(experienceId: id)),
@@ -166,6 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           sub('group', (id) => GroupTripScreen(tripId: id), _axisTransition),
           sub('family', (id) => FamilyShareScreen(tripId: id), _riseTransition),
           sub('family/live', (id) => FamilyLiveScreen(tripId: id), _fadeTransition),
+          sub('album', (id) => AlbumScreen(tripId: id), _axisTransition),
         ],
       ),
       GoRoute(

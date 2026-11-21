@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/storage/local_cache.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -13,6 +13,7 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../places/data/places_repository.dart';
+import '../../../places/presentation/providers/places_providers.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -23,10 +24,29 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  void _sync() {
-    final n = ref.read(placesRepositoryProvider).flushQueue();
-    setState(() {});
-    showSnack(context, AppStrings.synced(n));
+  bool _syncing = false;
+
+  /// Sends queued offline check-ins and reviews now.
+  Future<void> _sync() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    try {
+      final n = await ref.read(placesRepositoryProvider).flushQueue();
+      if (n > 0) ref.invalidate(passportProvider);
+      if (!mounted) return;
+      final left = ref.read(pendingSyncCountProvider);
+      showSnack(context, left > 0 && n == 0 ? AppStrings.stillOffline : AppStrings.synced(n));
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    try {
+      await action();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
   }
 
   void _showCredits() => showModalBottomSheet<void>(
@@ -64,18 +84,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: AppStrings.deleteAccountBody,
       action: AppStrings.delete,
     );
-    if (yes) ref.read(authControllerProvider.notifier).deleteAccount();
+    if (yes) await _run(ref.read(authControllerProvider.notifier).deleteAccount);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
-    final cache = ref.watch(localCacheProvider);
-    final trips = ref.watch(myTripsProvider);
-    final waiting = cache.pendingJobs.length;
-    final name = user?.fullName.isNotEmpty == true ? user!.fullName : 'Explorer';
-    final email = user?.email.isNotEmpty == true ? user!.email : 'explorer@unmapped.pk';
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'E';
+    final trips = ref.watch(myTripsProvider).valueOrNull ?? const [];
+    final offlineCount = ref.watch(offlineTripIdsProvider).length;
+    final passport = ref.watch(passportProvider).valueOrNull;
+    final waiting = ref.watch(pendingSyncCountProvider);
+    final name = user?.fullName ?? '';
+    final email = user?.email ?? '';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '';
+    final tier = passport?.tier ?? '';
 
     return Scaffold(
       backgroundColor: AppColors.snow,
@@ -159,14 +181,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 color: AppColors.marigold,
                                 borderRadius: BorderRadius.circular(AppRadius.pill),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.verified_rounded, size: 13, color: AppColors.ink),
-                                  SizedBox(width: 4),
+                                  const Icon(Icons.verified_rounded, size: 13, color: AppColors.ink),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Platinum Explorer 🏔️',
-                                    style: TextStyle(
+                                    tier.isEmpty ? AppStrings.explorer : tier,
+                                    style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.ink,
@@ -213,15 +235,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   AppSpacing.gapSm,
                   _LuxuryStat(
-                    value: '${cache.offlineTripIds.length}',
+                    value: '$offlineCount',
                     label: 'Offline Ready',
                     icon: Icons.offline_pin_outlined,
                     color: AppColors.forestGreenLight,
                   ),
                   AppSpacing.gapSm,
-                  const _LuxuryStat(
-                    value: '100%',
-                    label: 'Feasibility',
+                  _LuxuryStat(
+                    value: '${passport?.totalVisits ?? 0}',
+                    label: AppStrings.stampsLabel,
                     icon: Icons.verified_outlined,
                     color: AppColors.marigold,
                   ),
@@ -242,14 +264,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: Icons.offline_pin_rounded,
                   iconColor: AppColors.forestGreen,
                   title: 'Offline Journeys',
-                  subtitle: '${cache.offlineTripIds.length} itineraries downloaded',
+                  subtitle: '$offlineCount itineraries downloaded',
                   onTap: () => context.push(Routes.offlineTrips),
                 ),
                 _LuxuryTile(
                   icon: Icons.sync_rounded,
                   iconColor: waiting > 0 ? AppColors.marigold : AppColors.muted,
                   title: 'Sync Offline Check-ins',
-                  subtitle: waiting == 0 ? 'Everything is synced' : '$waiting check-ins queued',
+                  subtitle: waiting == 0 ? AppStrings.allSynced : AppStrings.queuedItems(waiting),
                   trailing: waiting > 0
                       ? Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -284,6 +306,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: _LuxuryCardGroup(
               children: [
+                _LuxuryTile(
+                  icon: Icons.confirmation_number_rounded,
+                  iconColor: AppColors.info,
+                  title: AppStrings.myBookings,
+                  subtitle: AppStrings.myBookingsHint,
+                  onTap: () => context.push(Routes.bookings),
+                ),
+                _LuxuryTile(
+                  icon: Icons.hiking_rounded,
+                  iconColor: AppColors.forestGreen,
+                  title: AppStrings.guidesTitle,
+                  subtitle: AppStrings.guidesBody,
+                  onTap: () => context.push(Routes.guides),
+                ),
                 _LuxuryTile(
                   icon: Icons.favorite_rounded,
                   iconColor: AppColors.coral,
@@ -383,7 +419,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       AppStrings.logout,
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+                    onPressed: () => _run(ref.read(authControllerProvider.notifier).logout),
                   ),
                 ),
                 if (user != null && !AppConstants.staffRoles.contains(user.role)) ...[
@@ -416,9 +452,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   height: 38,
                 ),
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   '${AppConstants.appName} v${AppConstants.appVersion}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.muted,

@@ -53,6 +53,8 @@ abstract final class Routes {
   static String guide(String id) => '/guides/$id';
   static const guidePattern = '/guides/:id';
   static const album = '/album';
+  static const bookings = '/bookings';
+  static String tripAlbum(String id) => '/trip/$id/album';
 
   static const publicRoutes = {splash, onboarding, login, register, forgot};
   static const signedOutRoutes = {login, register, forgot};

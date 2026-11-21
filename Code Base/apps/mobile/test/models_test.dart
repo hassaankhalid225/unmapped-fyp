@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unmapped/core/constants/app_enums.dart';
 import 'package:unmapped/core/utils/formatters.dart';
 import 'package:unmapped/features/trips/data/trip_models.dart';
+import 'package:unmapped/features/places/data/place_models.dart';
 import 'package:unmapped/shared/models/place.dart';
+import 'package:unmapped/shared/models/user.dart';
 
 Map<String, dynamic> fixture(String name) =>
     jsonDecode(File('test/fixtures/$name').readAsStringSync()) as Map<String, dynamic>;
@@ -66,5 +68,51 @@ void main() {
     expect(Fmt.distance(12500), '13 km');
     expect(Fmt.months([6, 7, 8, 9]), 'Jun – Sep');
     expect(Fmt.months([]), 'All year');
+  });
+
+  test('user preferences round-trip to API values', () {
+    final u = AppUser.fromJson({
+      'id': 'u1',
+      'email': 'a@b.pk',
+      'full_name': 'A',
+      'role': 'traveller',
+      'preferences': {'pace': 'relaxed', 'interests': <String>[], 'budget_band': 'high', 'vehicle_type': 'suv_4x4'},
+    });
+    expect(u.preferences.vehicle, VehicleType.suv4x4);
+    expect(u.preferences.effectiveInterests, UserPreferences.defaultInterests);
+    expect(u.preferences.toJson()['vehicle_type'], 'suv_4x4');
+  });
+
+  test('Region parses bbox for hazards', () {
+    final r = Region.fromJson({
+      'id': 'r1',
+      'slug': 'swat-malam-jabba',
+      'name': 'Swat & Malam Jabba',
+      'center_lat': 34.85,
+      'center_lng': 72.45,
+      'bbox': [72.05, 34.55, 72.95, 35.85],
+    });
+    expect(r.shortName, 'Swat');
+    expect(r.bboxParam, '72.05,34.55,72.95,35.85');
+  });
+
+  test('Trip reads reroute_suggested and warnings', () {
+    final j = fixture('trip.json')..['reroute_suggested'] = true;
+    final trip = Trip.fromJson(j);
+    expect(trip.rerouteSuggested, isTrue);
+    expect(trip.warnings, isEmpty);
+  });
+
+  test('submission stages and passport parse', () {
+    expect(SpotSubmission.fromJson({'id': 's', 'name': 'n', 'status': 'in_review'}).stage, 1);
+    final p = Passport.fromJson({
+      'total_visits': 1,
+      'hidden_spots_discovered': 1,
+      'explorer_tier': 'Trailblazer',
+      'visits': [
+        {'id': 'v', 'place_id': 'p', 'place_name': 'Lake', 'category': 'lake', 'is_hidden': true, 'checked_in_at': '2026-11-20T10:00:00Z'},
+      ],
+    });
+    expect(p.visits.single.category, PlaceCategory.lake);
   });
 }

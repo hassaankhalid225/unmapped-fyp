@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_form.dart';
-import '../../data/user_data.dart';
 
 /// A teal band with the avatar sitting across its edge, form below.
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -24,7 +24,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   static const _avatar = 52.0;
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: ref.read(authControllerProvider).user?.fullName);
-  late final _city = TextEditingController(text: ref.read(userDataProvider).text(UserKeys.homeCity));
+  late final _city = TextEditingController(text: ref.read(authControllerProvider).user?.homeCity);
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -33,12 +34,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
+  /// PATCH /users/me.
+  Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    ref.read(authControllerProvider.notifier).rename(_name.text.trim());
-    ref.read(userDataProvider.notifier).set(UserKeys.homeCity, _city.text.trim());
-    showSnack(context, AppStrings.profileSaved);
-    context.pop();
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .updateProfile(fullName: _name.text.trim(), homeCity: _city.text.trim());
+      if (!mounted) return;
+      showSnack(context, AppStrings.profileSaved);
+      context.pop();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -96,7 +107,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     decoration: const InputDecoration(labelText: AppStrings.homeCity, hintText: AppStrings.homeCityHint),
                   ),
                   AppSpacing.gapXl,
-                  PrimaryButton(label: AppStrings.save, onPressed: _save),
+                  PrimaryButton(label: AppStrings.save, loading: _busy, onPressed: _save),
                 ],
               ),
             ),

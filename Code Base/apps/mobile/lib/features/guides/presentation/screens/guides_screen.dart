@@ -3,15 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../../shared/models/json.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../../shared/models/region.dart';
+import '../../../places/presentation/providers/places_providers.dart';
+import '../../data/guides_repository.dart';
+import '../providers/guides_providers.dart';
 
 /// A featured guide in a large card, the rest as a price list.
 class GuidesScreen extends ConsumerStatefulWidget {
@@ -27,10 +29,11 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final regions = ref.watch(regionsProvider);
-    final guides = ref.watch(dummyDataProvider).guides.where((g) => _region == null || g.str('region_id') == _region).toList()
-      ..sort((a, b) => b.dbl('rating').compareTo(a.dbl('rating')));
-    final top = guides.first;
+    final regions = ref.watch(regionsProvider).valueOrNull ?? const <Region>[];
+    final async = ref.watch(guidesProvider);
+    final guides = (async.valueOrNull ?? const <Guide>[]).where((g) => _region == null || g.regionId == _region).toList()
+      ..sort((a, b) => b.rating.compareTo(a.rating));
+    final top = guides.firstOrNull;
     final rest = guides.skip(1);
 
     return Scaffold(
@@ -52,11 +55,16 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
               ],
             ),
             AppSpacing.gapLg,
+            if (async.isLoading && guides.isEmpty) const LoadingView(rows: 3, rowHeight: 96),
+            if (async.hasError && guides.isEmpty)
+              ErrorView(message: errorMessage(async.error!), onRetry: () => ref.invalidate(guidesProvider)),
+            if (async.hasValue && guides.isEmpty) const EmptyView(message: AppStrings.noGuides, icon: Icons.hiking_rounded),
+            if (top != null)
             Reveal(
-              key: ValueKey(top.str('id')),
+              key: ValueKey(top.id),
               child: Pressable(
-                label: top.str('name'),
-                onTap: () => context.push(Routes.guide(top.str('id'))),
+                label: top.name,
+                onTap: () => context.push(Routes.guide(top.id)),
                 child: Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(AppRadius.xl)),
@@ -65,11 +73,11 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                     children: [
                       const TagLabel(text: AppStrings.topPick, color: AppColors.marigold, ink: AppColors.ink),
                       AppSpacing.gapSm,
-                      Text(top.str('name'), style: text.displaySmall?.copyWith(color: AppColors.white)),
-                      Text(top.str('speciality'), style: text.bodyLarge?.copyWith(color: AppColors.white)),
+                      Text(top.name, style: text.displaySmall?.copyWith(color: AppColors.white)),
+                      Text(top.speciality, style: text.bodyLarge?.copyWith(color: AppColors.white)),
                       AppSpacing.gapSm,
                       Text(
-                        '★ ${top.dbl('rating')}   ${AppStrings.perDay(Fmt.pkr(top.integer('price_pkr_day')))}',
+                        '★ ${top.rating}   ${AppStrings.perDay(Fmt.pkr(top.dailyRatePkr))}',
                         style: text.titleMedium?.copyWith(color: AppColors.white),
                       ),
                     ],
@@ -78,9 +86,9 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
               ),
             ),
             AppSpacing.gapMd,
-            for (final Json g in rest)
+            for (final g in rest)
               InkWell(
-                onTap: () => context.push(Routes.guide(g.str('id'))),
+                onTap: () => context.push(Routes.guide(g.id)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Row(
@@ -89,12 +97,12 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(g.str('name'), style: text.titleLarge),
-                            Text('${g.str('speciality')}, ★ ${g.dbl('rating')}', style: text.bodySmall),
+                            Text(g.name, style: text.titleLarge),
+                            Text('${g.speciality}, ★ ${g.rating}', style: text.bodySmall),
                           ],
                         ),
                       ),
-                      Text(Fmt.pkr(g.integer('price_pkr_day')), style: text.titleMedium?.copyWith(color: AppColors.teal)),
+                      Text(Fmt.pkr(g.dailyRatePkr), style: text.titleMedium?.copyWith(color: AppColors.teal)),
                     ],
                   ),
                 ),

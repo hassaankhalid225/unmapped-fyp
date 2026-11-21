@@ -14,8 +14,12 @@ import '../../../../core/widgets/place_image.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/valley_scene.dart';
 import '../../../../shared/models/place.dart';
-import '../../../places/data/places_repository.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../places/presentation/providers/places_providers.dart';
+import '../../../trips/data/trip_models.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../trips/presentation/widgets/trip_sheets.dart';
+import '../../../trips/presentation/widgets/trip_summary_bar.dart';
 
 /// A magazine page for one valley: big photo, numbers, then a photo grid.
 class ValleyScreen extends ConsumerStatefulWidget {
@@ -33,16 +37,30 @@ class _ValleyScreenState extends ConsumerState<ValleyScreen> {
   PlaceCategory? _filter;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+        body: AsyncValueView(
+          value: ref.watch(regionsProvider),
+          onRetry: () => ref.invalidate(regionsProvider),
+          data: (regions) {
+            final region = regions.where((r) => r.id == widget.regionId || r.slug == widget.regionId).firstOrNull;
+            return region == null
+                ? const EmptyView(message: AppStrings.noResults, icon: Icons.landscape_outlined)
+                : _valley(context, region);
+          },
+        ),
+      );
+
+  Widget _valley(BuildContext context, Region region) {
     final text = Theme.of(context).textTheme;
-    final region = ref.watch(regionsProvider).firstWhere((r) => r.id == widget.regionId);
-    final all = ref.watch(placesRepositoryProvider).search(regionId: region.id, limit: _maxPlaces);
+    final PlaceQuery query = (q: null, regionId: region.id, hidden: null, limit: _maxPlaces);
+    final placesAsync = ref.watch(placeSearchProvider(query));
+    final all = placesAsync.valueOrNull ?? const <PlaceSummary>[];
+    final alerts = ref.watch(regionAlertsProvider(region)).valueOrNull ?? const <HazardAlert>[];
     final kinds = all.map((p) => p.category).toSet();
     final shown = _filter == null ? all : all.where((p) => p.category == _filter).toList();
     final hidden = all.where((p) => p.isHidden).length;
 
-    return Scaffold(
-      body: Stack(
+    return Stack(
         children: [
           CustomScrollView(
             slivers: [
@@ -75,6 +93,21 @@ class _ValleyScreenState extends ConsumerState<ValleyScreen> {
                   ),
                 ),
               ),
+              if (alerts.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                    child: AlertsBanner(alerts: alerts, onTap: () => showAlertsSheet(context, alerts)),
+                  ),
+                ),
+              if (placesAsync.isLoading && all.isEmpty) const SliverToBoxAdapter(child: LoadingView(rows: 3)),
+              if (placesAsync.hasError && all.isEmpty)
+                SliverToBoxAdapter(
+                  child: ErrorView(
+                    message: errorMessage(placesAsync.error!),
+                    onRetry: () => ref.invalidate(placeSearchProvider(query)),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: AppSizes.pillHeight,
@@ -123,7 +156,6 @@ class _ValleyScreenState extends ConsumerState<ValleyScreen> {
             ),
           ),
         ],
-      ),
     );
   }
 }

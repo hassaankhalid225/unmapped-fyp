@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,8 +14,8 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../shared/models/place.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
-import '../../data/places_repository.dart';
+import '../../../../shared/models/region.dart';
+import '../providers/places_providers.dart';
 import '../widgets/place_row.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -27,7 +29,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _q = TextEditingController();
   String? _regionId;
   bool _hiddenOnly = false;
-  List<PlaceSummary>? _results;
+  PlaceQuery? _query;
+  Timer? _debounce;
 
   static const _trendingSearches = [
     'Malam Jabba 🎿',
@@ -42,22 +45,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _q.dispose();
     super.dispose();
   }
 
   bool get _hasQuery => _q.text.trim().isNotEmpty || _hiddenOnly || _regionId != null;
 
-  void _schedule() => setState(() {
-        _results = !_hasQuery
+  /// Debounced GET /places with the current filters.
+  void _schedule() {
+    _debounce?.cancel();
+    _debounce = Timer(AppMotion.searchDebounce, () {
+      if (!mounted) return;
+      setState(() {
+        _query = !_hasQuery
             ? null
-            : ref.read(placesRepositoryProvider).search(
-                  q: _q.text.trim(),
-                  regionId: _regionId,
-                  hidden: _hiddenOnly ? true : null,
-                  limit: AppConstants.searchLimit,
-                );
+            : (q: _q.text.trim(), regionId: _regionId, hidden: _hiddenOnly ? true : null, limit: AppConstants.searchLimit);
       });
+    });
+  }
 
   void _useQuery(String queryText) {
     // Strip trailing emoji for clean search
@@ -75,7 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final regions = ref.watch(regionsProvider);
+    final regions = ref.watch(regionsProvider).valueOrNull ?? const <Region>[];
     final recent = ref.watch(localCacheProvider).recentSearches;
 
     return Scaffold(
@@ -187,7 +193,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: AnimatedSwitcher(
                 duration: AppMotion.base,
                 child: KeyedSubtree(
-                  key: ValueKey('${_results?.length ?? -1}_${_q.text}'),
+                  key: ValueKey(_query),
                   child: _body(text, recent),
                 ),
               ),
@@ -199,10 +205,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _body(TextTheme text, List<String> recent) {
-    final results = _results;
+    final query = _query;
 
     // Initial Discovery State
-    if (results == null) {
+    if (query == null) {
       return ListView(
         padding: AppSpacing.screenPadding,
         children: [
@@ -276,6 +282,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
 
+    return AsyncValueView(
+      value: ref.watch(placeSearchProvider(query)),
+      onRetry: () => ref.invalidate(placeSearchProvider(query)),
+      data: _results,
+    );
+  }
+
+  Widget _results(List<PlaceSummary> results) {
     // Empty state
     if (results.isEmpty) {
       return const EmptyView(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +8,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/services/notification_service.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../account/data/device_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -15,6 +18,7 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../data/social_repository.dart';
 import '../../data/trip_models.dart';
 import '../providers/trips_providers.dart';
 import '../widgets/itinerary_map.dart';
@@ -30,6 +34,7 @@ enum _Menu {
   rename(AppStrings.renameTrip),
   group(AppStrings.groupTrip),
   family(AppStrings.familyShare),
+  album(AppStrings.album),
   versions(AppStrings.earlierVersions),
   delete(AppStrings.deleteTrip);
 
@@ -52,11 +57,26 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   static const _rerouteWidth = 160.0;
 
   int _day = 0;
+  bool _busy = false;
 
   TripController get _ctrl => ref.read(tripControllerProvider(widget.tripId).notifier);
 
   void _snack(String msg) {
     if (mounted) showSnack(context, msg);
+  }
+
+  /// Runs a server call with a busy flag; shows the API's message on failure.
+  Future<bool> _run(Future<void> Function() call) async {
+    setState(() => _busy = true);
+    try {
+      await call();
+      return true;
+    } on ApiException catch (e) {
+      _snack(e.message);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _reroute(Trip trip) async {
@@ -68,15 +88,14 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       dayLabel: Fmt.dayTab(trip.itinerary[index].date),
       locked: locked,
     );
-    if (req != null) _ctrl.reroute(req);
+    if (req != null && await _run(() => _ctrl.reroute(req))) _snack(AppStrings.rerouted);
   }
 
-  void _download() {
-    _ctrl.downloadOffline();
-    setState(() {});
+  Future<void> _download(Trip trip) async {
+    if (!await _run(_ctrl.downloadOffline)) return;
     _snack(AppStrings.downloaded);
-    if (ref.read(userDataProvider).flag(UserKeys.notifyTrips)) {
-      ref.read(notificationServiceProvider).show(AppStrings.downloaded, AppStrings.tripSavedBody(ref.read(tripControllerProvider(widget.tripId)).title));
+    if (ref.read(deviceSettingsProvider).notifyTrips) {
+      unawaited(ref.read(notificationServiceProvider).show(AppStrings.downloaded, AppStrings.tripSavedBody(trip.title)));
     }
   }
 
@@ -98,7 +117,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       ),
     );
     field.dispose();
-    if (name != null && name.isNotEmpty) _ctrl.rename(name);
+    if (name != null && name.isNotEmpty) await _run(() => _ctrl.rename(name));
   }
 
   void _share(Trip trip) => SharePlus.instance.share(
@@ -125,15 +144,17 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
       case _Menu.group:
         await context.push<void>(Routes.tripGroup(id));
       case _Menu.family:
-        await context.push<void>(
-          ref.read(userDataProvider).shareUntil != null ? Routes.tripFamilyLive(id) : Routes.tripFamily(id),
-        );
+        FamilyShare? live;
+        await _run(() async => live = await ref.read(liveShareProvider(id).future));
+        if (!mounted) return;
+        await context.push<void>(live != null ? Routes.tripFamilyLive(id) : Routes.tripFamily(id));
+      case _Menu.album:
+        await context.push<void>(Routes.tripAlbum(id));
       case _Menu.versions:
-        final v = await showVersionsSheet(context, _ctrl.versions(), trip.version);
-        if (v != null) {
-          _ctrl.restore(v);
-          _snack(AppStrings.restored);
-        }
+        var versions = const <TripVersion>[];
+        if (!await _run(() async => versions = await _ctrl.versions()) || !mounted) return;
+        final v = await showVersionsSheet(context, versions, trip.version);
+        if (v != null && await _run(() => _ctrl.restore(v))) _snack(AppStrings.restored);
       case _Menu.delete:
         final yes = await confirmDestructive(
           context,
@@ -142,16 +163,26 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
           action: AppStrings.delete,
         );
         if (!yes || !mounted) return;
-        _ctrl.deleteTrip();
-        ref.invalidate(myTripsProvider);
-        context.pop();
+        if (await _run(_ctrl.deleteTrip) && mounted) context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final trip = ref.watch(tripControllerProvider(widget.tripId));
-    return Scaffold(body: _buildTrip(context, trip));
+    return Scaffold(
+      body: AsyncValueView(
+        value: trip,
+        onRetry: () => ref.invalidate(tripControllerProvider(widget.tripId)),
+        loading: const SafeArea(child: LoadingView(rows: 5, rowHeight: 88)),
+        data: (t) => Stack(
+          children: [
+            _buildTrip(context, t),
+            if (_busy) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator()),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildTrip(BuildContext context, Trip trip) {
@@ -161,7 +192,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
     final index = trip.itinerary.isEmpty ? 0 : _day.clamp(0, trip.itinerary.length - 1);
     final day = trip.itinerary.isEmpty ? null : trip.itinerary[index];
     final locked = ref.watch(lockedPlacesProvider(widget.tripId));
-    final saved = _ctrl.isOffline;
+    final saved = ref.watch(offlineTripIdsProvider).contains(widget.tripId);
     final firstStop = day != null && index == 0 && day.stops.isNotEmpty ? day.stops.first : null;
 
     return Stack(
@@ -199,6 +230,16 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                   child: TripSummaryBar(trip: trip, onBudgetTap: () => showBudgetSheet(context, trip.budget)),
                 ),
                 AlertsBanner(alerts: trip.alerts, onTap: () => showAlertsSheet(context, trip.alerts)),
+                if (trip.rerouteSuggested)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(AppStrings.rerouteSuggested, style: text.titleSmall?.copyWith(color: AppColors.dangerText)),
+                  ),
+                for (final w in trip.warnings)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(w, style: text.bodySmall?.copyWith(color: AppColors.dangerText)),
+                  ),
                 AppSpacing.gapSm,
                 SizedBox(
                   height: AppSpacing.minTapTarget,
@@ -287,7 +328,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                 icon: saved ? Icons.offline_pin_rounded : Icons.download_rounded,
                 color: saved ? AppColors.teal : null,
                 label: saved ? AppStrings.downloaded : AppStrings.saveOffline,
-                onTap: _download,
+                onTap: _busy ? null : () => _download(trip),
               ),
               AppSpacing.gapXs,
               PopupMenuButton<_Menu>(
@@ -315,6 +356,7 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
               accent: true,
               icon: Icons.alt_route_rounded,
               label: AppStrings.reroute,
+              loading: _busy,
               onPressed: trip.itinerary.isEmpty ? null : () => _reroute(trip),
             ),
           ),

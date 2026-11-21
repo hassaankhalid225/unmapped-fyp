@@ -4,28 +4,23 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/storage/local_cache.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../trips/data/trips_repository.dart';
 import '../../../trips/presentation/providers/trips_providers.dart';
 
 /// A compact manager: one status banner and tight rows with a remove action.
-class OfflineTripsScreen extends ConsumerStatefulWidget {
+/// Reads only from Hive, so it works with no signal.
+class OfflineTripsScreen extends ConsumerWidget {
   const OfflineTripsScreen({super.key});
 
   @override
-  ConsumerState<OfflineTripsScreen> createState() => _OfflineTripsScreenState();
-}
-
-class _OfflineTripsScreenState extends ConsumerState<OfflineTripsScreen> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final cache = ref.watch(localCacheProvider);
-    final saved = ref.watch(myTripsProvider).where((t) => cache.hasTrip(t.id)).toList();
+    final saved = ref.watch(offlineTripsProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -65,10 +60,7 @@ class _OfflineTripsScreenState extends ConsumerState<OfflineTripsScreen> {
                         onTap: () => context.push(Routes.trip(saved[i].id)),
                         trailing: TextButton(
                           style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
-                          onPressed: () async {
-                            await cache.deleteTrip(saved[i].id);
-                            if (mounted) setState(() {});
-                          },
+                          onPressed: () => ref.read(tripsRepositoryProvider).removeOffline(saved[i].id),
                           child: const Text(AppStrings.remove),
                         ),
                       ),

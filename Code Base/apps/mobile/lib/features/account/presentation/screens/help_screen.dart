@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/content/reference_content.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
@@ -27,7 +27,7 @@ class HelpScreen extends ConsumerWidget {
             AppSpacing.gapSm,
             Text(AppStrings.help, style: text.displaySmall),
             AppSpacing.gapMd,
-            for (final Json f in ref.watch(dummyDataProvider).faq)
+            for (final Json f in ref.watch(referenceContentProvider).faq)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),

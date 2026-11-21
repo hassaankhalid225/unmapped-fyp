@@ -11,8 +11,9 @@ import '../../../../core/widgets/app_map.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/place_image.dart';
-import '../../../places/data/places_repository.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
+import '../../../../shared/models/place.dart';
+import '../../../../shared/models/region.dart';
+import '../../../places/presentation/providers/places_providers.dart';
 
 /// Edge-to-edge map with a swipeable strip of place cards.
 class ExploreMapScreen extends ConsumerStatefulWidget {
@@ -44,12 +45,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final regions = ref.watch(regionsProvider);
-    final places = ref.watch(placesRepositoryProvider).search(
-          regionId: _region,
-          hidden: _hiddenOnly ? true : null,
-          limit: AppConstants.searchLimit,
-        );
+    final regions = ref.watch(regionsProvider).valueOrNull ?? const <Region>[];
+    final PlaceQuery query = (q: null, regionId: _region, hidden: _hiddenOnly ? true : null, limit: AppConstants.searchLimit);
+    final placesAsync = ref.watch(placeSearchProvider(query));
+    final places = placesAsync.valueOrNull ?? const <PlaceSummary>[];
     final index = places.isEmpty ? 0 : _page.clamp(0, places.length - 1);
     final top = MediaQuery.paddingOf(context).top;
 

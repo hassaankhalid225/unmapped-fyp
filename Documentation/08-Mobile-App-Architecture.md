@@ -38,13 +38,21 @@ flowchart TB
 - `ApiClient` turns every `DioException` into an `ApiException(message, code, statusCode)`. `isOffline` drives the offline fallbacks.
 
 ## 5. Offline
+All reads are network-first through `OfflineFirst` (`core/network/offline_first.dart`): a good response is written to
+Hive `api_cache`; on no signal (or a 5xx) the cached copy is returned. User-scoped providers watch `currentUserIdProvider`
+so they reset on logout, and logout clears every account box.
+
 | Data | Store | When |
 |---|---|---|
-| Access/refresh tokens | `flutter_secure_storage` | login/refresh |
-| Settings (onboarding) | Hive `settings` | — |
-| Trip bundle (itinerary + places + alerts + emergency numbers) | Hive `offline_trips` | "Download for offline" |
+| Access/refresh tokens | `flutter_secure_storage` | login/refresh (a refresh failing for lack of signal does not log out) |
+| Settings (onboarding, device toggles, saved experiences) | Hive `settings` | — |
+| Last API responses (regions, places, trips, wishlist, passport, guides, experiences, bookings, notifications…) | Hive `api_cache` | every successful read |
+| Trip bundle (itinerary + places + alerts + emergency numbers) | Hive `offline_trips` | "Download for offline" (`GET /trips/{id}/offline-bundle`) |
 | Map tiles for trip bbox (z 8–15) | files `<support>/tiles/z/x/y.png` | same, only if `ALLOW_TILE_PREFETCH` |
-| Check-ins made offline | Hive `sync_queue` | flushed by `PlacesRepository.flushQueue()` |
+| Check-ins and reviews made offline | Hive `sync_queue` (+ `Idempotency-Key`) | flushed by `PlacesRepository.flushQueue()` on sign-in, resume, every minute, or Profile → Sync |
+
+The app never builds itineraries: `POST /trips` (server planner) creates them; re-route, versions and restore are server calls.
+Static reference content (FAQ, start cities, offline essentials) lives in `assets/content/reference.json`.
 
 ## 6. Screens (Implemented Luxury Architecture)
 5-Tab persistent navigation shell (`Home · Explore · Trips · Saved · Profile`) plus full-screen flows:

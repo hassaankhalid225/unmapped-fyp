@@ -9,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_map.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../data/trip_models.dart';
 import '../../data/weather_repository.dart';
 import '../providers/trips_providers.dart';
@@ -28,15 +29,21 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   int _day = 0;
 
   @override
-  Widget build(BuildContext context) {
-    final trip = ref.watch(tripControllerProvider(widget.tripId));
+  Widget build(BuildContext context) => Scaffold(
+        body: AsyncValueView(
+          value: ref.watch(tripControllerProvider(widget.tripId)),
+          onRetry: () => ref.invalidate(tripControllerProvider(widget.tripId)),
+          data: _map,
+        ),
+      );
+
+  Widget _map(Trip trip) {
     final roads = ref.watch(tripRoadsProvider(trip)).valueOrNull ?? const {};
     final text = Theme.of(context).textTheme;
     final top = MediaQuery.paddingOf(context).top;
     final stops = trip.itinerary.isEmpty ? const <Stop>[] : trip.itinerary[_day].stops;
 
-    return Scaffold(
-      body: Stack(
+    return Stack(
         children: [
           Positioned.fill(
             child: AppMap(
@@ -100,7 +107,6 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 }

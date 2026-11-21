@@ -9,7 +9,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../data/places_repository.dart';
+import '../providers/places_providers.dart';
 
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key, required this.placeId, this.placeName});
@@ -25,6 +27,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   final _body = TextEditingController();
   int _stars = 0;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -32,20 +35,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     super.dispose();
   }
 
-  void _post() {
-    if (_stars == 0) {
-      showSnack(context, AppStrings.pickStars);
-      return;
+  /// POST /places/{id}/reviews; queued for later when offline.
+  Future<void> _post() async {
+    if (_stars == 0) return showSnack(context, AppStrings.pickStars);
+    setState(() => _busy = true);
+    try {
+      final result = await ref
+          .read(placesRepositoryProvider)
+          .review(widget.placeId, rating: _stars, body: _body.text.trim());
+      ref.invalidate(placeReviewsProvider(widget.placeId));
+      ref.invalidate(placeDetailProvider(widget.placeId));
+      if (!mounted) return;
+      showSnack(context, result == WriteResult.queued ? AppStrings.reviewQueued : AppStrings.reviewPosted);
+      context.pop();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    ref.read(userDataProvider.notifier).addItem(UserKeys.reviews, {
-      'place_id': widget.placeId,
-      'place_name': widget.placeName,
-      'rating': _stars,
-      'body': _body.text.trim(),
-      'at': DateTime.now().toIso8601String(),
-    });
-    showSnack(context, AppStrings.reviewPosted);
-    context.pop();
   }
 
   @override
@@ -142,7 +149,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   ),
                 ),
                 AppSpacing.gapLg,
-                PrimaryButton(label: AppStrings.postReview, onPressed: _post),
+                PrimaryButton(label: AppStrings.postReview, loading: _busy, onPressed: _post),
                 TextButton(onPressed: () => context.pop(), child: const Text(AppStrings.notNow)),
               ],
             ),

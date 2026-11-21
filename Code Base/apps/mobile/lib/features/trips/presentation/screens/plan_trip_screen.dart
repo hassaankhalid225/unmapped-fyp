@@ -15,7 +15,9 @@ import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/valley_scene.dart';
+import '../../../../core/network/api_exception.dart';
 import '../providers/trips_providers.dart';
+import '../widgets/generating_view.dart';
 
 class PlanTripScreen extends ConsumerStatefulWidget {
   const PlanTripScreen({super.key});
@@ -49,12 +51,27 @@ class _PlanTripScreenState extends ConsumerState<PlanTripScreen> {
     if (!found) showSnack(context, AppStrings.locationUnavailable);
   }
 
-  void _submit() => context.pushReplacement(Routes.trip(_ctrl.submit().id));
+  bool _planning = false;
+
+  /// POST /trips: shows the planner animation until the server returns the itinerary.
+  Future<void> _submit() async {
+    setState(() => _planning = true);
+    try {
+      final trip = await _ctrl.submit();
+      if (mounted) context.pushReplacement(Routes.trip(trip.id));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _planning = false);
+      showSnack(context, e.isOffline ? AppStrings.planNeedsNetwork : e.message);
+    }
+  }
 
   void _moreOptions() => showModalBottomSheet<void>(context: context, builder: (_) => const _BudgetTransportSheet());
 
   @override
-  Widget build(BuildContext context) => Scaffold(body: _form(context));
+  Widget build(BuildContext context) => Scaffold(
+        body: _planning ? GeneratingView(regionName: ref.read(planFormProvider).region?.shortName) : _form(context),
+      );
 
   Widget _form(BuildContext context) {
     final form = ref.watch(planFormProvider);

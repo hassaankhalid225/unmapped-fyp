@@ -13,4 +13,6 @@ extension JsonX on Json {
   List<T> list<T>(String k, T Function(Json) f) =>
       ((this[k] as List<dynamic>?) ?? const []).cast<Json>().map(f).toList(growable: false);
   DateTime date(String k) => DateTime.parse(str(k));
+  DateTime? dateOrNull(String k) => this[k] == null ? null : DateTime.parse(str(k));
+  List<String> strings(String k) => ((this[k] as List<dynamic>?) ?? const []).map((e) => e.toString()).toList();
 }

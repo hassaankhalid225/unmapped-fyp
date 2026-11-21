@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unmapped/core/constants/app_strings.dart';
 import 'package:unmapped/core/widgets/badges.dart';
 import 'package:unmapped/core/widgets/state_views.dart';
-import 'package:unmapped/features/home/data/experiences_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:unmapped/core/network/api_exception.dart';
+import 'package:unmapped/features/bookings/data/bookings_repository.dart';
+import 'package:unmapped/features/bookings/presentation/providers/bookings_providers.dart';
+import 'package:unmapped/features/bookings/presentation/screens/my_bookings_screen.dart';
 
 Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
 
@@ -27,22 +31,44 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  test('ExperiencesData contains rich Pakistan tours', () {
-    expect(ExperiencesData.all.length, greaterThanOrEqualTo(5));
-    for (final exp in ExperiencesData.all) {
-      expect(exp.title.isNotEmpty, isTrue);
-      expect(exp.pricePkr, greaterThan(0));
-      expect(exp.days, greaterThan(0));
-      expect(exp.itineraryDays.isNotEmpty, isTrue);
-      expect(exp.inclusions.isNotEmpty, isTrue);
-    }
+  testWidgets('MyBookingsScreen shows live bookings and empty state', (t) async {
+    final booking = Booking.fromJson({
+      'id': 'b1',
+      'booking_code': 'UNM-1234',
+      'booking_type': 'guide',
+      'item_title': 'Tariq Swati',
+      'start_date': '2027-01-02',
+      'guests': 1,
+      'days': 2,
+      'total_pkr': 13000,
+      'status': 'confirmed',
+    });
+    await t.pumpWidget(ProviderScope(
+      overrides: [myBookingsProvider.overrideWith((_) async => [booking])],
+      child: const MaterialApp(home: MyBookingsScreen()),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('Tariq Swati'), findsOneWidget);
+    expect(find.text(AppStrings.cancelBooking), findsOneWidget);
+
+    await t.pumpWidget(ProviderScope(
+      key: UniqueKey(),
+      overrides: [myBookingsProvider.overrideWith((_) async => <Booking>[])],
+      child: const MaterialApp(home: MyBookingsScreen()),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text(AppStrings.noBookings), findsOneWidget);
   });
 
-  test('Popular destinations point to valid experiences', () {
-    expect(ExperiencesData.popularDestinations.isNotEmpty, isTrue);
-    for (final dest in ExperiencesData.popularDestinations) {
-      final exp = ExperiencesData.byId(dest.experienceId);
-      expect(exp.id, equals(dest.experienceId));
-    }
+  testWidgets('AsyncValueView shows the API message with retry', (t) async {
+    var retried = false;
+    await t.pumpWidget(wrap(AsyncValueView<int>(
+      value: const AsyncError(ApiException('Server says no'), StackTrace.empty),
+      onRetry: () => retried = true,
+      data: (_) => const SizedBox(),
+    )));
+    expect(find.text('Server says no'), findsOneWidget);
+    await t.tap(find.text(AppStrings.retry));
+    expect(retried, isTrue);
   });
 }

@@ -7,7 +7,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../data/user_data.dart';
+import '../../data/device_settings.dart';
 
 /// A plain native-style settings list with an app bar.
 class SettingsScreen extends ConsumerWidget {
@@ -16,8 +16,8 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final user = ref.watch(userDataProvider);
-    final notifier = ref.read(userDataProvider.notifier);
+    final user = ref.watch(deviceSettingsProvider);
+    final notifier = ref.read(deviceSettingsProvider.notifier);
 
     Widget heading(String s) => Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
@@ -41,8 +41,8 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           heading(AppStrings.settingsAlerts),
-          toggle(AppStrings.notifyRoad, AppStrings.notifyRoadHint, UserKeys.notifyAlerts),
-          toggle(AppStrings.notifyTrips, AppStrings.notifyTripsHint, UserKeys.notifyTrips),
+          toggle(AppStrings.notifyRoad, AppStrings.notifyRoadHint, DeviceSettingsKeys.notifyAlerts),
+          toggle(AppStrings.notifyTrips, AppStrings.notifyTripsHint, DeviceSettingsKeys.notifyTrips),
           ListTile(
             title: Text(AppStrings.testNotification, style: text.titleMedium),
             trailing: const Icon(Icons.notifications_active_rounded, color: AppColors.teal),
@@ -52,12 +52,12 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             activeThumbColor: AppColors.teal,
             title: Text('اردو (Urdu UI)', style: text.titleMedium),
-            subtitle: Text(user.flag('lang_ur') ? 'اردو زبان فعال ہے' : 'Switch app interface to Urdu', style: text.bodySmall),
-            value: user.flag('lang_ur'),
-            onChanged: (v) => notifier.set('lang_ur', v),
+            subtitle: Text(user.urdu ? 'اردو زبان فعال ہے' : 'Switch app interface to Urdu', style: text.bodySmall),
+            value: user.urdu,
+            onChanged: (v) => notifier.set(DeviceSettingsKeys.langUr, v),
           ),
           heading(AppStrings.settingsData),
-          toggle(AppStrings.wifiPhotos, AppStrings.wifiPhotosHint, UserKeys.wifiPhotos, fallback: false),
+          toggle(AppStrings.wifiPhotos, AppStrings.wifiPhotosHint, DeviceSettingsKeys.wifiPhotos, fallback: false),
           link(AppStrings.offlineTrips, Routes.offlineTrips),
           heading(AppStrings.settingsAbout),
           link(AppStrings.about, Routes.about),

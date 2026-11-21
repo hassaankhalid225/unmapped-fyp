@@ -3,34 +3,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/dummy/dummy_data.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../shared/models/json.dart';
-import '../../../account/data/user_data.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../data/social_repository.dart';
 import '../providers/trips_providers.dart';
 
-/// Overlapping faces, a ticket with the invite code, and a vote on each stop.
-class GroupTripScreen extends ConsumerWidget {
+/// Overlapping faces of the members, and a ticket with the invite code (POST /trips/{id}/invite).
+class GroupTripScreen extends ConsumerStatefulWidget {
   const GroupTripScreen({super.key, required this.tripId});
   final String tripId;
 
+  @override
+  ConsumerState<GroupTripScreen> createState() => _GroupTripScreenState();
+}
+
+class _GroupTripScreenState extends ConsumerState<GroupTripScreen> {
   static const _face = 30.0;
   static const _overlap = 40.0;
-  static const _codeLength = 6;
-  static const _baseVotes = 2;
+  String? _code;
+  bool _busy = false;
+
+  Future<void> _invite() async {
+    setState(() => _busy = true);
+    try {
+      final code = await ref.read(socialRepositoryProvider).invite(widget.tripId);
+      if (mounted) setState(() => _code = code);
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final trip = ref.watch(tripControllerProvider(tripId));
-    final members = ref.watch(dummyDataProvider).groupMembers;
-    final votes = ref.watch(userDataProvider).ids(UserKeys.stopVotes);
-    final notifier = ref.read(userDataProvider.notifier);
-    final code = tripId.hashCode.abs().toRadixString(36).toUpperCase().padLeft(_codeLength, 'U').substring(0, _codeLength);
-    final stops = trip.allStops.toList();
+    final title = ref.watch(tripControllerProvider(widget.tripId)).valueOrNull?.title ?? '';
+    final members = ref.watch(tripMembersProvider(widget.tripId));
+    final code = _code;
 
     return Scaffold(
       body: SafeArea(
@@ -39,71 +53,75 @@ class GroupTripScreen extends ConsumerWidget {
           children: [
             const Align(alignment: Alignment.centerLeft, child: RoundBackButton()),
             AppSpacing.gapSm,
-            Text(trip.title, style: text.displaySmall),
+            Text(title, style: text.displaySmall),
             AppSpacing.gapSm,
-            SizedBox(
-              height: _face * 2,
-              child: Stack(
+            AsyncValueView(
+              value: members,
+              onRetry: () => ref.invalidate(tripMembersProvider(widget.tripId)),
+              loading: const LoadingView(rows: 1),
+              data: (list) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (i, m) in members.indexed)
-                    Positioned(
-                      left: i * _overlap,
-                      child: CircleAvatar(
-                        radius: _face,
-                        backgroundColor: AppColors.snow,
-                        child: CircleAvatar(
-                          radius: _face - 3,
-                          backgroundColor: i.isEven ? AppColors.teal : AppColors.marigold,
-                          child: Text(m.str('name')[0], style: text.titleLarge?.copyWith(color: i.isEven ? AppColors.white : AppColors.ink)),
-                        ),
+                  if (list.isNotEmpty)
+                    SizedBox(
+                      height: _face * 2,
+                      child: Stack(
+                        children: [
+                          for (final (i, m) in list.indexed)
+                            Positioned(
+                              left: i * _overlap,
+                              child: CircleAvatar(
+                                radius: _face,
+                                backgroundColor: AppColors.snow,
+                                child: CircleAvatar(
+                                  radius: _face - 3,
+                                  backgroundColor: i.isEven ? AppColors.teal : AppColors.marigold,
+                                  backgroundImage: m.avatarUrl == null ? null : NetworkImage(m.avatarUrl!),
+                                  child: m.avatarUrl != null || m.fullName.isEmpty
+                                      ? null
+                                      : Text(
+                                          m.fullName[0],
+                                          style: text.titleLarge?.copyWith(color: i.isEven ? AppColors.white : AppColors.ink),
+                                        ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
+                  AppSpacing.gapXs,
+                  Text(AppStrings.membersGoing(list.length), style: text.titleMedium?.copyWith(color: AppColors.teal)),
+                  Text(
+                    list.map((m) => '${m.fullName} (${AppStrings.memberRole(m.role)})').join(', '),
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),
-            AppSpacing.gapXs,
-            Text(AppStrings.membersGoing(members.length), style: text.titleMedium?.copyWith(color: AppColors.teal)),
-            Text(members.map((Json m) => '${m.str('name')} (${m.str('role')})').join(', '), style: text.bodySmall),
             AppSpacing.gapLg,
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: AppColors.marigold,
-                borderRadius: AppRadius.card,
-              ),
+              decoration: BoxDecoration(color: AppColors.marigold, borderRadius: AppRadius.card),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(AppStrings.inviteCode, style: text.titleSmall, textAlign: TextAlign.center),
-                  Text(code, style: text.displayLarge?.copyWith(letterSpacing: 6), textAlign: TextAlign.center),
+                  if (code != null)
+                    Text(code, style: text.displayLarge?.copyWith(letterSpacing: 6), textAlign: TextAlign.center)
+                  else
+                    Text(AppStrings.inviteHint, style: text.bodyMedium, textAlign: TextAlign.center),
                   AppSpacing.gapSm,
                   PrimaryButton(
-                    label: AppStrings.copyInvite,
-                    icon: Icons.ios_share_rounded,
-                    onPressed: () => SharePlus.instance.share(ShareParams(text: AppStrings.inviteText(trip.title, code))),
+                    label: code == null ? AppStrings.createInvite : AppStrings.copyInvite,
+                    icon: code == null ? Icons.group_add_rounded : Icons.ios_share_rounded,
+                    loading: _busy,
+                    onPressed: code == null
+                        ? _invite
+                        : () => SharePlus.instance.share(ShareParams(text: AppStrings.inviteText(title, code))),
                   ),
                 ],
               ),
             ),
-            AppSpacing.gapLg,
-            Text(AppStrings.voteStops, style: text.headlineSmall),
-            for (final s in stops)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(s.place.name, style: text.titleMedium),
-                subtitle: Text(
-                  AppStrings.votes(_baseVotes + (votes.contains(s.place.id) ? 1 : 0)),
-                  style: text.bodySmall,
-                ),
-                trailing: IconButton(
-                  tooltip: AppStrings.voteStops,
-                  icon: Icon(
-                    votes.contains(s.place.id) ? Icons.thumb_up_alt_rounded : Icons.thumb_up_off_alt_rounded,
-                    color: AppColors.teal,
-                  ),
-                  onPressed: () => notifier.toggle(UserKeys.stopVotes, s.place.id),
-                ),
-              ),
           ],
         ),
       ),

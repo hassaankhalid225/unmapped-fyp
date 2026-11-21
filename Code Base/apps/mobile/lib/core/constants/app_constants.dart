@@ -17,10 +17,6 @@ abstract final class AppConstants {
   ];
   static const photoLicense = 'CC BY-SA 4.0, Wikimedia Commons';
 
-  /// Guests get a generated account on this domain so trips can be saved.
-  static const guestEmailDomain = 'guest.unmapped.pk';
-  static const guestSecretLength = 32;
-
   /// Staff accounts cannot delete themselves from the app.
   static const staffRoles = {'admin', 'moderator'};
 
@@ -39,9 +35,8 @@ abstract final class AppConstants {
   static const notificationChannelName = 'Trip updates';
   static const notificationIcon = '@mipmap/ic_launcher';
 
-  // Weather
-  static const weatherUrl = 'https://api.open-meteo.com/v1/forecast';
-  static const weatherForecastDays = 16;
+  // Weather (GET /weather/daily accepts at most 14 days)
+  static const weatherForecastDays = 14;
 
   // Family share
   static const shareHourOptions = [2, 8, 24, 72];
@@ -50,6 +45,8 @@ abstract final class AppConstants {
   static const recentSearchLimit = 5;
   static const hiddenPreviewLimit = 4;
   static const searchLimit = 30;
+  static const nearbyRadiusMeters = 5000;
+  static const nearbyPreviewLimit = 6;
 
   // Trip limits (mirror backend Settings)
   static const minTripDays = 1;
@@ -68,8 +65,18 @@ abstract final class AppConstants {
 
   // Paging & network
   static const pageSize = 20;
+  static const tripListLimit = 50;
   static const connectTimeout = Duration(seconds: 10);
   static const receiveTimeout = Duration(seconds: 30);
+
+  /// The planner can take a while (routing + optimisation) — POST /trips and /reroute wait this long.
+  static const planTimeout = Duration(seconds: 90);
+
+  /// How often queued offline check-ins/reviews are retried while the app is open.
+  static const syncInterval = Duration(minutes: 1);
+
+  /// How often a live family share sends the phone's position.
+  static const sharePingInterval = Duration(minutes: 2);
 
   /// Emergency numbers available offline (mirror backend core/constants.py).
   static const emergencyContacts = <(String, String)>[

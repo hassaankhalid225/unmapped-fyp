@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/storage/local_cache.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../../../core/widgets/valley_scene.dart';
+import '../../data/social_repository.dart';
 import '../../data/trip_models.dart';
 import '../../data/trips_repository.dart';
 import '../providers/trips_providers.dart';
@@ -25,10 +30,41 @@ class MyTripsScreen extends ConsumerStatefulWidget {
 class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   int _selectedFilter = 0; // 0: All, 1: Upcoming, 2: Offline
 
+  /// POST /trips/join/{code}, then open the shared trip.
+  Future<void> _join() async {
+    final field = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text(AppStrings.joinTrip),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: AppStrings.inviteCode),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text(AppStrings.cancel)),
+          TextButton(onPressed: () => Navigator.pop(c, field.text.trim()), child: const Text(AppStrings.join)),
+        ],
+      ),
+    );
+    field.dispose();
+    if (code == null || code.isEmpty) return;
+    try {
+      final tripId = await ref.read(socialRepositoryProvider).join(code);
+      ref.invalidate(myTripsProvider);
+      if (mounted) unawaited(context.push(Routes.trip(tripId)));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final trips = ref.watch(myTripsProvider);
-    final cache = ref.watch(localCacheProvider);
+    final async = ref.watch(myTripsProvider);
+    final trips = async.valueOrNull ?? const <TripListItem>[];
+    final offlineIds = ref.watch(offlineTripIdsProvider);
 
     // Apply filtering
     final filtered = trips.where((t) {
@@ -37,7 +73,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
         final threshold = DateTime.now().subtract(const Duration(days: 1));
         return t.startDate.isAfter(threshold);
       } else if (_selectedFilter == 2) {
-        return cache.hasTrip(t.id);
+        return offlineIds.contains(t.id);
       }
       return true;
     }).toList();
@@ -77,6 +113,11 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: AppStrings.joinTrip,
+                    onPressed: _join,
+                    icon: const Icon(Icons.group_add_rounded, color: AppColors.forestGreen),
                   ),
                   InkWell(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -151,12 +192,18 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
 
             // Content List or Empty State
             Expanded(
-              child: filtered.isEmpty
+              child: async.isLoading && trips.isEmpty
+                  ? const LoadingView(rows: 3, rowHeight: 200)
+                  : async.hasError && trips.isEmpty
+                  ? ErrorView(message: errorMessage(async.error!), onRetry: () => ref.invalidate(myTripsProvider))
+                  : filtered.isEmpty
                   ? _EmptyTripsView(
                       filterIndex: _selectedFilter,
                       onReset: () => setState(() => _selectedFilter = 0),
                     )
-                  : ListView.separated(
+                  : RefreshIndicator(
+                      onRefresh: () => ref.refresh(myTripsProvider.future),
+                      child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.lg,
                         AppSpacing.xs,
@@ -172,6 +219,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                           onRefresh: () => setState(() {}),
                         ),
                       ),
+                    ),
                     ),
             ),
           ],
@@ -256,17 +304,18 @@ class _LuxuryTripCard extends ConsumerWidget {
               backgroundColor: AppColors.danger,
               foregroundColor: AppColors.white,
             ),
-            onPressed: () {
-              ref.read(tripsRepositoryProvider).delete(trip.id);
-              ref.invalidate(myTripsProvider);
-              onRefresh();
+            onPressed: () async {
               Navigator.of(c).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Journey removed from your plans.'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await ref.read(tripsRepositoryProvider).delete(trip.id);
+                ref.invalidate(myTripsProvider);
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Journey removed from your plans.'), behavior: SnackBarBehavior.floating),
+                );
+              } on ApiException catch (e) {
+                messenger.showSnackBar(SnackBar(content: Text(e.message)));
+              }
             },
             child: const Text('Delete'),
           ),
@@ -278,7 +327,23 @@ class _LuxuryTripCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final isOffline = ref.watch(localCacheProvider).hasTrip(trip.id);
+    final isOffline = ref.watch(offlineTripIdsProvider).contains(trip.id);
+
+    Future<void> download() async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(isOffline ? 'Offline data refreshed for ${trip.title}!' : 'Downloaded ${trip.title} for offline use!'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.forestGreen,
+          ),
+        );
+      } on ApiException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
     final end = trip.startDate.add(Duration(days: trip.days - 1));
     final dates = trip.days == 1
         ? Fmt.date(trip.startDate)
@@ -371,13 +436,7 @@ class _LuxuryTripCard extends ConsumerWidget {
                     ),
                     onSelected: (val) {
                       if (val == 'offline') {
-                        ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Downloaded full itinerary for offline use!'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        download();
                       } else if (val == 'delete') {
                         _confirmDelete(context, ref);
                       } else if (val == 'reroute') {
@@ -502,19 +561,7 @@ class _LuxuryTripCard extends ConsumerWidget {
                     // Offline quick toggle
                     InkWell(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      onTap: () {
-                        ref.read(tripsRepositoryProvider).downloadOffline(trip.id);
-                        onRefresh();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(isOffline
-                                ? 'Offline data refreshed for ${trip.title}!'
-                                : 'Downloaded ${trip.title} for offline mountain use!'),
-                            behavior: SnackBarBehavior.floating,
-                            backgroundColor: AppColors.forestGreen,
-                          ),
-                        );
-                      },
+                      onTap: download,
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(

@@ -3,20 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../core/constants/app_constants.dart';
-import '../../../../core/constants/app_enums.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/badges.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
-import '../../../account/data/user_data.dart';
-import '../../../trips/data/trip_models.dart';
-import '../../../trips/data/trips_repository.dart';
-import '../../../trips/presentation/providers/trips_providers.dart';
-import '../../data/experiences_data.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../bookings/data/bookings_repository.dart';
+import '../../../bookings/presentation/providers/bookings_providers.dart';
+import '../../data/experiences_repository.dart';
+import '../providers/experiences_providers.dart';
 
 class ExperienceDetailScreen extends ConsumerStatefulWidget {
   const ExperienceDetailScreen({super.key, required this.experienceId});
@@ -31,7 +32,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
   bool _isDescriptionExpanded = false;
   int _guestCount = 2;
   DateTime _bookingDate = DateTime.now().add(const Duration(days: 4));
-  final List<Map<String, dynamic>> _userReviews = [];
+  bool _booking = false;
 
   static const _tabs = ['Overview', 'Itinerary', 'Inclusions', 'Reviews'];
 
@@ -199,10 +200,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _bookingOptionChip('4x4 Mountain Jeep', Icons.directions_car_filled_rounded),
-                      _bookingOptionChip('Certified Local Guide', Icons.person_pin_circle_rounded),
-                      _bookingOptionChip('Resort Accommodations', Icons.hotel_rounded),
-                      _bookingOptionChip('Park Entry Permits', Icons.verified_user_rounded),
+                      for (final inc in exp.inclusions) _bookingOptionChip(inc, Icons.check_circle_outline_rounded),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -237,34 +235,12 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                           elevation: 2,
                         ),
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          final bookingCode = 'UNM-PK-${(1000 + DateTime.now().microsecond % 9000)}';
-                          // 1. Add to user saved list
-                          ref.read(userDataProvider.notifier).addId(UserKeys.saved, exp.id);
-
-                          // 2. Create actual trip in repository so it appears in "Your Journeys"
-                          final isMurree = exp.location.toLowerCase().contains('murree') ||
-                              exp.location.toLowerCase().contains('galiyat');
-                          final req = TripRequest(
-                            regionSlug: isMurree ? 'murree-galiyat' : 'swat-malam-jabba',
-                            startLat: AppConstants.pakistanCenterLat,
-                            startLng: AppConstants.pakistanCenterLng,
-                            startLabel: AppConstants.defaultStartLabel,
-                            startDate: _bookingDate,
-                            days: exp.days,
-                            pace: Pace.normal,
-                            interests: const {PlaceCategory.viewpoint, PlaceCategory.lake, PlaceCategory.waterfall},
-                            budget: BudgetBand.mid,
-                            vehicle: VehicleType.car,
-                            people: _guestCount,
-                          );
-                          final created = ref.read(tripsRepositoryProvider).create(req);
-                          ref.read(tripsRepositoryProvider).rename(created.id, '${exp.title} Expedition');
-                          ref.invalidate(myTripsProvider);
-
-                          _showBookingSuccessDialog(context, exp, bookingCode, totalPkr);
-                        },
+                        onPressed: _booking
+                            ? null
+                            : () async {
+                                Navigator.pop(sheetContext);
+                                await _book(exp);
+                              },
                         child: Text(
                           'Confirm & Reserve',
                           style: AppTypography.sans(
@@ -302,6 +278,26 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
         ],
       ),
     );
+  }
+
+  /// POST /bookings (experience). The server sets the price and the booking code.
+  Future<void> _book(ExperienceItem exp) async {
+    setState(() => _booking = true);
+    try {
+      final booking = await ref.read(bookingsRepositoryProvider).book(
+            type: BookingType.experience,
+            targetId: exp.id,
+            startDate: _bookingDate,
+            guests: _guestCount,
+            days: exp.days,
+          );
+      ref.invalidate(myBookingsProvider);
+      if (mounted) _showBookingSuccessDialog(context, exp, booking.code, booking.totalPkr);
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _booking = false);
+    }
   }
 
   void _showBookingSuccessDialog(
@@ -403,10 +399,10 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                         ),
                         onPressed: () {
                           Navigator.pop(dlgContext);
-                          context.go(Routes.trips);
+                          context.push(Routes.bookings);
                         },
                         child: Text(
-                          'View in Trips',
+                          AppStrings.myBookings,
                           style: AppTypography.sans(
                             size: 14,
                             weight: FontWeight.w700,
@@ -442,120 +438,21 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
     );
   }
 
-  void _showAddReviewSheet(BuildContext context, ExperienceItem exp) {
-    int rating = 5;
-    final controller = TextEditingController();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Container(
-              padding: EdgeInsets.only(
-                top: 18,
-                left: 20,
-                right: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Share Your Experience', style: AppTypography.serif(size: 20, weight: FontWeight.w700, color: AppColors.ink)),
-                  const SizedBox(height: 4),
-                  Text('How was your trip to ${exp.title}?', style: AppTypography.sans(size: 13, color: AppColors.muted)),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (int i = 1; i <= 5; i++)
-                        IconButton(
-                          iconSize: 32,
-                          icon: Icon(
-                            i <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                            color: AppColors.gold,
-                          ),
-                          onPressed: () => setModalState(() => rating = i),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      hintText: 'Describe the trail, guide, and hidden spots...',
-                      hintStyle: AppTypography.sans(size: 13, color: AppColors.muted),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.line)),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.forestGreen,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                      ),
-                      onPressed: () {
-                        final text = controller.text.trim();
-                        if (text.isNotEmpty) {
-                          setState(() {
-                            _userReviews.insert(0, {
-                              'author': 'You (Verified Traveler)',
-                              'date': 'Just now',
-                              'rating': rating,
-                              'text': text,
-                            });
-                          });
-                        }
-                        Navigator.pop(sheetCtx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: AppColors.forestGreenDark,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            content: const Text('Thank you! Your verified review has been posted.'),
-                          ),
-                        );
-                      },
-                      child: Text('Submit Review', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.white)),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-
   @override
-  Widget build(BuildContext context) {
-    final exp = ExperiencesData.byId(widget.experienceId);
-    final isSaved = ref.watch(userDataProvider).ids(UserKeys.saved).contains(exp.id);
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.white,
+        body: AsyncValueView(
+          value: ref.watch(experienceProvider(widget.experienceId)),
+          onRetry: () => ref.invalidate(experienceProvider(widget.experienceId)),
+          data: _detail,
+        ),
+      );
+
+  Widget _detail(ExperienceItem exp) {
+    final isSaved = ref.watch(savedExperiencesProvider).contains(exp.id);
     final topInset = MediaQuery.paddingOf(context).top;
 
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: Stack(
+    return Stack(
         children: [
           // SCROLLABLE CONTENT
           SingleChildScrollView(
@@ -624,8 +521,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                                 Pressable(
                                   label: 'Save',
                                   onTap: () {
-                                    final nowSaved = !isSaved;
-                                    ref.read(userDataProvider.notifier).toggle(UserKeys.saved, exp.id);
+                                    final nowSaved = ref.read(savedExperiencesProvider.notifier).toggle(exp.id);
                                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -932,7 +828,6 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
             ),
           ),
         ],
-      ),
     );
   }
 
@@ -945,27 +840,27 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
         Row(
           children: [
             _HighlightTile(
-              icon: Icons.hotel_rounded,
-              title: 'Resort stay',
-              subtitle: '${exp.resortNights} nights',
-            ),
-            const SizedBox(width: 8),
-            const _HighlightTile(
-              icon: Icons.coffee_rounded,
-              title: 'Breakfast',
-              subtitle: 'Daily included',
+              icon: Icons.calendar_month_rounded,
+              title: AppStrings.duration,
+              subtitle: AppStrings.dayCount(exp.days),
             ),
             const SizedBox(width: 8),
             _HighlightTile(
-              icon: Icons.directions_car_rounded,
-              title: 'Transfers',
-              subtitle: exp.transfers.split(' ').first,
+              icon: Icons.hotel_rounded,
+              title: AppStrings.nights,
+              subtitle: '${exp.nights}',
             ),
             const SizedBox(width: 8),
-            const _HighlightTile(
-              icon: Icons.hiking_rounded,
-              title: 'Guide',
-              subtitle: 'Local Expert',
+            _HighlightTile(
+              icon: Icons.star_rounded,
+              title: AppStrings.rating,
+              subtitle: exp.rating.toStringAsFixed(1),
+            ),
+            const SizedBox(width: 8),
+            _HighlightTile(
+              icon: Icons.category_rounded,
+              title: AppStrings.category,
+              subtitle: exp.category,
             ),
           ],
         ),
@@ -1011,7 +906,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Includes 2 secluded waterfalls and ridges verified from local scouts and community posts.',
+                        AppStrings.hiddenIncludedBody,
                         style: AppTypography.sans(
                           size: 12,
                           weight: FontWeight.w400,
@@ -1075,46 +970,6 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
 
         const SizedBox(height: 24),
 
-        // SAFETY & DIFFICULTY
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceGrey,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Safety Rating', style: AppTypography.sans(size: 12, color: AppColors.muted)),
-                    const SizedBox(height: 4),
-                    Text('Tier A (Verified Safe)', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.forestGreen)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceGrey,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Best Season', style: AppTypography.sans(size: 12, color: AppColors.muted)),
-                    const SizedBox(height: 4),
-                    Text('May — October', style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.ink)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -1125,7 +980,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${exp.days} Days Detailed Schedule',
+          AppStrings.highlights,
           style: AppTypography.sans(size: 18, weight: FontWeight.w700, color: AppColors.ink),
         ),
         const SizedBox(height: 14),
@@ -1148,6 +1003,7 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (day.title.isNotEmpty)
                 Row(
                   children: [
                     Container(
@@ -1235,32 +1091,18 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
               ],
             ),
           ),
-        const SizedBox(height: 20),
-        Text('What is not included', style: AppTypography.sans(size: 18, weight: FontWeight.w700, color: AppColors.ink)),
-        const SizedBox(height: 12),
-        for (final exc in exp.exclusions)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                const Icon(Icons.cancel_rounded, color: AppColors.danger, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text(exc, style: AppTypography.sans(size: 14, color: AppColors.muted))),
-              ],
-            ),
-          ),
       ],
     );
   }
 
-  // REVIEWS TAB
+  // REVIEWS TAB (aggregate from the API; individual experience reviews have no endpoint yet)
   Widget _buildReviewsTab(ExperienceItem exp) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('${exp.rating}', style: AppTypography.sans(size: 38, weight: FontWeight.w800, color: AppColors.ink)),
+            Text(exp.rating.toStringAsFixed(1), style: AppTypography.sans(size: 38, weight: FontWeight.w800, color: AppColors.ink)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -1269,48 +1111,15 @@ class _ExperienceDetailScreenState extends ConsumerState<ExperienceDetailScreen>
                   Row(
                     children: [
                       for (int i = 0; i < 5; i++)
-                        const Icon(Icons.star_rounded, color: AppColors.gold, size: 20),
+                        Icon(Icons.star_rounded, color: i < exp.rating.round() ? AppColors.gold : AppColors.contour, size: 20),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('Based on ${exp.reviewsCount + _userReviews.length} verified reviews', style: AppTypography.sans(size: 12, color: AppColors.muted)),
+                  Text(AppStrings.reviewsCount(exp.reviewsCount), style: AppTypography.sans(size: 12, color: AppColors.muted)),
                 ],
               ),
             ),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.forestGreen),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              ),
-              icon: const Icon(Icons.edit_note_rounded, size: 16, color: AppColors.forestGreen),
-              label: Text('Review', style: AppTypography.sans(size: 12, weight: FontWeight.w700, color: AppColors.forestGreen)),
-              onPressed: () => _showAddReviewSheet(context, exp),
-            ),
           ],
-        ),
-        const SizedBox(height: 20),
-        for (final r in _userReviews) ...[
-          _ReviewItem(
-            author: r['author'] as String,
-            date: r['date'] as String,
-            rating: r['rating'] as int,
-            text: r['text'] as String,
-          ),
-          const SizedBox(height: 14),
-        ],
-        const _ReviewItem(
-          author: 'Hamza Farooq',
-          date: '2 weeks ago',
-          rating: 5,
-          text: 'The secret ridge viewpoint was completely unbelievable! No tourists, crystal fresh air, and our jeep driver was super professional.',
-        ),
-        const SizedBox(height: 14),
-        const _ReviewItem(
-          author: 'Ayesha Malik',
-          date: 'Last month',
-          rating: 5,
-          text: 'Best family trip we took to Swat. The app guided us away from highway traffic and the resort stay in Kalam was top notch.',
         ),
       ],
     );
@@ -1365,52 +1174,6 @@ class _HighlightTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ReviewItem extends StatelessWidget {
-  const _ReviewItem({
-    required this.author,
-    required this.date,
-    required this.rating,
-    required this.text,
-  });
-
-  final String author;
-  final String date;
-  final int rating;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGrey,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(author, style: AppTypography.sans(size: 14, weight: FontWeight.w700, color: AppColors.ink)),
-              Text(date, style: AppTypography.sans(size: 12, color: AppColors.muted)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              for (int i = 0; i < rating; i++)
-                const Icon(Icons.star_rounded, color: AppColors.gold, size: 15),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(text, style: AppTypography.sans(size: 13, height: 1.4, color: AppColors.ink)),
-        ],
       ),
     );
   }
