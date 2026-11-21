@@ -2,6 +2,29 @@
 
 _Last updated: 2026-11-22 · Update this file when you start or finish a task (AGENTS.md §2.8)._
 
+## ✅ Verified locally (2026-11-22, not yet committed or deployed)
+- **Mobile app on the live API** (`apps/mobile`):
+  - Every repository now talks to the FastAPI backend, with an offline-first Hive cache (`core/network/offline_first.dart`) and an offline sync queue for check-ins and reviews.
+  - Auth (email, Google, reset, profile, delete), places, wishlist, trips (server planner, versions, offline bundle), guides, experiences, bookings, family share, group trips, album, notifications, hazards and weather are all live.
+  - Dummy data, `DummyTripBuilder` and `experiences_data.dart` are removed. Only static reference content (FAQ, start cities, essentials) remains, in `assets/content/reference.json`.
+  - Default API is the live VPS; local backend via `--dart-define=USE_LOCAL_API=true`.
+  - `flutter analyze` is clean and `flutter test` passes 30/30.
+  - Not yet run against production with a real account.
+- **Backend gaps and hardening** (`services/api`):
+  - New endpoints: `GET /places/{id}/reviews` (cursor-paginated), `GET /users/me/preferences`, `GET /bookings/{id}`, `GET /admin/ml/models`.
+  - The verified-only rule is now enforced everywhere. Hazard re-checks run on trip read (`reroute_suggested`).
+  - Hardening: problem+json errors, rate limits actually applied, security headers, body limit, `/ready`, refresh-token reuse detection, input validation.
+  - Migration `20261122_a3c5e7f9b1d2_hardening_constraints`.
+  - Tests: 71 pass, 9 skipped (PostGIS); ruff clean.
+- **ML, full implementation** (`Code Base/ml`, guide `ml/kaggle/KAGGLE_GUIDE.md`):
+  - **Data:** weak supervision (labelling functions), a synthetic code-mixed corpus with an entity holdout, Label Studio pre-annotation/export, Cohen's kappa, and author-grouped, script-stratified, frozen splits (`build-datasets`).
+  - **M1:** XLM-R + BIO-constrained CRF, LLRD, AMP, early stopping, seqeval reports (per type/script/unseen entities, CI) plus the rule baseline on the same test set. ONNX int8 export; CPU inference via `tokenizers` + NumPy Viterbi.
+  - **M2:** TF-IDF+LR baseline and an XLM-R ⊕ tabular multi-task model (3-way class + tourist_worthy), exported to ONNX.
+  - **M3, M3b, M4, M5:** M3 credibility (monotone, isotonic-calibrated, SHAP), M3b safety tier, M4 log-ratio travel time and M5 visit duration, all on a shared grouped-CV LightGBM trainer.
+  - **Registry and serving:** `artifacts/registry.json` model registry; the API serves M4/M5 via `app/ml/adapters.py` (compose mounts `./ml/artifacts`). The `discover` pipeline uses M1 → M2 → geocode → cluster → M3, with fallbacks.
+  - **Kaggle:** 3 notebooks plus a bundle script.
+  - **Tests:** 30 pass, plus 1 slow tiny-transformer test (`RUN_SLOW=1`); ruff clean.
+
 ## ✅ Verified & Deployed Live (2026-11-22)
 - **Production VPS Live Deployment & Network Setup**:
   - **Live Domains**:
@@ -65,7 +88,10 @@ _Last updated: 2026-11-22 · Update this file when you start or finish a task (A
   - Interactive mountain corridor preset & coordinate hazard alert form (`HazardForm`).
 
 ## 🚧 In progress & Next Focus
-- [ ] Connect Mobile App to Live VPS Backend: Switch Flutter data layer / repositories from offline dummy data to live VPS API (`https://unmapped-api.92-5-11-155.sslip.io/api/v1`) with offline-first Hive caching.
+- [x] Connect Mobile App to Live VPS Backend (done locally 2026-11-22; deploy backend first: it carries the new endpoints and migration).
+- [ ] Deploy: push → VPS auto-deploy runs `alembic upgrade head`; copy `Code Base/ml/artifacts` to the server once models are trained.
+- [ ] Train models on Kaggle (`Code Base/ml/kaggle/KAGGLE_GUIDE.md`): Track A synthetic smoke run now, Track B after annotation.
+- [ ] Annotate D1 in Label Studio (pre-annotated with `unmapped-ml labelstudio preannotate`), 20 % overlap, kappa ≥ 0.7.
 - [ ] End-to-end device testing: register → plan Swat 3 days → re-route → download offline against live API.
 - [ ] Supervisor presentation (Research/08) and sign-off on Research/07 ethics.
 - [ ] Live pilot data collection: manual sheet + `pipelines/youtube_collect.py`; `pipelines/osm_gazetteer.py` for both regions.

@@ -55,6 +55,10 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-unmapped}:${POSTGRES_PASSWORD}@unmapped-db:5432/${POSTGRES_DB:-unmapped}
       REDIS_URL: redis://unmapped-redis:6379/0
       OSRM_URL: ${OSRM_URL:-}
+      # trained models (Code Base/ml/artifacts, incl. registry.json); empty dir = fallbacks
+      ML_ARTIFACTS_DIR: /ml/artifacts
+    volumes:
+      - ./ml/artifacts:/ml/artifacts:ro
     depends_on:
       unmapped-db: {condition: service_healthy}
       unmapped-redis: {condition: service_healthy}

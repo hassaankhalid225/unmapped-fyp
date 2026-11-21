@@ -9,7 +9,8 @@ The university requires a **self-built ML model**, not an API wrapper. This docu
 | M1 | Spot-mention NER | Token classification (BIO) | post text (ur / roman-ur / en, code-mixed) | spans: `PLACE`, `ANCHOR` (known nearby place), `ROUTE_HINT` | BiLSTM-CRF; GPT zero-shot | entity F1 ≥ 0.75 |
 | M2 | Hidden-spot classifier | Multi-task classification | mention + context + OSM/Google match features | `hidden / known / not_a_place`; `tourist_worthy` | TF-IDF + LR | macro-F1 ≥ 0.75 |
 | M3 | Credibility & safety scorer | Gradient boosting (LightGBM) | aggregated evidence features | credibility ∈ [0,1], safety tier A/B/C | rule-based score | AUC ≥ 0.85 |
-| M4 | Travel-time correction | Regression (LightGBM) | road segment features + season + vehicle | residual seconds vs OSRM | raw OSRM | MAPE ↓ 30 % vs OSRM |
+| M3b | Safety tier | Multiclass (LightGBM) | elevation, road distance, access, hazard/season keywords, alerts | tier A/B/C | rule tiers | QWK ≥ 0.7, zero C→A on test |
+| M4 | Travel-time correction | Regression (LightGBM) | origin→destination leg features + season + vehicle | log(actual / OSRM) | raw OSRM | MAPE ↓ 30 % vs OSRM |
 | M5 | Visit-duration predictor | Regression | category, crowd, season, group size | minutes | category median | MAE ≤ 15 min |
 
 ## 2. Data
@@ -58,11 +59,33 @@ Features: mention_count, distinct_authors, recency (days), source diversity, geo
 Model: LightGBM with monotonic constraints (more independent authors never lowers credibility). SHAP values are shown to moderators.
 
 ### M4 — Travel-time correction
-Target: `actual_seconds − osrm_seconds` per segment. Features: road class, surface, slope (SRTM DEM), elevation, curvature, month, vehicle type, hour.
+Unit: an origin→destination **leg between two stops**. The optimizer's matrix needs legs, and every leg feature is known at planning time. Target: `log(actual_s / osrm_s)`, because mountain-road errors are multiplicative. The prediction is clipped to ×0.8–×4.0 of OSRM. Features are in `ml/src/unmapped_ml/travel_time/features.py`, which training and the API share:
+- OSRM seconds, metres and speed
+- vehicle, month, hour, weekend, peak season
+- start/end elevation and elevation gain
+- leg midpoint
+
+Legs are built from GPS traces by stop detection (`travel_time/traces.py`). CV is grouped by trip. Segment-level road class, surface and curvature are future work.
 The corrected matrix feeds the optimizer.
 
 ### M5 — Visit duration
 Target: dwell minutes from check-in/out or survey. Features: category, access difficulty, group size, pace, month, weekday/weekend.
+
+### M3b — Safety tier
+LightGBM multiclass (A family-safe / B caution / C experienced only). Features are in `credibility/safety.py`:
+- elevation, distance from road, access difficulty, slope
+- hazard and seasonal keyword scores
+- near river, hazard alerts within 5 km in the last 365 days
+- credibility
+
+It reports macro-F1, quadratic weighted kappa, and the count of C spots predicted as A (must be 0).
+
+### Implementation notes (2026-11-22)
+- **M1:** CRF over words, gathered at each word's first sub-word. BIO-invalid transitions are hard-masked, layer-wise LR decay, AMP, early stopping on dev F1, loss weights per `label_source` (gold 1.0, synthetic 0.5, weak 0.3). The ONNX export carries only the sub-word logits. Viterbi runs in NumPy at serving time.
+- **Weak supervision:** labelling functions (gazetteer anchors/attractions, route-hint grammar in en/roman-ur/ur, head-noun place patterns) with priority-based conflict resolution (`ner/weak_labeler.py`).
+- **Synthetic corpus** (`data/synthetic.py`): compositional hidden-spot names with an entity-disjoint holdout. It is for pipeline tests and warm-up only, never reported.
+- **Tabular models** share `tabular/lgbm.py`: grouped K-fold OOF metrics, mean best iteration for the final fit, fixed categorical vocabularies, and `<name>.meta.json`.
+- **Registry:** `artifacts/registry.json` records version, relative path, sha256, metrics and the synthetic flag.
 
 ## 5. Serving
 
@@ -74,6 +97,8 @@ Code Base/services/api/app/ml/  loads active versions at startup (lazy) → type
 - Batch inference runs in `pipelines/` (nightly) for M1–M3.
 - Online inference in the API is limited to M4 and M5 (cheap, LightGBM) during itinerary generation.
 - Each prediction stores `model_version`.
+- The API resolves models through `ML_ARTIFACTS_DIR/registry.json` (compose mounts `./ml/artifacts` read-only). `GET /admin/ml/models` shows registered vs. served versions. Every adapter has a deterministic fallback, so no model is ever required to plan a trip.
+- Training happens on Kaggle; the step-by-step guide is `Code Base/ml/kaggle/KAGGLE_GUIDE.md`.
 
 ## 6. Evaluation & reporting (paper)
 - M1: entity-level P/R/F1 (seqeval), per language/script breakdown.
