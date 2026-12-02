@@ -17,7 +17,8 @@ Trip companion suite. The features came from competitor research (Wanderlog, Spl
   - API: 134 passed, 9 skipped (PostGIS); ruff clean; mypy (planner) clean.
   - Mobile: 50/50 tests pass; `flutter analyze` clean.
   - Admin: `tsc` and `next build` clean; `/bookings` was smoke-tested in demo mode.
-- **Not done**: no run against real Postgres, because Docker was not running. Apply the migration on staging first.
+- **Migration**: `alembic upgrade` → `downgrade -1` → `upgrade` verified on PostGIS 16-3.4. The 9 PostGIS integration tests pass.
+- **Planner fuel price**: Rs 398/L (was 265), in `planner/constants.py`.
 
 ## ✅ Verified locally (2026-11-22)
 - **Mobile app on the live API** (`apps/mobile`):
