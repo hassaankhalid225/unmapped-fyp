@@ -61,6 +61,7 @@ erDiagram
 - `booking_status`: `pending`, `confirmed`, `completed`, `cancelled`
 - `group_role`: `owner`, `member`
 - `notification_type`: `hazard`, `booking`, `verification`, `trip`, `system`
+- `expense_category`: `fuel`, `food`, `stay`, `transport`, `tickets`, `guide`, `shopping`, `other`, `settlement`
 
 ## 3. Tables
 
@@ -283,6 +284,32 @@ Indexes: `ix_trip_photos_trip_id`, `ix_trip_photos_user_id`.
 | created_at | timestamptz | |
 Indexes: `ix_notifications_user_id`, `ix_notifications_is_read`.
 
+### trip_expenses
+One shared cost on a trip, or a settlement payment between two members (`category = settlement`).
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| trip_id | uuid FK | references `trips.id` (ON DELETE CASCADE) |
+| paid_by | uuid FK NULL | references `users.id` (ON DELETE SET NULL, so the group's ledger survives account deletion) |
+| created_by | uuid FK NULL | references `users.id` (ON DELETE SET NULL) |
+| title | varchar(120) | |
+| category | enum `expense_category` | default `other` |
+| amount_pkr | int | integer PKR, `CHECK (amount_pkr > 0)` |
+| spent_on | date | Asia/Karachi calendar day |
+| note | varchar(300) NULL | settlement method for settlements |
+| created_at | timestamptz | |
+Indexes: `ix_trip_expenses_trip_id`, `ix_trip_expenses_paid_by`.
+
+### trip_expense_shares
+How much of an expense each person owes. Shares of one expense always sum to its amount.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | `uuid7()` |
+| expense_id | uuid FK | references `trip_expenses.id` (ON DELETE CASCADE) |
+| user_id | uuid FK NULL | references `users.id` (ON DELETE SET NULL) |
+| amount_pkr | int | `CHECK (amount_pkr >= 0)` |
+Constraints: `UNIQUE (expense_id, user_id)`. Indexes: `ix_trip_expense_shares_expense_id`, `ix_trip_expense_shares_user_id`.
+
 ## 4. Key queries
 
 ```sql
@@ -304,6 +331,7 @@ WHERE (valid_to IS NULL OR valid_to > now())
 | `313ab2bed6bd` | `20261109_313ab2bed6bd_initial_schema.py` | Core schema, PostGIS/trigram indexes, enums |
 | `7f9a2c4d8e10` | `20261118_7f9a2c4d8e10_full_app_features.py` | Saved places, password reset, guides, experiences, bookings, social, notifications |
 | `a3c5e7f9b1d2` | `20261122_a3c5e7f9b1d2_hardening_constraints.py` | `checkins` idempotency unique per user; `ix_reviews_place_id_id`; `spot_candidates.submitted_by` ON DELETE SET NULL |
+| `c4e8a1d2f3b7` | `20261202_c4e8a1d2f3b7_trip_expenses.py` | `expense_category` enum; `trip_expenses`, `trip_expense_shares` (shared group costs and settle-up) |
 
 All migrations are reversible (`alembic downgrade -1`). Downgrading `a3c5e7f9b1d2` restores the global
 idempotency-key constraint and fails if two users have since reused the same key (clear duplicates first).

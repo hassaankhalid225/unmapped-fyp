@@ -16,6 +16,7 @@ export const navSections: NavSection[] = [
       { href: "/candidates", label: "Verification Queue" },
       { href: "/places", label: "Places & Spots" },
       { href: "/hazards", label: "Hazard Alerts" },
+      { href: "/bookings", label: "Bookings" },
     ],
   },
   {

@@ -11,6 +11,7 @@ from app.core.rate_limit import limiter
 from app.modules.places.schemas import Page
 from app.modules.trips.schemas import (
     OfflineBundle,
+    ReadinessOut,
     RerouteRequest,
     TripCreate,
     TripDetail,
@@ -88,3 +89,9 @@ async def restore(
 @router.get("/{trip_id}/offline-bundle", response_model=OfflineBundle)
 async def offline_bundle(trip_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> OfflineBundle:
     return await TripService(session).offline_bundle(user.id, trip_id)
+
+
+@router.get("/{trip_id}/readiness", response_model=ReadinessOut)
+async def readiness(trip_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> ReadinessOut:
+    """Go / caution / no-go before leaving (hazards always win) and a weather-aware packing list."""
+    return await TripService(session).readiness(user.id, trip_id)

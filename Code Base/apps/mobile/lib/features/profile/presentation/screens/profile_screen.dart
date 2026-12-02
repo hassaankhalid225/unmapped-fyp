@@ -337,6 +337,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => context.push(Routes.visited),
                 ),
                 _LuxuryTile(
+                  icon: Icons.military_tech_rounded,
+                  iconColor: AppColors.marigold,
+                  title: AppStrings.achievements,
+                  subtitle: AppStrings.achievementsBody,
+                  onTap: () => context.push(Routes.achievements),
+                ),
+                _LuxuryTile(
                   icon: Icons.add_location_alt_rounded,
                   iconColor: AppColors.forestGreen,
                   title: 'Submit a Hidden Spot',

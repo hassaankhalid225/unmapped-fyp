@@ -350,8 +350,21 @@ export function getMockAnalytics(): Analytics {
   };
 }
 
+const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+
+let currentBookings: Booking[] = [
+  { id: "bk-1", booking_code: "UNM-PK-4821", booking_type: "experience", item_title: "Kalam & Mahodand Lake Jeep Safari", customer_name: "Ayesha Khan", start_date: "2027-06-12", guests: 4, days: 2, total_pkr: 99996, commission_pkr: 10000, status: "pending", created_at: daysAgo(0.2) },
+  { id: "bk-2", booking_code: "UNM-PK-4790", booking_type: "guide", item_title: "Swat valley guide", customer_name: "Bilal Ahmed", start_date: "2027-05-28", guests: 2, days: 3, total_pkr: 19500, commission_pkr: 1950, status: "confirmed", created_at: daysAgo(2) },
+  { id: "bk-3", booking_code: "UNM-PK-4712", booking_type: "experience", item_title: "Nathia Gali Pipeline Track Hike", customer_name: "Sana Malik", start_date: "2027-04-03", guests: 3, days: 1, total_pkr: 13500, commission_pkr: 1350, status: "completed", created_at: daysAgo(9) },
+  { id: "bk-4", booking_code: "UNM-PK-4688", booking_type: "guide", item_title: "Galiyat trail guide", customer_name: "Hamza Raza", start_date: "2027-03-20", guests: 5, days: 2, total_pkr: 16000, commission_pkr: 1600, status: "cancelled", created_at: daysAgo(14) },
+];
+
 export function getMockBookings(): Booking[] {
-  return [];
+  return [...currentBookings];
+}
+
+export function patchMockBooking(id: string, status: Booking["status"]) {
+  currentBookings = currentBookings.map((b) => (b.id === id ? { ...b, status } : b));
 }
 
 export function getMockCandidates(): Candidate[] {

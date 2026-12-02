@@ -28,8 +28,11 @@ import '../widgets/trip_sheets.dart';
 import '../widgets/trip_summary_bar.dart';
 
 enum _Menu {
+  readiness(AppStrings.readiness),
   map(AppStrings.fullMap),
   weather(AppStrings.weatherTitle),
+  expenses(AppStrings.expenses),
+  prayer(AppStrings.prayerTimes),
   share(AppStrings.shareTrip),
   rename(AppStrings.renameTrip),
   group(AppStrings.groupTrip),
@@ -133,8 +136,14 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
   Future<void> _menu(_Menu choice, Trip trip) async {
     final id = widget.tripId;
     switch (choice) {
+      case _Menu.readiness:
+        await context.push<void>(Routes.tripReadiness(id));
       case _Menu.map:
         await context.push<void>(Routes.tripMap(id));
+      case _Menu.expenses:
+        await context.push<void>(Routes.tripExpenses(id));
+      case _Menu.prayer:
+        await context.push<void>(Routes.tripPrayer(id));
       case _Menu.weather:
         await context.push<void>(Routes.tripWeather(id));
       case _Menu.share:
@@ -228,6 +237,33 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                 Reveal(
                   index: 1,
                   child: TripSummaryBar(trip: trip, onBudgetTap: () => showBudgetSheet(context, trip.budget)),
+                ),
+                AppSpacing.gapSm,
+                Reveal(
+                  index: 2,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (icon, label, route) in [
+                          (Icons.fact_check_rounded, AppStrings.readiness, Routes.tripReadiness(widget.tripId)),
+                          (Icons.account_balance_wallet_rounded, AppStrings.expenses, Routes.tripExpenses(widget.tripId)),
+                          (Icons.mosque_rounded, AppStrings.prayerTimes, Routes.tripPrayer(widget.tripId)),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            child: ActionChip(
+                              avatar: Icon(icon, size: 18, color: AppColors.teal),
+                              label: Text(label),
+                              backgroundColor: AppColors.tealMist,
+                              side: BorderSide.none,
+                              shape: const StadiumBorder(),
+                              onPressed: () => context.push(route),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
                 AlertsBanner(alerts: trip.alerts, onTap: () => showAlertsSheet(context, trip.alerts)),
                 if (trip.rerouteSuggested)

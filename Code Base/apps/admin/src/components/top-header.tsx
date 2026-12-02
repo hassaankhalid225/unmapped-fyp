@@ -12,6 +12,7 @@ export function TopHeader() {
     "/candidates": "Verification Queue",
     "/places": "Places & Spots",
     "/hazards": "Hazard Alerts",
+    "/bookings": "Bookings",
     "/users": "Users & Permissions",
     "/audit": "Audit Logs",
   };

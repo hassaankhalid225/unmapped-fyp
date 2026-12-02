@@ -485,4 +485,109 @@ abstract final class AppStrings {
   static const category = 'Category';
   static const highlights = 'Highlights';
   static const hiddenIncludedBody = 'This package visits spots that Unmapped moderators have verified.';
+
+  // ------------------------------------------------------------ trip companions
+  // shared expenses ("hisaab")
+  static const expenses = 'Expenses & split';
+  static const expensesTitle = 'Trip hisaab';
+  static const expensesBody = 'Who paid, who owes, and the fewest payments to settle up.';
+  static const addExpense = 'Add expense';
+  static const expenseTitle = 'What was it for?';
+  static const expenseTitleHint = 'e.g. Petrol at Mingora, Dinner at Kalam';
+  static const amountPkr = 'Amount (Rs)';
+  static const paidBy = 'Paid by';
+  static const splitBetween = 'Split equally between';
+  static const note = 'Note (optional)';
+  static const noExpenses = 'No expenses yet. Add the first one and Unmapped will keep the hisaab.';
+  static const totalSpent = 'Spent so far';
+  static String ofBudget(String budget) => 'of $budget planned';
+  static String perPerson(String amount) => '$amount per person';
+  static const overBudget = 'Over the planned budget';
+  static const balances = 'Balances';
+  static const settleUp = 'Settle up';
+  static const allSettled = 'All settled. Nobody owes anything.';
+  static String pays(String from, String to) => '$from pays $to';
+  static const markPaid = 'Mark paid';
+  static const paidVia = 'Paid via';
+  static String settledText(String from, String to, String amount) => '$from paid $to $amount';
+  static const youAreOwed = 'You get back';
+  static const youOwe = 'You owe';
+  static const youAreSquare = "You're all square";
+  static const byCategory = 'Where the money went';
+  static const deleteExpense = 'Delete expense';
+  static const deleteExpenseBody = 'This removes it from everyone’s hisaab.';
+  static const expenseAdded = 'Expense added';
+  static const settlementSaved = 'Payment recorded';
+  static const settlement = 'Settlement';
+  static const pickOne = 'Pick at least one person';
+  static const amountInvalid = 'Enter an amount in rupees';
+  static String paidByLine(String name, String date) => 'Paid by $name · $date';
+  static const shareSummary = 'Share hisaab';
+  static String hisaabText(String title, String lines) => 'Hisaab for $title (Unmapped)\n$lines';
+  static const expenseCategoryLabels = {
+    'fuel': 'Fuel',
+    'food': 'Food',
+    'stay': 'Stay',
+    'transport': 'Transport',
+    'tickets': 'Tickets',
+    'guide': 'Guide',
+    'shopping': 'Shopping',
+    'other': 'Other',
+    'settlement': 'Settlement',
+  };
+  static const settleMethodLabels = {
+    'cash': 'Cash',
+    'jazzcash': 'JazzCash',
+    'easypaisa': 'Easypaisa',
+    'bank': 'Bank',
+  };
+
+  // readiness
+  static const readiness = 'Ready to go?';
+  static const readinessTitle = 'Trip readiness';
+  static const verdictGo = 'Good to go';
+  static const verdictCaution = 'Go with care';
+  static const verdictNoGo = 'Do not travel';
+  static const whatWeChecked = 'What we checked';
+  static const packingList = 'Packing list';
+  static String packedCount(int done, int total) => '$done of $total packed';
+  static const essential = 'Essential';
+  static const safetyTips = 'Stay safe';
+  static const resetPacking = 'Untick all';
+  static const readinessNoForecast = 'No forecast yet for these dates. Check again 2 to 3 days before you leave.';
+  static String coldest(String t) => 'Coldest: $t';
+  static const snowExpected = 'Snow expected';
+  static const checkReroute = 'Re-route around it';
+
+  // prayer times
+  static const prayerTimes = 'Prayer times';
+  static const prayerBody = 'Worked out on your phone for where you will be. No signal needed.';
+  static const prayerMethod = 'Karachi method · Hanafi Asr · PKT';
+  static const qibla = 'Qibla';
+  static String qiblaBearing(String deg) => '$deg° from north';
+  static String nextPrayer(String name, String time) => 'Next: $name at $time';
+  static const noStopsForPrayer = 'Add stops to this trip to see prayer times.';
+  static const prayerNames = {
+    'fajr': 'Fajr',
+    'sunrise': 'Sunrise',
+    'dhuhr': 'Zuhr',
+    'asr': 'Asr',
+    'maghrib': 'Maghrib',
+    'isha': 'Isha',
+  };
+
+  // achievements
+  static const achievements = 'Achievements';
+  static const achievementsBody = 'Badges for exploring, finding hidden spots and helping others.';
+  static String badgesEarned(int n, int total) => '$n of $total badges';
+  static String toNextLevel(int n, String level) => '$n more ${n == 1 ? 'badge' : 'badges'} to $level';
+  static const maxLevel = 'Highest level reached';
+  static const badgeGroups = {
+    'explore': 'Explorer',
+    'hidden': 'Hidden spots',
+    'community': 'Community',
+    'planning': 'Planning',
+  };
+  static const earned = 'Earned';
+  static String progressOf(int p, int t) => '$p / $t';
 }

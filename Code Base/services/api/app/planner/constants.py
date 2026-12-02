@@ -73,7 +73,7 @@ REROUTE_DROPPED_PENALTY: Final = 0.55  # score multiplier for previous-but-not-k
 REROUTE_NOISE: Final = 0.08  # +/- relative noise for diversity
 
 # ---- Budget (PKR) — review monthly ---------------------------------------
-FUEL_PRICE_PKR_PER_L: Final = 265
+FUEL_PRICE_PKR_PER_L: Final = 398  # petrol, Oct 2026 (ProPakistani); update with OGRA fortnightly revisions
 FUEL_L_PER_KM: Final[dict[str, float]] = {"car": 0.08, "suv_4x4": 0.12, "motorbike": 0.035, "public": 0.0}
 PUBLIC_TRANSPORT_PKR_PER_KM: Final = 9
 FOOD_PER_PERSON_PER_DAY: Final[dict[str, int]] = {"low": 1500, "mid": 3000, "high": 6000}

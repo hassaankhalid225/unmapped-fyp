@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.bookings.router import router as bookings_router
+from app.modules.expenses.router import router as expenses_router
 from app.modules.hazards.router import router as hazards_router
 from app.modules.places.router import router as places_router
 from app.modules.regions.router import router as regions_router
@@ -20,6 +21,7 @@ for r in (
     regions_router,
     places_router,
     trips_router,
+    expenses_router,
     bookings_router,
     social_router,
     hazards_router,

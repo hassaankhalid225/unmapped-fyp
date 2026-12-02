@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/account/presentation/screens/about_screen.dart';
+import '../../features/account/presentation/screens/achievements_screen.dart';
 import '../../features/account/presentation/screens/album_screen.dart';
 import '../../features/account/presentation/screens/edit_profile_screen.dart';
 import '../../features/account/presentation/screens/help_screen.dart';
@@ -23,11 +24,14 @@ import '../../features/home/presentation/screens/explore_map_screen.dart';
 import '../../features/home/presentation/screens/valley_screen.dart';
 import '../../features/places/presentation/screens/nearby_screen.dart';
 import '../../features/places/presentation/screens/place_reviews_screen.dart';
+import '../../features/trips/presentation/screens/expenses_screen.dart';
 import '../../features/trips/presentation/screens/family_live_screen.dart';
 import '../../features/trips/presentation/screens/family_share_screen.dart';
 import '../../features/trips/presentation/screens/group_trip_screen.dart';
 import '../../features/trips/presentation/screens/pick_destination_screen.dart';
 import '../../features/trips/presentation/screens/pick_start_screen.dart';
+import '../../features/trips/presentation/screens/prayer_times_screen.dart';
+import '../../features/trips/presentation/screens/readiness_screen.dart';
 import '../../features/trips/presentation/screens/trip_map_screen.dart';
 import '../../features/trips/presentation/screens/trip_weather_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -156,6 +160,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       axis(Routes.guides, const GuidesScreen()),
       axis(Routes.album, const AlbumScreen()),
       axis(Routes.bookings, const MyBookingsScreen()),
+      axis(Routes.achievements, const AchievementsScreen()),
       withId(Routes.guidePattern, (id) => GuideDetailScreen(guideId: id)),
       withId(Routes.valleyPattern, (id) => ValleyScreen(regionId: id)),
       withId(Routes.experiencePattern, (id) => ExperienceDetailScreen(experienceId: id)),
@@ -169,6 +174,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           sub('family', (id) => FamilyShareScreen(tripId: id), _riseTransition),
           sub('family/live', (id) => FamilyLiveScreen(tripId: id), _fadeTransition),
           sub('album', (id) => AlbumScreen(tripId: id), _axisTransition),
+          sub('expenses', (id) => ExpensesScreen(tripId: id), _axisTransition),
+          sub('readiness', (id) => ReadinessScreen(tripId: id), _riseTransition),
+          sub('prayer', (id) => PrayerTimesScreen(tripId: id), _riseTransition),
         ],
       ),
       GoRoute(

@@ -67,6 +67,7 @@ user's sessions** (theft detection). Input bounds: password ≤ 128 chars, `id_t
 | POST | `/users/me/saved-places` | `{place_id}` → 201 `PlaceSummary` (404 if not a verified place) |
 | POST | `/users/me/saved-places/{place_id}` | Same, id in the path → 201 `PlaceSummary` |
 | DELETE | `/users/me/saved-places/{place_id}` | Remove from wishlist → 204 |
+| GET | `/users/me/achievements` | `{level, next_level, badges_to_next_level, earned, total, stats, badges[]}`: 15 badges (explore, hidden spots, community, planning) with `progress/target`, computed from check-ins, reviews, approved submissions and trips |
 | GET | `/users/me/checkins` | Passport stamps, total spots visited, and explorer tier (`Trailblazer`, `Highlander`, `Peak Seeker`, `Platinum Explorer`) |
 
 ### Regions
@@ -100,6 +101,7 @@ first name only. Both become `null` / `"Former traveller"` after the author dele
 | GET | `/trips/{id}/versions` | List all historical versions |
 | POST | `/trips/{id}/versions/{n}/restore` | Restore specific version as active |
 | GET | `/trips/{id}/offline-bundle` | Complete self-contained JSON bundle for offline viewing |
+| GET | `/trips/{id}/readiness` | `ReadinessOut`: `verdict` (`go`, `caution`, `no_go`), `headline`, `reasons[{level, code, message}]`, weather-aware `packing[{key, title, items[{key, label, why?, qty?, essential}]}]`, `safety_tips`, `min_temp_c`, `snow_expected`, `forecast_available`. Rules only (`app/modules/trips/readiness.py`); any active **danger** alert on the route forces `no_go`, and heavy snow without a 4x4 forces `no_go` |
 
 `TripDetail` is re-checked on every read: stops whose place is no longer verified/active are dropped, and
 stops now within 300 m of an active **danger** hazard are removed with a `summary.warnings` entry and
@@ -135,6 +137,19 @@ stops now within 300 m of an active **danger** hazard are removed with a `summar
 | GET | `/notifications?limit=` | List user notifications (`hazard`, `booking`, `verification`, `trip`, `system`), default 50 |
 | PATCH or POST | `/notifications/{id}/read` | Mark notification as read → 204 |
 | POST | `/notifications/read-all` | Mark all notifications as read |
+
+### Shared Trip Expenses ("hisaab")
+Access: the trip owner and members who joined with the invite code; anyone else gets 404. Money is
+integer PKR. Anyone on the trip may add expenses; only the person who added a line, or the trip
+owner, may delete it (403 `not_expense_owner`).
+
+| Method | Path | Body / Notes |
+|---|---|---|
+| GET | `/trips/{trip_id}/expenses` | `[ExpenseOut]` newest first: `{id, title, category, amount_pkr, spent_on, note, paid_by{user_id, full_name}, shares[{user_id, full_name, amount_pkr}], is_settlement, can_delete}` |
+| POST | `/trips/{trip_id}/expenses` | `{title, amount_pkr (1..5,000,000), category, paid_by_user_id?, split: "equal"\|"exact", split_user_ids?, exact_shares?[{user_id, amount_pkr}], spent_on?, note?}` → 201. Equal splits default to everyone on the trip, and leftover rupees go one each to the first people so shares always sum exactly. Exact shares must sum to `amount_pkr`. Everyone named must be on the trip (422 `not_on_trip`). Max 500 lines per trip (422 `expense_limit`) |
+| DELETE | `/trips/{trip_id}/expenses/{expense_id}` | 204 |
+| GET | `/trips/{trip_id}/expenses/summary` | `{total_spent_pkr, planned_budget_pkr, budget_used_pct, per_person_pkr, people, by_category, balances[{user_id, full_name, paid_pkr, owed_pkr, net_pkr}], settle_up[{from_person, to_person, amount_pkr}], my_net_pkr}`. Settlements are excluded from spending. `settle_up` is a deterministic greedy plan with at most n−1 transfers |
+| POST | `/trips/{trip_id}/settlements` | `{to_user_id, amount_pkr, from_user_id?, method: cash\|jazzcash\|easypaisa\|bank\|other, note?}` → 201 `ExpenseOut` with `category: "settlement"` |
 
 ### Hazards, Weather & ML Research Endpoints
 | Method | Path | Purpose |

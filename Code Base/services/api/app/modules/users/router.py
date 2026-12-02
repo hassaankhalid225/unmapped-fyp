@@ -8,6 +8,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.modules.places.schemas import PlaceSummary
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import (
+    AchievementsOut,
     PassportOut,
     PreferencesIn,
     PreferencesOut,
@@ -75,3 +76,9 @@ async def unsave_place(place_id: uuid.UUID, user: CurrentUser, session: SessionD
 @router.get("/me/checkins", response_model=PassportOut)
 async def my_checkins(user: CurrentUser, session: SessionDep) -> PassportOut:
     return await _svc(session).passport(user.id)
+
+
+@router.get("/me/achievements", response_model=AchievementsOut)
+async def my_achievements(user: CurrentUser, session: SessionDep) -> AchievementsOut:
+    """Badges and explorer level, computed from check-ins, reviews, submissions and trips."""
+    return await _svc(session).achievements(user.id)

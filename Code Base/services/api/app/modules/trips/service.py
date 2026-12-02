@@ -16,6 +16,7 @@ from app.core.constants import (
     OFFLINE_BBOX_PADDING_DEG,
     OFFLINE_TILE_ZOOM,
 )
+from app.core.enums import SafetyTier
 from app.core.errors import DomainValidationError, NotFoundError
 from app.core.logging import logger
 from app.core.validation import decode_cursor
@@ -29,11 +30,16 @@ from app.modules.places.repository import PlaceRepository
 from app.modules.places.service import to_summary
 from app.modules.regions.repository import RegionRepository
 from app.modules.trips.models import ItineraryStop, ItineraryVersion, Trip
+from app.modules.trips.readiness import AlertInfo, DayWeather, ReadinessInput, build_readiness
 from app.modules.trips.repository import TripRepository
 from app.modules.trips.schemas import (
     BudgetOut,
     DayOut,
     OfflineBundle,
+    PackItemOut,
+    PackSectionOut,
+    ReadinessOut,
+    ReadinessReasonOut,
     RerouteRequest,
     StopOut,
     TripCreate,
@@ -379,6 +385,63 @@ class TripService:
             itinerary=days,
             alerts=alerts,
             reroute_suggested=bool(hazard_warnings),
+        )
+
+    async def readiness(self, user_id: uuid.UUID, trip_id: uuid.UUID) -> ReadinessOut:
+        """Go / caution / no-go before leaving, plus a packing list (rules only, no LLM)."""
+        detail = await self.detail(user_id, trip_id)
+        stops = [st for d in detail.itinerary for st in d.stops]
+        access = 1
+        for st in stops:
+            row = await self.places.get_visible(st.place.id)
+            if row is not None:
+                access = max(access, int(row.Place.access_difficulty or 1))
+        prefs = detail.preferences
+        inp = ReadinessInput(
+            start_date=detail.start_date,
+            days=detail.days,
+            people=int(prefs.get("people", 1) or 1),
+            vehicle_type=str(prefs.get("vehicle_type", "car")),
+            weather=[
+                DayWeather(
+                    t_min=d.weather.t_min,
+                    t_max=d.weather.t_max,
+                    precip_mm=d.weather.precip_mm,
+                    code=d.weather.code,
+                )
+                for d in detail.itinerary
+                if d.weather is not None
+            ],
+            alerts=[
+                AlertInfo(title=a.title, severity=a.severity.value, type=a.type.value) for a in detail.alerts
+            ],
+            categories=frozenset(st.place.category.value for st in stops),
+            max_access_difficulty=access,
+            has_tier_c=any(st.place.safety_tier == SafetyTier.C for st in stops),
+            hidden_spots=sum(1 for st in stops if st.place.is_hidden),
+        )
+        r = build_readiness(inp)
+        return ReadinessOut(
+            trip_id=detail.id,
+            verdict=r.verdict,
+            headline=r.headline,
+            reasons=[ReadinessReasonOut(level=x.level, code=x.code, message=x.message) for x in r.reasons],
+            packing=[
+                PackSectionOut(
+                    key=sec.key,
+                    title=sec.title,
+                    items=[
+                        PackItemOut(key=i.key, label=i.label, why=i.why, qty=i.qty, essential=i.essential)
+                        for i in sec.items
+                    ],
+                )
+                for sec in r.packing
+            ],
+            safety_tips=r.safety_tips,
+            min_temp_c=r.min_temp_c,
+            snow_expected=r.snow_expected,
+            forecast_available=bool(inp.weather),
+            generated_at=datetime.now(UTC),
         )
 
     async def offline_bundle(self, user_id: uuid.UUID, trip_id: uuid.UUID) -> OfflineBundle:
