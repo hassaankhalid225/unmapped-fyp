@@ -56,3 +56,25 @@ class PassportOut(BaseModel):
     hidden_spots_discovered: int
     explorer_tier: str
     visits: list[VisitedCheckInOut]
+
+
+# --- achievements (badges)
+class BadgeOut(BaseModel):
+    key: str
+    title: str
+    description: str
+    icon: str
+    group: str
+    progress: int
+    target: int
+    earned: bool
+
+
+class AchievementsOut(BaseModel):
+    level: str
+    next_level: str | None = None
+    badges_to_next_level: int = 0
+    earned: int
+    total: int
+    stats: dict[str, int]
+    badges: list[BadgeOut]

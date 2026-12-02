@@ -1,24 +1,31 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import asdict
 
-from sqlalchemy import select
+from sqlalchemy import distinct, func, select
 
+from app.core.enums import CandidateStatus, GroupRole, PlaceCategory
 from app.core.errors import NotFoundError
 from app.modules.places.models import Place
 from app.modules.places.repository import PlaceRepository
 from app.modules.places.schemas import PlaceSummary
 from app.modules.places.service import to_summary
+from app.modules.social.models import TripMember
+from app.modules.trips.models import Trip
+from app.modules.users.achievements import ExplorerStats, evaluate
 from app.modules.users.models import User, UserPreferences
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import (
+    AchievementsOut,
+    BadgeOut,
     PassportOut,
     PreferencesIn,
     PreferencesOut,
     UserUpdate,
     VisitedCheckInOut,
 )
-from app.modules.verification.models import CheckIn
+from app.modules.verification.models import CheckIn, Review, SpotCandidate
 
 
 def _explorer_tier(total_visits: int, hidden_count: int) -> str:
@@ -113,3 +120,77 @@ class UserService:
             explorer_tier=_explorer_tier(len(visits), hidden_count),
             visits=visits,
         )
+
+    # --- achievements (badges)
+    async def explorer_stats(self, user_id: uuid.UUID) -> ExplorerStats:
+        s = self.repo.s
+        visits = (
+            await s.execute(
+                select(
+                    func.count(CheckIn.id),
+                    func.count(distinct(CheckIn.place_id)),
+                    func.count(distinct(Place.category)),
+                    func.count(distinct(Place.region_id)),
+                    func.count(distinct(Place.id)).filter(Place.is_hidden.is_(True)),
+                    func.count(distinct(Place.id)).filter(Place.category == PlaceCategory.LAKE),
+                )
+                .join(Place, Place.id == CheckIn.place_id)
+                .where(CheckIn.user_id == user_id)
+            )
+        ).one()
+
+        async def count(stmt) -> int:
+            return int(await s.scalar(stmt) or 0)
+
+        return ExplorerStats(
+            checkins=int(visits[0]),
+            distinct_places=int(visits[1]),
+            distinct_categories=int(visits[2]),
+            distinct_regions=int(visits[3]),
+            hidden_checkins=int(visits[4]),
+            lakes=int(visits[5]),
+            reviews=await count(select(func.count(Review.id)).where(Review.user_id == user_id)),
+            submissions=await count(
+                select(func.count(SpotCandidate.id)).where(SpotCandidate.submitted_by == user_id)
+            ),
+            approved_submissions=await count(
+                select(func.count(SpotCandidate.id)).where(
+                    SpotCandidate.submitted_by == user_id,
+                    SpotCandidate.status.in_([CandidateStatus.APPROVED, CandidateStatus.MERGED]),
+                )
+            ),
+            trips_planned=await count(select(func.count(Trip.id)).where(Trip.user_id == user_id)),
+            group_trips=await count(
+                select(func.count(TripMember.id)).where(
+                    TripMember.user_id == user_id, TripMember.role == GroupRole.MEMBER
+                )
+            ),
+        )
+
+    async def achievements(self, user_id: uuid.UUID) -> AchievementsOut:
+        return achievements_out(await self.explorer_stats(user_id))
+
+
+def achievements_out(stats: ExplorerStats) -> AchievementsOut:
+    report = evaluate(stats)
+    return AchievementsOut(
+        level=report.level,
+        next_level=report.next_level,
+        badges_to_next_level=report.badges_to_next_level,
+        earned=report.earned,
+        total=report.total,
+        stats=asdict(stats),
+        badges=[
+            BadgeOut(
+                key=b.rule.key,
+                title=b.rule.title,
+                description=b.rule.description,
+                icon=b.rule.icon,
+                group=b.rule.group,
+                progress=b.progress,
+                target=b.rule.target,
+                earned=b.earned,
+            )
+            for b in report.badges
+        ],
+    )

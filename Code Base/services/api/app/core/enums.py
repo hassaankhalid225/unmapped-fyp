@@ -127,3 +127,16 @@ class NotificationType(StrEnum):
 class GroupRole(StrEnum):
     OWNER = "owner"
     MEMBER = "member"
+
+
+class ExpenseCategory(StrEnum):
+    FUEL = "fuel"
+    FOOD = "food"
+    STAY = "stay"
+    TRANSPORT = "transport"
+    TICKETS = "tickets"
+    GUIDE = "guide"
+    SHOPPING = "shopping"
+    OTHER = "other"
+    # A cash/JazzCash/Easypaisa payment between members that settles a debt. Not "spending".
+    SETTLEMENT = "settlement"

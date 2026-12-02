@@ -151,3 +151,37 @@ class OfflineBundle(BaseModel):
     tile_zoom: tuple[int, int]
     emergency_contacts: list[dict[str, str]]
     generated_at: datetime
+
+
+# --- Trip readiness (go / no-go + packing list). Built by app/modules/trips/readiness.py.
+class ReadinessReasonOut(BaseModel):
+    level: Literal["info", "caution", "no_go"]
+    code: str
+    message: str
+
+
+class PackItemOut(BaseModel):
+    key: str
+    label: str
+    why: str | None = None
+    qty: int | None = None
+    essential: bool = False
+
+
+class PackSectionOut(BaseModel):
+    key: str
+    title: str
+    items: list[PackItemOut]
+
+
+class ReadinessOut(BaseModel):
+    trip_id: uuid.UUID
+    verdict: Literal["go", "caution", "no_go"]
+    headline: str
+    reasons: list[ReadinessReasonOut]
+    packing: list[PackSectionOut]
+    safety_tips: list[str]
+    min_temp_c: float | None = None
+    snow_expected: bool = False
+    forecast_available: bool = False
+    generated_at: datetime

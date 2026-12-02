@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     hazard_route_buffer_m: int = 5000
     family_share_max_hours: int = 72
     platform_commission_pct: int = 10
+    max_expense_pkr: int = 5_000_000  # one expense line; guards against typos like an extra 0
+    max_expenses_per_trip: int = 500
 
     # --- Integrations
     osrm_url: str | None = "http://localhost:5000"
