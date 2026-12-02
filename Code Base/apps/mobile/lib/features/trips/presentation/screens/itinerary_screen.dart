@@ -238,6 +238,33 @@ class _ItineraryScreenState extends ConsumerState<ItineraryScreen> {
                   index: 1,
                   child: TripSummaryBar(trip: trip, onBudgetTap: () => showBudgetSheet(context, trip.budget)),
                 ),
+                AppSpacing.gapSm,
+                Reveal(
+                  index: 2,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (icon, label, route) in [
+                          (Icons.fact_check_rounded, AppStrings.readiness, Routes.tripReadiness(widget.tripId)),
+                          (Icons.account_balance_wallet_rounded, AppStrings.expenses, Routes.tripExpenses(widget.tripId)),
+                          (Icons.mosque_rounded, AppStrings.prayerTimes, Routes.tripPrayer(widget.tripId)),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            child: ActionChip(
+                              avatar: Icon(icon, size: 18, color: AppColors.teal),
+                              label: Text(label),
+                              backgroundColor: AppColors.tealMist,
+                              side: BorderSide.none,
+                              shape: const StadiumBorder(),
+                              onPressed: () => context.push(route),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
                 AlertsBanner(alerts: trip.alerts, onTap: () => showAlertsSheet(context, trip.alerts)),
                 if (trip.rerouteSuggested)
                   Padding(

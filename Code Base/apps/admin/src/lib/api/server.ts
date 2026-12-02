@@ -18,6 +18,7 @@ import {
   getMockUsers,
   patchMockUser,
   rejectMockCandidate,
+  patchMockBooking,
 } from "../dummy/mock-data";
 
 export class ApiError extends Error {
@@ -51,6 +52,11 @@ function handleMockRoute<T>(path: string, init: RequestInit): T {
   }
   if (pathname === "/admin/bookings") {
     return getMockBookings() as unknown as T;
+  }
+  const bookingPatchMatch = pathname.match(/^\/admin\/bookings\/([^/]+)$/);
+  if (bookingPatchMatch && method === "PATCH") {
+    patchMockBooking(bookingPatchMatch[1], body.status as "pending" | "confirmed" | "completed" | "cancelled");
+    return {} as T;
   }
   if (pathname === "/users/me") {
     return { id: "demo-admin", email: "admin@unmapped.pk", full_name: "Demo Admin", role: "admin" } as unknown as T;
