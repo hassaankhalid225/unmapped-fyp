@@ -1,8 +1,25 @@
 # Project Status Board
 
-_Last updated: 2026-11-22 · Update this file when you start or finish a task (AGENTS.md §2.8)._
+_Last updated: 2026-12-02 · Update this file when you start or finish a task (AGENTS.md §2.8)._
 
-## ✅ Verified locally (2026-11-22, not yet committed or deployed)
+## ✅ Verified locally (2026-12-02, branch `feat/trip-companion-suite`, not yet merged or deployed)
+Trip companion suite. The features came from competitor research (Wanderlog, Splitwise, Polarsteps, AllTrails, and Pakistani travel sites): none of the Pakistani sites offered expense splitting, prayer-aware trip tools or snow-safety tooling.
+- **Group expenses ("hisaab")**, API + mobile:
+  - `app/modules/expenses` covers equal or exact splits in integer PKR, settlements (cash, JazzCash, Easypaisa, bank), per-person balances and a deterministic settle-up plan with at most n−1 transfers. Only the trip owner and group members can access it.
+  - Migration `c4e8a1d2f3b7`; the offline SQL render was checked both ways.
+  - The mobile screen shows a budget card against the planner's estimate, "Mark paid", spend by category, and a share button.
+- **Trip readiness**: `GET /trips/{id}/readiness` returns go, caution or no-go. Hazard alerts always win, and heavy snow without a 4x4 is no-go. It also gives severe-cold (carbon monoxide), rain/landslide and rough-access warnings, a weather-aware packing list and winter safety tips. On mobile, packing ticks are stored on the device and work offline.
+- **Prayer times**: computed on the phone, offline (PrayTimes algorithm, Karachi 18°, Hanafi Asr, PKT, elevation-aware) for every trip day, with the next prayer and the qibla bearing.
+- **Achievements**: `GET /users/me/achievements` returns 15 badges and explorer levels. Profile → Achievements.
+- **Admin**: a `/bookings` page with KPIs (pending, gross value, commission), a filter and search, and confirm, complete and cancel actions.
+- **Itinerary**: quick-action chips for Ready to go?, Expenses & split, and Prayer times.
+- **Checks**:
+  - API: 134 passed, 9 skipped (PostGIS); ruff clean; mypy (planner) clean.
+  - Mobile: 50/50 tests pass; `flutter analyze` clean.
+  - Admin: `tsc` and `next build` clean; `/bookings` was smoke-tested in demo mode.
+- **Not done**: no run against real Postgres, because Docker was not running. Apply the migration on staging first.
+
+## ✅ Verified locally (2026-11-22)
 - **Mobile app on the live API** (`apps/mobile`):
   - Every repository now talks to the FastAPI backend, with an offline-first Hive cache (`core/network/offline_first.dart`) and an offline sync queue for check-ins and reviews.
   - Auth (email, Google, reset, profile, delete), places, wishlist, trips (server planner, versions, offline bundle), guides, experiences, bookings, family share, group trips, album, notifications, hazards and weather are all live.
