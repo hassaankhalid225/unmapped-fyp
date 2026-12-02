@@ -92,6 +92,15 @@ class LocalCache {
   Future<void> saveSavedExperiences(Set<String> ids) =>
       _settings.put(StorageKeys.savedExperiences, jsonEncode(ids.toList()));
 
+  // packing list ticks per trip (device only; survives offline)
+  Set<String> packingChecked(String tripId) {
+    final raw = _settings.get(StorageKeys.packingChecked(tripId));
+    return raw == null ? <String>{} : (jsonDecode(raw) as List<dynamic>).cast<String>().toSet();
+  }
+
+  Future<void> savePackingChecked(String tripId, Set<String> keys) =>
+      _settings.put(StorageKeys.packingChecked(tripId), jsonEncode(keys.toList()));
+
   // API response cache
   Object? readJson(String key) {
     final raw = _api.get(key);
@@ -145,5 +154,9 @@ class LocalCache {
     await _trips.clear();
     await _queue.clear();
     await _settings.delete(StorageKeys.savedExperiences);
+    final packing = StorageKeys.packingChecked('');
+    for (final k in _settings.keys.cast<String>().where((k) => k.startsWith(packing)).toList()) {
+      await _settings.delete(k);
+    }
   }
 }

@@ -15,6 +15,7 @@ abstract final class ApiEndpoints {
   static const savedPlaces = '/users/me/saved-places';
   static String savedPlace(String placeId) => '/users/me/saved-places/$placeId';
   static const myCheckins = '/users/me/checkins';
+  static const myAchievements = '/users/me/achievements';
 
   // regions & places
   static const regions = '/regions';
@@ -33,6 +34,13 @@ abstract final class ApiEndpoints {
   static String tripVersions(String id) => '/trips/$id/versions';
   static String tripRestore(String id, int v) => '/trips/$id/versions/$v/restore';
   static String tripOffline(String id) => '/trips/$id/offline-bundle';
+  static String tripReadiness(String id) => '/trips/$id/readiness';
+
+  // shared expenses ("hisaab") and settle-up
+  static String tripExpenses(String id) => '/trips/$id/expenses';
+  static String tripExpense(String id, String expenseId) => '/trips/$id/expenses/$expenseId';
+  static String tripExpenseSummary(String id) => '/trips/$id/expenses/summary';
+  static String tripSettlements(String id) => '/trips/$id/settlements';
 
   // social & safety (family share, group trips, album, notifications)
   static String tripShares(String tripId) => '/trips/$tripId/shares';

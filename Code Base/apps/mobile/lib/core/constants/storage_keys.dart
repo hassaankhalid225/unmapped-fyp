@@ -47,6 +47,13 @@ abstract final class StorageKeys {
   static String cacheTripMembers(String id) => 'members:$id';
   static String cacheTripShares(String id) => 'shares:$id';
   static String cacheAlerts(String key) => 'alerts:$key';
+  static const cacheAchievements = 'achievements';
+  static String cacheReadiness(String id) => 'readiness:$id';
+  static String cacheExpenses(String id) => 'expenses:$id';
+  static String cacheExpenseSummary(String id) => 'expense_summary:$id';
+
+  /// Ticked packing-list items per trip (device only, in the settings box).
+  static String packingChecked(String tripId) => 'packing:$tripId';
 }
 
 /// Device-only toggles. Stored as one JSON map under StorageKeys.deviceSettings.
