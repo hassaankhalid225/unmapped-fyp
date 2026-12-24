@@ -122,7 +122,7 @@ id · place_id FK · alias · lang (en, ur, roman_ur). GIN trigram(alias).
 id · place_id FK · url · attribution · source (google, user, admin) · width · height.
 
 ### spot_candidates
-id · region_id · name · location geography NULL · uncertainty_m · mention_count · distinct_authors · evidence jsonb (list of {source, text_snippet, url_hash, date}) · ml_scores jsonb ({ner, hidden_prob, credibility, safety_tier}) · model_version · status (new, in_review, merged, rejected, approved) · merged_into_place_id NULL · submitted_by NULL (FK users, ON DELETE SET NULL so account deletion keeps the anonymous submission) · created_at.
+id · region_id · name · location geography NULL · uncertainty_m · mention_count · distinct_authors · evidence jsonb (list of {source, text_snippet, url_hash, date}) · ml_scores jsonb ({ner, hidden_prob, credibility, safety_tier}) · model_version (≤ 200, versions of M1, M2 and M3) · status (new, in_review, merged, rejected, approved) · merged_into_place_id NULL · submitted_by NULL (FK users, ON DELETE SET NULL so account deletion keeps the anonymous submission) · created_at.
 
 ### checkins
 id · user_id · place_id · location geography · distance_m · photo_url NULL · created_at · idempotency_key NULL. UNIQUE(user_id, idempotency_key) (`uq_checkins_user_id`): offline-queue keys are scoped per user.

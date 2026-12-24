@@ -33,6 +33,13 @@ from unmapped_ml.text.normalize import dedupe
 HIDDEN_MIN_PROB = 0.4  # M2 hidden probability needed to keep a mention as a candidate
 
 
+def registered_version(model_id: str, default: str) -> str:
+    """Which training run produced the model, so every candidate is traceable."""
+    from unmapped_ml.registry import load_registry
+
+    return load_registry().get(model_id, {}).get("version", default)
+
+
 def default_m2() -> HiddenSpotScorer:
     from unmapped_ml.paths import ARTIFACTS
     from unmapped_ml.registry import load_registry
@@ -40,7 +47,9 @@ def default_m2() -> HiddenSpotScorer:
     reg = load_registry()
     onnx = ARTIFACTS / reg["m2_classifier"]["path"] / "onnx" if "m2_classifier" in reg else None
     base = ARTIFACTS / reg["m2_baseline"]["path"] if "m2_baseline" in reg else None
-    return HiddenSpotScorer(onnx if onnx and onnx.exists() else None, base)
+    if onnx and onnx.exists():
+        return HiddenSpotScorer(onnx, base, registered_version("m2_classifier", "m2"))
+    return HiddenSpotScorer(None, base, registered_version("m2_baseline", "m2"))
 
 
 def discover(
@@ -51,7 +60,7 @@ def discover(
     m2: HiddenSpotScorer | None = None,
     m3: CredibilityScorer | None = None,
 ) -> list[dict]:
-    extractor = extractor or SpotExtractor(gaz, default_onnx_dir())
+    extractor = extractor or SpotExtractor(gaz, default_onnx_dir(), registered_version("m1_ner", "m1"))
     m2 = m2 or default_m2()
     m3 = m3 or CredibilityScorer(default_model_path())
     keep = dedupe([p.text for p in posts])
