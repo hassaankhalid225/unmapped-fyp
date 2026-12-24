@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
+from datetime import datetime
 
 from app.core.cache import cache_get, cache_set
 from app.core.config import settings
@@ -16,15 +17,21 @@ from app.planner.models import GeoPoint
 OSRM_PROFILE = {"car": "driving", "suv_4x4": "driving", "motorbike": "driving", "public": "driving"}
 
 
-def _key(points: Sequence[GeoPoint], vehicle: str) -> str:
-    raw = vehicle + "|" + ";".join(f"{p.lat:.5f},{p.lng:.5f}" for p in points)
+def _key(points: Sequence[GeoPoint], vehicle: str, model_version: str, when: datetime | None) -> str:
+    """Corrected times are cached, so the key holds everything the M4 correction depends on."""
+    season = f"{when.month}-{when.hour}-{when.weekday() >= 5}" if when else ""
+    raw = f"{vehicle}|{model_version}|{season}|" + ";".join(f"{p.lat:.5f},{p.lng:.5f}" for p in points)
     return "osrm:table:" + hashlib.sha1(raw.encode()).hexdigest()
 
 
-async def build_matrix(points: Sequence[GeoPoint], vehicle: str) -> TravelMatrix:
+async def build_matrix(
+    points: Sequence[GeoPoint], vehicle: str, *, when: datetime | None = None
+) -> TravelMatrix:
+    """`when` = local travel time of the trip (M4 uses its month, hour and weekday)."""
     if not settings.osrm_url or len(points) < 2:
         return HaversineMatrixProvider().build(points, vehicle)
-    key = _key(points, vehicle)
+    corrector = travel_time_corrector()
+    key = _key(points, vehicle, corrector.version, when)
     cached = await cache_get(key)
     if cached:
         return TravelMatrix(seconds=cached["s"], meters=cached["m"])
@@ -39,7 +46,7 @@ async def build_matrix(points: Sequence[GeoPoint], vehicle: str) -> TravelMatrix
     except Exception as e:
         logger.warning("osrm_failed_fallback_haversine", error=str(e))
         return HaversineMatrixProvider().build(points, vehicle)
-    secs = travel_time_corrector().correct(secs, mets, vehicle, points=[(p.lat, p.lng) for p in points])
+    secs = corrector.correct(secs, mets, vehicle, points=[(p.lat, p.lng) for p in points], when=when)
     await cache_set(key, {"s": secs, "m": mets}, settings.matrix_cache_ttl_s)
     return TravelMatrix(seconds=secs, meters=mets)
 

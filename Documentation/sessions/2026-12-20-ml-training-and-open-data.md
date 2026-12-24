@@ -31,6 +31,8 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 15 | 2026-12-25 | Yes: commit, push, then move the session to the cloud. | Committed to `feat/ml-open-data-colab`, to be pushed and continued in a cloud session. |
 | 16 | 2026-12-25 | No new request: the session resumed in the cloud. | Checked the handoff, rehearsed every Colab training command on CPU, rebuilt the data and bundle in the cloud, and reduced the Colab download from about 5 GB to the int8 models. |
 | 17 | 2026-12-25 | Open Colab in the cloud browser and run it; the user offered the login of a spare account. | Declined the credentials; the cloud machine also cannot reach Google sign-in. Started the full M1 training on the cloud CPU instead (about 11 minutes per epoch), with M2 to follow. Output goes to `ml/artifacts/smoke-synthetic/`. |
+| 18 | 2026-12-25 | Will you do all the training, accuracy checks and app integration yourself? | Yes, except real data (needs supervisor sign-off and annotators) and going live (needs the user's approval). |
+| 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -47,6 +49,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 | `ml/kaggle/KAGGLE_GUIDE.md` | Open-data track, Colab option, warning about synthetic models on the server. |
 | `Documentation/sessions/`, `Documentation/00-README.md`, `AGENTS.md`, `CLAUDE.md` | Session log and its rule. |
 | `PROJECT-STATUS.md` | Status of the work above. |
+| `services/api/app/integrations/osrm.py`, `app/modules/trips/service.py`, `app/planner/constants.py`, `tests/core/test_osrm_matrix.py` | M4 now uses the trip date, and cached travel times depend on the model version and season. |
 
 ## Decisions
 - **No social-media scraping.** `Research/07-Ethics-Data-Collection.md` requires supervisor sign-off first. Openly licensed text is used meanwhile and must be reported as a separate source.
@@ -61,8 +64,11 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - The synthetic M2 task is trivial (baseline macro-F1 1.0) → open; it needs gold data.
 
 - `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook packs only the int8 models by default.
+- M4 received the current UTC time instead of the trip date → `build_matrix` takes the trip date at `ML_PLANNING_TIME`.
+- Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
 
 ## Current state
+- **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
 - **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
 - **To check after the Colab run:** `int8_argmax_agreement` in `m1_ner/onnx/export_info.json`. It was 0.71 on the barely trained model (one sentence). If it is still low after full training, download with `FULL = True` and use the fp32 model.
 - **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.

@@ -49,6 +49,7 @@ from app.modules.trips.schemas import (
     WeatherDay,
 )
 from app.planner import GeoPoint, ItineraryOptimizer, Plan, PlannerRequest, PlannerSpot, PreviousPlan
+from app.planner.constants import ML_PLANNING_TIME
 
 TZ = ZoneInfo(ITINERARY_TIMEZONE)
 _WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -128,7 +129,7 @@ class TripService:
                         access_difficulty=p.access_difficulty,
                         popularity=p.popularity,
                         is_hidden=p.is_hidden,
-                        when=datetime.combine(start_date, time(10, 0)),
+                        when=datetime.combine(start_date, ML_PLANNING_TIME),
                     ),
                     credibility=p.credibility,
                     popularity=p.popularity,
@@ -158,7 +159,11 @@ class TripService:
                 "No verified places available for this region/season", code="no_places"
             )
         start = GeoPoint(prefs["start"]["lat"], prefs["start"]["lng"])
-        matrix = await build_matrix([start, *[s.location for s in spots]], prefs["vehicle_type"])
+        matrix = await build_matrix(
+            [start, *[s.location for s in spots]],
+            prefs["vehicle_type"],
+            when=datetime.combine(trip.start_date, ML_PLANNING_TIME),
+        )
         req = PlannerRequest(
             start=start,
             days=trip.days,

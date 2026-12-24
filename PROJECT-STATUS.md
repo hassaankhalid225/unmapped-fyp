@@ -11,6 +11,7 @@ Model training, Track A (synthetic smoke run). **No model is trained on real dat
 - **Real open data (2026-12-21)**: `pipelines/open_corpus.py` built 658 real snippets from English Wikivoyage (157), Urdu Wikipedia (197) and the UCI Roman Urdu corpus (304); they are in the M1/M2 training set as weak labels. `ml/data/gazetteer.csv` grew from 27 to 872 places (OpenStreetMap). `ml/data/raw/ls_tasks.json` holds 658 pre-labelled Label Studio tasks. None of this is social media, and none of it is gold yet.
 - **Fix**: `pipelines/osm_gazetteer.py` sends a User-Agent (Overpass returned 406 without one).
 - **Colab (2026-12-21)**: `ml/colab/unmapped_colab.ipynb` trains all six models without a Kaggle account (Kaggle phone verification fails). Its training commands were rehearsed on CPU on 2026-12-25, including the real XLM-R on 64 rows; the full GPU run is still to do.
+- **Fix (2026-12-25)**: M4 in the API used the current time instead of the trip date, and cached travel times survived a model change. Both fixed; API tests give 136 passed, 9 skipped, with the trained M4/M5 and with the fallbacks. The synthetic M4 must not be deployed: it shortens January drives.
 - **Session log (2026-12-25)**: every session is now recorded in `Documentation/sessions/` (AGENTS.md §2.9).
 - **Finding**: the synthetic M2 task is trivial (baseline macro-F1 1.0, because `osm_match_score` alone separates hidden from known), so it only proves the plumbing works.
 

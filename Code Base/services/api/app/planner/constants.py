@@ -7,6 +7,7 @@ See Documentation/07-Itinerary-Optimizer-Design.md.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import time
 from typing import Final
 
 
@@ -51,6 +52,9 @@ VEHICLE_MAX_COMFORT_ACCESS: Final[dict[str, int]] = {
     "motorbike": 4,
     "public": 2,
 }
+
+# Local clock time the ML models (M4 travel time, M5 visit duration) assume for a trip day.
+ML_PLANNING_TIME: Final = time(10, 0)
 
 # ---- Travel model (fallback when OSRM is unavailable) --------------------
 ROAD_FACTOR: Final = 1.35  # road distance / great-circle distance in hills
