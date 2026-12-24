@@ -8,6 +8,7 @@ import itertools
 import json
 import os
 from datetime import datetime
+from functools import partial
 
 import numpy as np
 import pytest
@@ -154,11 +155,39 @@ def test_registry_records_versions(tmp_path):
     assert load_registry(tmp_path)["m9"]["metrics"]["auc"] == 0.9
 
 
+@pytest.mark.parametrize(
+    ("sources", "expected"),
+    [([], True), (["synthetic"], True), (["gold", "synthetic"], True), (["gold", "gold"], False)],
+)
+def test_only_a_gold_test_set_counts_as_real(sources, expected):
+    from unmapped_ml.registry import evaluated_without_gold
+
+    assert evaluated_without_gold([{"label_source": s} for s in sources]) is expected
+
+
+def test_m2_baseline_run_on_synthetic_data_is_flagged(tmp_path, monkeypatch):
+    from unmapped_ml import registry
+    from unmapped_ml.classifier import baseline
+    from unmapped_ml.data.build import build
+
+    build(gold=[], weak=[], synthetic=Generator(seed=0).corpus(200), gaz=GAZ, out_dir=tmp_path)
+    cfg = load_config("m2_classifier")
+    cfg["data"] = {k: str(tmp_path / f"m2_{k}.jsonl") for k in ("train", "dev", "test")}
+    cfg["output_dir"] = str(tmp_path / "out")
+    entries = {}
+    monkeypatch.setattr(baseline, "load_config", lambda _: cfg)
+    monkeypatch.setattr(registry, "register", lambda name, *_, extra, **__: entries.update({name: extra}))
+    monkeypatch.setattr("sys.argv", ["train-m2-baseline"])
+    baseline.main()
+    assert entries["m2_baseline"]["synthetic"] is True
+
+
 @pytest.mark.skipif(
     os.environ.get("RUN_SLOW") != "1", reason="set RUN_SLOW=1 to fine-tune a tiny transformer on CPU"
 )
 def test_ner_end_to_end_tiny_model(tmp_path, monkeypatch):
     pytest.importorskip("transformers")
+    from unmapped_ml import registry
     from unmapped_ml.data.build import build
     from unmapped_ml.ner import train as ner_train
     from unmapped_ml.ner.infer import OnnxNER
@@ -172,8 +201,12 @@ def test_ner_end_to_end_tiny_model(tmp_path, monkeypatch):
     cfg["data"] = {k: str(data / f"ner_{k}.jsonl") for k in ("train", "dev", "test")}
     cfg["train"].update(epochs=1, batch_size=8)
     cfg["output_dir"] = str(tmp_path / "out")
-    monkeypatch.setenv("UNMAPPED_ML_ARTIFACTS", str(tmp_path / "art"))
+    # paths.ARTIFACTS is read at import, so an env var set here would be ignored and this
+    # tiny model would overwrite the real m1_ner registry entry
+    art = tmp_path / "art"
+    monkeypatch.setattr(registry, "register", partial(registry.register, artifacts=art))
     result = ner_train.run(cfg, exclude_sources=set(), max_train=80, export=True)
     assert result["onnx"]["parity_max_abs_diff"] < 1e-3
+    assert registry.load_registry(art)["m1_ner"]["synthetic"] is True
     out = OnnxNER(tmp_path / "out" / "onnx")("Malam Jabba se 20 min upar Zero Point")
     assert isinstance(out.spans, list)

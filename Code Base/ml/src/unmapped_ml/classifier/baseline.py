@@ -144,12 +144,13 @@ def main() -> None:
         json.dumps(results, indent=2, default=float), encoding="utf-8"
     )
     print(json.dumps({k: v["macro_f1"] for k, v in results.items()}, indent=2))
-    from unmapped_ml.registry import register
+    from unmapped_ml.registry import evaluated_without_gold, register
 
     register(
         "m2_baseline",
         Path(out_dir / "baseline.joblib"),
         metrics={"test_macro_f1": results["text_plus_tabular"]["macro_f1"]},
+        extra={"synthetic": evaluated_without_gold(data["test"])},
     )
 
 

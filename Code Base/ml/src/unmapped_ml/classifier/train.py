@@ -190,13 +190,13 @@ def run(cfg: dict, *, exclude_sources: set[str], max_train: int | None, export: 
             model.cpu(), tok, best_dir, out_dir / "onnx", quantize=cfg.get("quantize_int8", True)
         )
     (out_dir / "test_report.json").write_text(json.dumps(result, indent=2, default=float), encoding="utf-8")
-    from unmapped_ml.registry import register
+    from unmapped_ml.registry import evaluated_without_gold, register
 
     register(
         "m2_classifier",
         out_dir,
         metrics={"test_macro_f1": result["model"]["macro_f1"]},
-        extra={"backbone": cfg["model_name"]},
+        extra={"backbone": cfg["model_name"], "synthetic": evaluated_without_gold(data["test"])},
     )
     print(json.dumps({"test_macro_f1": result["model"]["macro_f1"]}))
     return result

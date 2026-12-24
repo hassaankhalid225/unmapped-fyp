@@ -5,6 +5,9 @@ two tracks:
 
 - **Track A (today):** train everything on the built-in synthetic data. This shows that the
   whole pipeline works end to end. **Never put these numbers in the paper.**
+  Keep these models out of `artifacts/` on the server: the API serves any registered M4/M5,
+  and only logs a warning when they are synthetic. Locally, set
+  `UNMAPPED_ML_ARTIFACTS=<ml>/artifacts/smoke-synthetic` before training.
 - **Track B (the research run):** the same steps with your real annotated data.
 
 | Notebook | What it trains | Kaggle accelerator | Time (approx.) |
@@ -35,6 +38,18 @@ enables GPUs and internet in notebooks. You get about 30 GPU hours per week for 
 .venv\Scripts\unmapped-ml build-datasets --synthetic 6000
 ```
 
+### Track A+ — open real text (no account or key needed)
+
+Real text with weak labels for training. Dev and test stay synthetic until there is gold.
+```powershell
+# downloads: enwikivoyage-latest-pages-articles.xml.bz2 (dumps.wikimedia.org, 133 MB),
+# wikimedia/wikipedia 20231101.ur parquet (Hugging Face, 168 MB), UCI Roman Urdu zip (1.6 MB)
+pip install pyarrow
+python ..\pipelines\open_corpus.py --wikivoyage <voyage.xml.bz2> --urwiki <ur.parquet> --uci "<Roman Urdu DataSet.csv>" --out data\raw\posts_open.jsonl
+.venv\Scripts\unmapped-ml build-datasets --raw-posts data\raw\posts_open.jsonl --gazetteer data\gazetteer.csv --synthetic 6000
+.venv\Scripts\unmapped-ml labelstudio preannotate --posts data\raw\posts_open.jsonl --gazetteer data\gazetteer.csv --out data\raw\ls_tasks.json
+```
+
 ### Track B — real data
 
 1. **Collect posts.** Follow the rules in `Research/07-Ethics-Data-Collection.md`: public,
@@ -48,7 +63,7 @@ enables GPUs and internet in notebooks. You get about 30 GPU hours per week for 
    `{"id","source","text","author_hash","date","geotag","lang_hint","region"}`.
 2. **Pre-annotate** the posts so annotators correct labels instead of starting from scratch:
    ```powershell
-   .venv\Scripts\unmapped-ml labelstudio preannotate --posts data\raw\posts.jsonl --gazetteer data\gazetteer_seed.csv --out data\raw\ls_tasks.json
+   .venv\Scripts\unmapped-ml labelstudio preannotate --posts data\raw\posts.jsonl --gazetteer data\gazetteer.csv --out data\raw\ls_tasks.json
    ```
 3. **Annotate in Label Studio.**
    - Install and start it: `pip install label-studio`, then `label-studio start`.
@@ -88,6 +103,11 @@ On Kaggle, go to **Datasets → New Dataset**, upload `unmapped-ml-bundle.zip` a
 text. Kaggle extracts the zip by itself.
 
 To update the bundle later, open the dataset, choose **New Version** and upload the new zip.
+
+**No phone verification on Kaggle?** Use Google Colab instead: open colab.research.google.com,
+choose **File → Upload notebook → `ml/colab/unmapped_colab.ipynb`**, set **Runtime → Change runtime
+type → T4 GPU**, then **Runtime → Run all**. It asks for `unmapped-ml-bundle.zip`, trains all six
+models in one run and downloads `artifacts.zip`. Then continue with section 4.
 
 ## 3. Run a notebook
 
