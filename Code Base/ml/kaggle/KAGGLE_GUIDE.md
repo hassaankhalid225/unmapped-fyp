@@ -107,7 +107,8 @@ To update the bundle later, open the dataset, choose **New Version** and upload 
 **No phone verification on Kaggle?** Use Google Colab instead: open colab.research.google.com,
 choose **File → Upload notebook → `ml/colab/unmapped_colab.ipynb`**, set **Runtime → Change runtime
 type → T4 GPU**, then **Runtime → Run all**. It asks for `unmapped-ml-bundle.zip`, trains all six
-models in one run and downloads `artifacts.zip`. Then continue with section 4.
+models in one run and downloads `artifacts.zip`. The zip leaves out the checkpoints and fp32 ONNX
+files (about 5 GB); set `FULL = True` in the last cell to keep them. Then continue with section 4.
 
 ## 3. Run a notebook
 

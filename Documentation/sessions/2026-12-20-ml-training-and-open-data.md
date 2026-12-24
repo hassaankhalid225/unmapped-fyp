@@ -29,6 +29,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 13 | 2026-12-25 | Pause. How can this session continue in the cloud with its context? | Explained what moves and what stays on the laptop, and proposed a branch, a push and then the move. Not confirmed yet. |
 | 14 | 2026-12-25 | Log every session in the docs folder, in English, and make it a rule for all new sessions. | Created this session log and added the rule to `AGENTS.md` and `CLAUDE.md`. |
 | 15 | 2026-12-25 | Yes: commit, push, then move the session to the cloud. | Committed to `feat/ml-open-data-colab`, to be pushed and continued in a cloud session. |
+| 16 | 2026-12-25 | No new request: the session resumed in the cloud. | Checked the handoff, rehearsed every Colab training command on CPU, rebuilt the data and bundle in the cloud, and reduced the Colab download from about 5 GB to the int8 models. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -41,7 +42,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 | `ml/data/README.md` | Sources, licences and attribution. |
 | `ml/src/unmapped_ml/registry.py`, `ner/train.py`, `classifier/train.py`, `classifier/baseline.py` | Models not tested on purely gold data are registered as `synthetic: true`. |
 | `ml/tests/test_models.py` | Tests for that flag; the slow test no longer writes to the real registry. |
-| `ml/colab/unmapped_colab.ipynb` | New. Trains all six models on Colab. Not run yet. |
+| `ml/colab/unmapped_colab.ipynb` | New. Trains all six models on Colab. The last cell now leaves out checkpoints and fp32 ONNX unless `FULL = True`. Not run on Colab yet. |
 | `ml/kaggle/KAGGLE_GUIDE.md` | Open-data track, Colab option, warning about synthetic models on the server. |
 | `Documentation/sessions/`, `Documentation/00-README.md`, `AGENTS.md`, `CLAUDE.md` | Session log and its rule. |
 | `PROJECT-STATUS.md` | Status of the work above. |
@@ -58,15 +59,19 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - The resumed Urdu Wikipedia download was corrupt → downloaded again and checked against the published SHA-256.
 - The synthetic M2 task is trivial (baseline macro-F1 1.0) → open; it needs gold data.
 
+- `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook packs only the int8 models by default.
+
 ## Current state
-- **Datasets:** NER train 4,456 (648 weak, 3,808 synthetic); M2 train 3,524. Dev and test are fully synthetic, so no score may be reported.
-- **Checks:** ML tests gave 35 passed, 1 skipped on 2026-12-21.
+- **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
+- **To check after the Colab run:** `int8_argmax_agreement` in `m1_ner/onnx/export_info.json`. It was 0.71 on the barely trained model (one sentence). If it is still low after full training, download with `FULL = True` and use the fp32 model.
+- **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.
+- **Checks:** ML tests gave 35 passed, 1 skipped on the laptop (2026-12-21) and 34 passed, 2 skipped in the cloud, before PyTorch was installed there (2026-12-25).
 - **Not trained yet:** the real XLM-R versions of M1 and M2.
-- **Only on the laptop (git-ignored):** `ml/data/raw/`, `ml/data/processed/`, `ml/dist/unmapped-ml-bundle.zip`, `ml/artifacts/smoke-synthetic/`. A cloud session does not have them.
+- **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
 
 ## Next steps
 1. Open a pull request for `feat/ml-open-data-colab` (needs the user's approval; merging to `main` deploys).
-2. Run `ml/colab/unmapped_colab.ipynb` on a T4 GPU with the bundle from the laptop, and download `artifacts.zip`.
+2. Run `ml/colab/unmapped_colab.ipynb` on a T4 GPU with `unmapped-ml-bundle.zip`, and download `artifacts.zip`.
 3. Merge the results into `ml/artifacts/smoke-synthetic/`, not `ml/artifacts/`.
 4. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7).
 5. Rebuild the datasets with gold data, retrain, and only then deploy.
