@@ -30,6 +30,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 14 | 2026-12-25 | Log every session in the docs folder, in English, and make it a rule for all new sessions. | Created this session log and added the rule to `AGENTS.md` and `CLAUDE.md`. |
 | 15 | 2026-12-25 | Yes: commit, push, then move the session to the cloud. | Committed to `feat/ml-open-data-colab`, to be pushed and continued in a cloud session. |
 | 16 | 2026-12-25 | No new request: the session resumed in the cloud. | Checked the handoff, rehearsed every Colab training command on CPU, rebuilt the data and bundle in the cloud, and reduced the Colab download from about 5 GB to the int8 models. |
+| 17 | 2026-12-25 | Open Colab in the cloud browser and run it; the user offered the login of a spare account. | Declined the credentials; the cloud machine also cannot reach Google sign-in. Started the full M1 training on the cloud CPU instead (about 11 minutes per epoch), with M2 to follow. Output goes to `ml/artifacts/smoke-synthetic/`. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
