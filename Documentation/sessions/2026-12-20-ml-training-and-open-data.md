@@ -63,17 +63,18 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - The resumed Urdu Wikipedia download was corrupt → downloaded again and checked against the published SHA-256.
 - The synthetic M2 task is trivial (baseline macro-F1 1.0) → open; it needs gold data.
 
-- `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook packs only the int8 models by default.
+- `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook leaves out the checkpoints and fp32 ONNX by default (about 1 GB remains).
 - M4 received the current UTC time instead of the trip date → `build_matrix` takes the trip date at `ML_PLANNING_TIME`.
+- Full int8 M1 differed from the full-precision model on 18 of 60 real sentences (15 of 102 spans missed), although synthetic F1 stayed 0.999 → only the embedding table is quantised now: identical on all 60, 508 MB (`ml/src/unmapped_ml/onnx_utils.py`).
 - Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
 
 ## Current state
+- **M1 trained on the cloud CPU (2026-12-25):** 4 epochs, synthetic test F1 1.0 against 0.894 for the rules. The synthetic test is too easy; on real text M1 still misses obvious places (for example Butkara Stupa). `discover` runs with M1, the M2 baseline and M3, and M1 finds an Urdu mention that the rules miss. The synthetic M3 gives 0.0 credibility to all three sample candidates.
 - **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
 - **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
-- **To check after the Colab run:** `int8_argmax_agreement` in `m1_ner/onnx/export_info.json`. It was 0.71 on the barely trained model (one sentence). If it is still low after full training, download with `FULL = True` and use the fp32 model.
 - **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.
 - **Checks:** ML tests gave 35 passed, 1 skipped on the laptop (2026-12-21) and 34 passed, 2 skipped in the cloud, before PyTorch was installed there (2026-12-25).
-- **Not trained yet:** the real XLM-R versions of M1 and M2.
+- **Still training:** the XLM-R version of M2, on the cloud CPU.
 - **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
 
 ## Next steps

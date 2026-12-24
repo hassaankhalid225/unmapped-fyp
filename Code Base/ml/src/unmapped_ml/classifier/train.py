@@ -231,9 +231,9 @@ def export_onnx(model: HiddenSpotNet, tok, best_dir: Path, dst: Path, *, quantiz
     out = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).run(None, feeds)[0]
     info = {"parity_max_abs_diff": float(np.abs(out - ref).max())}
     if quantize:
-        from onnxruntime.quantization import QuantType, quantize_dynamic
+        from unmapped_ml.onnx_utils import quantize_embeddings
 
-        quantize_dynamic(str(path), str(dst / "model.int8.onnx"), weight_type=QuantType.QInt8)
+        quantize_embeddings(path, dst / "model.int8.onnx")
         info["int8"] = str(dst / "model.int8.onnx")
     return info
 
