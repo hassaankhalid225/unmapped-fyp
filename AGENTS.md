@@ -29,6 +29,7 @@ Source of truth for scope: `Documentation/01-PRD.md`. Source of truth for requir
 6. **Privacy.** Location sharing is opt-in, time-bound and revocable. Raw social-media author IDs are never stored. They are hashed (`Documentation/10-Security-Privacy.md`).
 7. **Tests with logic.** Planner, ML pre-processing and services need unit tests. UI needs at least widget smoke tests.
 8. **Update `PROJECT-STATUS.md`** when you start or finish a task.
+9. **Log every session** in `Documentation/sessions/`, local or cloud. Read the latest entry before you start. Keep one file per session, and after each request add the prompt and a compact summary of the response. English only: translate Urdu and Roman Urdu. No secrets or personal data. Format and rules: `Documentation/sessions/README.md`.
 
 ## 3. Repository map
 
@@ -123,6 +124,7 @@ make ml-train-ner                # see ml/README.md
 - [ ] API change reflected in `Documentation/05-API-Specification.md`.
 - [ ] DB change has a migration and is reflected in `Documentation/04-Database-Design.md`.
 - [ ] `PROJECT-STATUS.md` updated.
+- [ ] Session log updated (`Documentation/sessions/`).
 
 ## 9. Key documents
 
@@ -139,3 +141,4 @@ make ml-train-ner                # see ml/README.md
 | Labelling data | `Research/05-Dataset-Annotation-Guidelines.md` |
 | UI | `App Design/01-Design-System.md`, `App Design/04-Screen-Specs.md` |
 | Why a decision was made | `Documentation/adr/` |
+| What earlier sessions did | `Documentation/sessions/` |

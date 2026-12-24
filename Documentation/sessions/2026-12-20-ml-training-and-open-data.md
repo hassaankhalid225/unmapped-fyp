@@ -1,0 +1,72 @@
+# ML training and open data
+
+| | |
+|---|---|
+| **Started** | 2026-12-20 |
+| **Last updated** | 2026-12-25 |
+| **Environment** | Local (Windows laptop, no NVIDIA GPU) until 2026-12-25, then cloud |
+| **Branch / PR** | `feat/ml-open-data-colab` / none yet |
+| **Status** | In progress |
+
+## Goal
+Assess the project, then start training the ML models: get real data, prepare it, and train on a free cloud GPU.
+
+## Prompt log
+| # | Date | Request (in English) | Response (summary) |
+|---|---|---|---|
+| 1 | 2026-12-20 | Read all files and documents. Report what works, what is left and how many models need training, then start the training work. Reply in English. | Reviewed the project. Six models: M1, M2, M3, M3b, M4, M5. Ran the synthetic smoke training on CPU and fixed two registry problems. |
+| 2 | 2026-12-20 | How much is left? | Reported session and project progress. |
+| 3 | 2026-12-20 | What are the model names and data sizes? | Gave a table of the six models, base architectures and dataset sizes. |
+| 4 | 2026-12-20 | Should this system use RAG? | Not for the core system. Possible later as a chatbot over verified data, or as a paper baseline. |
+| 5 | 2026-12-20 | How much of the model-training work is left? | Estimated 75–80%, mainly real data, annotation and GPU runs. |
+| 6 | 2026-12-20 | Research and find real posts, prepare the data, then explain Kaggle training step by step. | Did not scrape social media (ethics plan, site terms). Collected 658 openly licensed snippets and 845 OpenStreetMap places, rebuilt the datasets and the bundle, and wrote the steps. |
+| 7 | 2026-12-21 | Explain what to do in the Kaggle notebook (screenshot). | Import the ready notebook, attach the dataset, turn on GPU and internet, run all. |
+| 8 | 2026-12-21 | Kaggle shows a "permission denied" error for internet (screenshot). | Cause given: the account is not phone-verified. The dataset was also not attached. |
+| 9 | 2026-12-21 | Phone verification fails. Is there another way? | Created a Google Colab notebook that trains all six models in one run. |
+| 10 | 2026-12-25 | Does this code need a GPU? | Only M1 and M2. The code uses a GPU automatically when one is available. |
+| 11 | 2026-12-25 | Is there anything better than Colab or Kaggle? | Compared RunPod, Lightning AI, Modal and paid Colab. Free Colab is enough for this data size; RunPod is the fallback. |
+| 12 | 2026-12-25 | Should I use Colab, and can you run it for me? | Yes. Opened Colab in the app's browser; waiting for the user to sign in to Google. |
+| 13 | 2026-12-25 | Pause. How can this session continue in the cloud with its context? | Explained what moves and what stays on the laptop, and proposed a branch, a push and then the move. Not confirmed yet. |
+| 14 | 2026-12-25 | Log every session in the docs folder, in English, and make it a rule for all new sessions. | Created this session log and added the rule to `AGENTS.md` and `CLAUDE.md`. |
+| 15 | 2026-12-25 | Yes: commit, push, then move the session to the cloud. | Committed to `feat/ml-open-data-colab`, to be pushed and continued in a cloud session. |
+
+## Changes
+On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
+
+| File | Change |
+|---|---|
+| `pipelines/open_corpus.py` | New. Builds real posts from Wikivoyage, Urdu Wikipedia and the UCI Roman Urdu set. |
+| `pipelines/osm_gazetteer.py` | Sends a User-Agent; Overpass returned 406 without one. |
+| `ml/data/gazetteer.csv` | New. 872 places (27 seed, 845 OpenStreetMap). |
+| `ml/data/README.md` | Sources, licences and attribution. |
+| `ml/src/unmapped_ml/registry.py`, `ner/train.py`, `classifier/train.py`, `classifier/baseline.py` | Models not tested on purely gold data are registered as `synthetic: true`. |
+| `ml/tests/test_models.py` | Tests for that flag; the slow test no longer writes to the real registry. |
+| `ml/colab/unmapped_colab.ipynb` | New. Trains all six models on Colab. Not run yet. |
+| `ml/kaggle/KAGGLE_GUIDE.md` | Open-data track, Colab option, warning about synthetic models on the server. |
+| `Documentation/sessions/`, `Documentation/00-README.md`, `AGENTS.md`, `CLAUDE.md` | Session log and its rule. |
+| `PROJECT-STATUS.md` | Status of the work above. |
+
+## Decisions
+- **No social-media scraping.** `Research/07-Ethics-Data-Collection.md` requires supervisor sign-off first. Openly licensed text is used meanwhile and must be reported as a separate source.
+- **Machine labels stay "weak"** until a person corrects them in Label Studio. They are never called gold.
+- **Colab instead of Kaggle**, because Kaggle phone verification fails.
+- **Synthetic models stay out of `ml/artifacts/`** on the server, because the API serves any registered M4/M5.
+- **No direct push to `main`:** it deploys to the VPS. Use a branch and a pull request.
+
+## Problems and fixes
+- Place names that are also ordinary words or a country ("Kalam", "Bahrain", "مری") mislabelled text → they count only with an unambiguous regional name or on a page about the region.
+- The resumed Urdu Wikipedia download was corrupt → downloaded again and checked against the published SHA-256.
+- The synthetic M2 task is trivial (baseline macro-F1 1.0) → open; it needs gold data.
+
+## Current state
+- **Datasets:** NER train 4,456 (648 weak, 3,808 synthetic); M2 train 3,524. Dev and test are fully synthetic, so no score may be reported.
+- **Checks:** ML tests gave 35 passed, 1 skipped on 2026-12-21.
+- **Not trained yet:** the real XLM-R versions of M1 and M2.
+- **Only on the laptop (git-ignored):** `ml/data/raw/`, `ml/data/processed/`, `ml/dist/unmapped-ml-bundle.zip`, `ml/artifacts/smoke-synthetic/`. A cloud session does not have them.
+
+## Next steps
+1. Open a pull request for `feat/ml-open-data-colab` (needs the user's approval; merging to `main` deploys).
+2. Run `ml/colab/unmapped_colab.ipynb` on a T4 GPU with the bundle from the laptop, and download `artifacts.zip`.
+3. Merge the results into `ml/artifacts/smoke-synthetic/`, not `ml/artifacts/`.
+4. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7).
+5. Rebuild the datasets with gold data, retrain, and only then deploy.

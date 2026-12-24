@@ -19,5 +19,6 @@
 | 15 | [Risk Register](15-Risk-Register.md) | team, supervisor | risks, owners, mitigations |
 | 16 | [Glossary](16-Glossary.md) | everyone | terms |
 | — | [ADRs](adr/) | devs | why each major decision was made |
+| — | [Session log](sessions/README.md) | everyone, AI agents | prompts, responses and decisions of each working session |
 
 Research material lives in `../Research/`; UI/UX in `../App Design/`.
