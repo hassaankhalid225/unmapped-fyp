@@ -33,6 +33,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 17 | 2026-12-25 | Open Colab in the cloud browser and run it; the user offered the login of a spare account. | Declined the credentials; the cloud machine also cannot reach Google sign-in. Started the full M1 training on the cloud CPU instead (about 11 minutes per epoch), with M2 to follow. Output goes to `ml/artifacts/smoke-synthetic/`. |
 | 18 | 2026-12-25 | Will you do all the training, accuracy checks and app integration yourself? | Yes, except real data (needs supervisor sign-off and annotators) and going live (needs the user's approval). |
 | 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
+| 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. Discovery with the trained M2 is still to do. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -66,6 +67,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook leaves out the checkpoints and fp32 ONNX by default (about 1 GB remains).
 - M4 received the current UTC time instead of the trip date → `build_matrix` takes the trip date at `ML_PLANNING_TIME`.
 - Full int8 M1 differed from the full-precision model on 18 of 60 real sentences (15 of 102 spans missed), although synthetic F1 stayed 0.999 → only the embedding table is quantised now: identical on all 60, 508 MB (`ml/src/unmapped_ml/onnx_utils.py`).
+- Importing discovery candidates failed with trained models, because their version text is longer than the 40 characters of `spot_candidates.model_version` → migration `d5f9b2e3a4c8` (200 characters), and M1/M2 now record the exact training run.
 - Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
 
 ## Current state
