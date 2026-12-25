@@ -33,7 +33,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 17 | 2026-12-25 | Open Colab in the cloud browser and run it; the user offered the login of a spare account. | Declined the credentials; the cloud machine also cannot reach Google sign-in. Started the full M1 training on the cloud CPU instead (about 11 minutes per epoch), with M2 to follow. Output goes to `ml/artifacts/smoke-synthetic/`. |
 | 18 | 2026-12-25 | Will you do all the training, accuracy checks and app integration yourself? | Yes, except real data (needs supervisor sign-off and annotators) and going live (needs the user's approval). |
 | 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
-| 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. Discovery with the trained M2 is still to do. |
+| 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. M2 then finished; discovery and import were tested with M1, M2 and M3, and the models were sent to the user as three zip files. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -76,12 +76,14 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
 - **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.
 - **Checks:** ML tests gave 35 passed, 1 skipped on the laptop (2026-12-21) and 34 passed, 2 skipped in the cloud, before PyTorch was installed there (2026-12-25).
-- **Still training:** the XLM-R version of M2, on the cloud CPU.
+- **M2 trained on the cloud CPU (2026-12-25):** 5 epochs, synthetic test macro-F1 0.994, slightly below its TF-IDF baseline (1.0). The int8-embedding file gives the same label as the full model on 99 of 99 real mentions (the old full int8: 92).
+- **All six models are trained on synthetic (plus weak) data** and registered as synthetic in `ml/artifacts/smoke-synthetic/`. The cloud copy is temporary; the user has the zip files.
+- **Discovery test (M1 + M2 + M3):** 3 candidates from the 5 sample posts and 42 from the 658 real snippets. All 45 were imported into a test database and appear in the admin queue as `new`; none is published. Quality is low: by a quick reading about a third are real, relevant places. Typical errors are ordinary phrases ("Entry Point", "Aunty Hill") and wrong locations (Nanga Parbat placed near Miranjani). The snippets were also in the M1/M2 training set, so this is not an evaluation.
+- **M3 gives every candidate about 0.0 credibility**, so it cannot rank the queue. Its synthetic training data expects many mentions, tight geotags and check-ins, which new spots do not have.
 - **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
 
 ## Next steps
-1. Open a pull request for `feat/ml-open-data-colab` (needs the user's approval; merging to `main` deploys).
-2. Run `ml/colab/unmapped_colab.ipynb` on a T4 GPU with `unmapped-ml-bundle.zip`, and download `artifacts.zip`.
-3. Merge the results into `ml/artifacts/smoke-synthetic/`, not `ml/artifacts/`.
-4. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7).
-5. Rebuild the datasets with gold data, retrain, and only then deploy.
+1. Open a pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
+2. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
+3. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
+4. Rebuild the datasets with gold data, retrain, and only then deploy. CPU training in the cloud takes about 45 minutes for M1 and 60 for M2; Colab is optional.

@@ -5,14 +5,15 @@ _Last updated: 2026-12-25 · Update this file when you start or finish a task (A
 ## ✅ Verified locally (2026-12-20, branch `feat/ml-open-data-colab`, not yet merged)
 Model training, Track A (synthetic smoke run). **No model is trained on real data yet; none of these numbers may be reported.**
 - **Trained on CPU** into `ml/artifacts/smoke-synthetic/` (git-ignored, not read by the API): M3, M3b, M4, M5 and the M2 TF-IDF baseline. The M1 rule baseline was evaluated too.
-- **M1 and M2 transformers**: the code path (train → ONNX int8 → registry) passes with a tiny model. XLM-R itself still needs a Kaggle GPU; this laptop has none. Bundle: `ml/dist/unmapped-ml-bundle.zip`.
+- **M1 and M2 transformers**: the code path (train → ONNX int8 → registry) passes with a tiny model. XLM-R was trained later in the cloud (see below). Bundle: `ml/dist/unmapped-ml-bundle.zip`.
 - **Fix**: M1, M2 and the M2 baseline now record `synthetic: true` in the registry unless the test set is all gold. Before, a synthetic run looked like a real one.
 - **Fix**: the `RUN_SLOW=1` test no longer overwrites the real `m1_ner` registry entry.
 - **Real open data (2026-12-21)**: `pipelines/open_corpus.py` built 658 real snippets from English Wikivoyage (157), Urdu Wikipedia (197) and the UCI Roman Urdu corpus (304); they are in the M1/M2 training set as weak labels. `ml/data/gazetteer.csv` grew from 27 to 872 places (OpenStreetMap). `ml/data/raw/ls_tasks.json` holds 658 pre-labelled Label Studio tasks. None of this is social media, and none of it is gold yet.
 - **Fix**: `pipelines/osm_gazetteer.py` sends a User-Agent (Overpass returned 406 without one).
-- **Colab (2026-12-21)**: `ml/colab/unmapped_colab.ipynb` trains all six models without a Kaggle account (Kaggle phone verification fails). Its training commands were rehearsed on CPU on 2026-12-25, including the real XLM-R on 64 rows; the full GPU run is still to do.
+- **Colab (2026-12-21)**: `ml/colab/unmapped_colab.ipynb` trains all six models without a Kaggle account (Kaggle phone verification fails). Its training commands were rehearsed on CPU on 2026-12-25, including the real XLM-R on 64 rows; a Colab run is no longer needed.
 - **Fix (2026-12-25)**: M4 in the API used the current time instead of the trip date, and cached travel times survived a model change. Both fixed; API tests give 136 passed, 9 skipped, with the trained M4/M5 and with the fallbacks. The synthetic M4 must not be deployed: it shortens January drives.
 - **Fix (2026-12-25)**: discovery candidates from trained models can be imported again (migration `d5f9b2e3a4c8`, not yet run on the VPS). API tests against a real PostGIS database: 146 passed, 0 skipped.
+- **All six models trained (2026-12-25)** on synthetic plus weak data, on the cloud CPU; no Kaggle or Colab needed. Discovery → import → admin queue works end to end with M1, M2 and M3, but about two thirds of the 42 candidates from real text are wrong or irrelevant, and M3 scores them all 0. Demo only: real data is needed before deploying or reporting.
 - **Session log (2026-12-25)**: every session is now recorded in `Documentation/sessions/` (AGENTS.md §2.9).
 - **Finding**: the synthetic M2 task is trivial (baseline macro-F1 1.0, because `osm_match_score` alone separates hidden from known), so it only proves the plumbing works.
 

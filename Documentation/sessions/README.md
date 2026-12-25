@@ -11,7 +11,7 @@ explain how it got there.
 
 | Date | Session | Outcome | Status |
 |---|---|---|---|
-| 2026-12-20 | [ML training and open data](2026-12-20-ml-training-and-open-data.md) | 658 real snippets and 872 places collected; Kaggle and Colab notebooks ready; M1/M2 GPU training not run yet | In progress |
+| 2026-12-20 | [ML training and open data](2026-12-20-ml-training-and-open-data.md) | All six models trained on synthetic plus weak data; discovery and API integration tested; real annotated data still needed | In progress |
 
 Sessions before 2026-12-20 are not logged here. See `PROJECT-STATUS.md` and the git history.
 
