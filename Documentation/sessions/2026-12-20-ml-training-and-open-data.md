@@ -35,6 +35,8 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
 | 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. M2 then finished; discovery and import were tested with M1, M2 and M3, and the models were sent to the user (M1 and M2 as split zip parts). |
 | 21 | 2026-12-25 | Yes, open the pull request; do all the work yourself. | Opened a pull request to `main` without merging it, and watched its checks. Supervisor sign-off, human labels and field data cannot be done by the assistant. |
+| 22 | 2026-12-25 | Is all the work done? | No. Listed what waits for the user (billing, sign-off, labels, field data, merge) and for the assistant. |
+| 23 | 2026-12-25 | Do all the work that is left for you. | Wrote the supervisor approval request and the paper draft (results blank), and built a labelling kit from the 658 open snippets. Labels are now mandatory in the form and in the export. CI re-run failed again because of GitHub billing. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -71,6 +73,9 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - Importing discovery candidates failed with trained models, because their version text is longer than the 40 characters of `spot_candidates.model_version` → migration `d5f9b2e3a4c8` (200 characters), and M1/M2 now record the exact training run.
 - Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
 
+- The Label Studio export turned an unanswered hidden/known question into the label "hidden" → the form now requires an answer, and the gold export stops and lists such tasks.
+- All CI jobs on pull request #2 fail without starting (GitHub billing or spending limit) → open; only the account owner can fix it. The API and ML steps pass locally on Python 3.12.
+
 ## Current state
 - **M1 trained on the cloud CPU (2026-12-25):** 4 epochs, synthetic test F1 1.0 against 0.894 for the rules. The synthetic test is too easy; on real text M1 still misses obvious places (for example Butkara Stupa). `discover` runs with M1, the M2 baseline and M3, and M1 finds an Urdu mention that the rules miss. The synthetic M3 gives 0.0 credibility to all three sample candidates.
 - **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
@@ -85,6 +90,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 
 ## Next steps
 1. Review and merge the open pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
-2. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
-3. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
-4. Rebuild the datasets with gold data, retrain, and only then deploy. CPU training in the cloud takes about 45 minutes for M1 and 60 for M2; Colab is optional.
+2. Send `Research/09-Supervisor-Approval-Request.md`. Meanwhile two people can practise on the kit from `ml/scripts/make_annotation_kit.py`.
+3. After sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
+4. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
+5. Rebuild the datasets with gold data, retrain, and only then deploy. CPU training in the cloud takes about 45 minutes for M1 and 60 for M2; Colab is optional.

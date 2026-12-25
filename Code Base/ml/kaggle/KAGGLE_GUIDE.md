@@ -65,7 +65,8 @@ python ..\pipelines\open_corpus.py --wikivoyage <voyage.xml.bz2> --urwiki <ur.pa
    ```powershell
    .venv\Scripts\unmapped-ml labelstudio preannotate --posts data\raw\posts.jsonl --gazetteer data\gazetteer.csv --out data\raw\ls_tasks.json
    ```
-3. **Annotate in Label Studio.**
+3. **Annotate in Label Studio.** `python scripts/make_annotation_kit.py --posts data\raw\posts.jsonl` makes
+   the files for both annotators; follow `annotation/HOW_TO_LABEL.md`.
    - Install and start it: `pip install label-studio`, then `label-studio start`.
    - Create a project and paste `annotation/label_studio_ner.xml` as the labelling config.
    - Import `ls_tasks.json`.

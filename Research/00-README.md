@@ -10,4 +10,6 @@
 | [06-Experiment-Plan.md](06-Experiment-Plan.md) | baselines, metrics, ablations, field validation |
 | [07-Ethics-Data-Collection.md](07-Ethics-Data-Collection.md) | what we may / may not collect |
 | [08-Supervisor-Presentation-Notes.md](08-Supervisor-Presentation-Notes.md) | talking points and likely questions |
+| [09-Supervisor-Approval-Request.md](09-Supervisor-Approval-Request.md) | message and form to approve data collection |
+| [10-Paper-Draft.md](10-Paper-Draft.md) | Paper 1 draft v0.1; all results still blank |
 | [references.bib](references.bib) | BibTeX |

@@ -80,6 +80,30 @@ def export_to_annotated(tasks: list[dict[str, Any]], *, all_annotators: bool = F
     return out
 
 
+def unanswered_places(tasks: list[dict[str, Any]]) -> list[str]:
+    """Ids of tasks whose exported annotation has a PLACE without a hidden/known/not_a_place
+    or worthy answer. The converter fills defaults, which must never become gold labels."""
+    bad = []
+    for t in tasks:
+        anns = [a for a in t.get("annotations", []) if not a.get("was_cancelled")]
+        if not anns:
+            continue
+        ann = max(anns, key=lambda a: a.get("updated_at") or a.get("created_at") or "")
+        res = ann.get("result", [])
+        places = {
+            r.get("id")
+            for r in res
+            if r.get("from_name") == SPAN_FROM and "PLACE" in r.get("value", {}).get("labels", [])
+        }
+        answered = [
+            {r.get("id") for r in res if r.get("from_name") == q and r.get("value", {}).get("choices")}
+            for q in ("hidden", "worthy")
+        ]
+        if places - (answered[0] & answered[1]):
+            bad.append(str(t.get("data", {}).get("id", t.get("id"))))
+    return bad
+
+
 def to_ls_tasks(posts: list[dict[str, Any]], gaz: Gazetteer, model_version: str = "weak-lf-v1") -> list[dict]:
     tasks = []
     for p in posts:
@@ -113,6 +137,11 @@ def main() -> None:
     a = ap.parse_args()
     if a.cmd == "export":
         tasks = json.loads(Path(a.ls_json).read_text(encoding="utf-8"))
+        if not a.all_annotators and (bad := unanswered_places(tasks)):
+            raise SystemExit(
+                f"{len(bad)} tasks have a PLACE without a hidden/worthy answer; fix them in Label Studio "
+                f"and export again: {', '.join(bad[:20])}"
+            )
         n = write_jsonl(export_to_annotated(tasks, all_annotators=a.all_annotators), a.out)
         print(f"wrote {n} annotated posts -> {a.out}")
     else:

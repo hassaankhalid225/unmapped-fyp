@@ -14,6 +14,7 @@ Model training, Track A (synthetic smoke run). **No model is trained on real dat
 - **Fix (2026-12-25)**: M4 in the API used the current time instead of the trip date, and cached travel times survived a model change. Both fixed; API tests give 136 passed, 9 skipped, with the trained M4/M5 and with the fallbacks. The synthetic M4 must not be deployed: it shortens January drives.
 - **Fix (2026-12-25)**: discovery candidates from trained models can be imported again (migration `d5f9b2e3a4c8`, not yet run on the VPS). API tests against a real PostGIS database: 146 passed, 0 skipped.
 - **All six models trained (2026-12-25)** on synthetic plus weak data, on the cloud CPU; no Kaggle or Colab needed. Discovery → import → admin queue works end to end with M1, M2 and M3, but about two thirds of the 42 candidates from real text are wrong or irrelevant, and M3 scores them all 0. Demo only: real data is needed before deploying or reporting.
+- **Ready for real data (2026-12-25)**: supervisor approval request (`Research/09`), paper draft with blank results (`Research/10`) and a labelling kit for two annotators (`ml/scripts/make_annotation_kit.py`). The baselines BiLSTM-CRF and zero-shot LLM (experiment E1) are not built yet.
 - **Session log (2026-12-25)**: every session is now recorded in `Documentation/sessions/` (AGENTS.md §2.9).
 - **Finding**: the synthetic M2 task is trivial (baseline macro-F1 1.0, because `osm_match_score` alone separates hidden from known), so it only proves the plumbing works.
 

@@ -4,7 +4,7 @@ import json
 
 from unmapped_ml.data.agreement import agreement
 from unmapped_ml.data.build import build, weak_annotate
-from unmapped_ml.data.labelstudio import export_to_annotated, to_ls_tasks
+from unmapped_ml.data.labelstudio import export_to_annotated, to_ls_tasks, unanswered_places
 from unmapped_ml.data.scripts import detect_script
 from unmapped_ml.data.splits import assign_splits, region_holdout
 from unmapped_ml.data.synthetic import Generator
@@ -180,3 +180,15 @@ def test_build_keeps_weak_and_synthetic_out_of_gold_test(tmp_path):
     assert {"weak", "synthetic", "gold"} <= set(stats["ner"]["train"]["by_source"])
     m2 = [json.loads(line) for line in (tmp_path / "m2_train.jsonl").read_text(encoding="utf-8").splitlines()]
     assert m2 and len(m2[0]["tabular"]) == 9 and "[" in m2[0]["context"]
+
+
+def test_unanswered_place_is_reported_before_it_becomes_gold():
+    label = {"id": "r", "from_name": "ner", "value": {"start": 0, "end": 10, "labels": ["PLACE"]}}
+    hidden = {"id": "r", "from_name": "hidden", "value": {"choices": ["known"]}}
+    worthy = {"id": "r", "from_name": "worthy", "value": {"choices": ["tourist_worthy"]}}
+
+    def task(tid: str, result: list) -> dict:
+        return {"data": {"id": tid, "text": "Zero Point"}, "annotations": [{"result": result}]}
+
+    tasks = [task("ok", [label, hidden, worthy]), task("bad", [label, worthy]), task("empty", [])]
+    assert unanswered_places(tasks) == ["bad"]
