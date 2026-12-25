@@ -5,7 +5,7 @@
 | **Started** | 2026-12-20 |
 | **Last updated** | 2026-12-25 |
 | **Environment** | Local (Windows laptop, no NVIDIA GPU) until 2026-12-25, then cloud |
-| **Branch / PR** | `feat/ml-open-data-colab` / none yet |
+| **Branch / PR** | `feat/ml-open-data-colab-ty5gyu` / open, not merged |
 | **Status** | In progress |
 
 ## Goal
@@ -34,6 +34,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 18 | 2026-12-25 | Will you do all the training, accuracy checks and app integration yourself? | Yes, except real data (needs supervisor sign-off and annotators) and going live (needs the user's approval). |
 | 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
 | 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. M2 then finished; discovery and import were tested with M1, M2 and M3, and the models were sent to the user (M1 and M2 as split zip parts). |
+| 21 | 2026-12-25 | Yes, open the pull request; do all the work yourself. | Opened a pull request to `main` without merging it, and watched its checks. Supervisor sign-off, human labels and field data cannot be done by the assistant. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -83,7 +84,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
 
 ## Next steps
-1. Open a pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
+1. Review and merge the open pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
 2. Get supervisor sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
 3. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
 4. Rebuild the datasets with gold data, retrain, and only then deploy. CPU training in the cloud takes about 45 minutes for M1 and 60 for M2; Colab is optional.
