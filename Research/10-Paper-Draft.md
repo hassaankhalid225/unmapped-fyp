@@ -146,7 +146,9 @@ moderation queue; it does not approve places.
 | E6 | Are the surfaced places real? | full pipeline | % real and reachable, % not on Google Maps or OSM |
 
 We report the mean and standard deviation over three seeds and test differences with a paired
-bootstrap. We also train on Swat and test on Galiyat to measure transfer to a new region.
+bootstrap. The BiLSTM-CRF has a character CNN and is trained from scratch with the same data, label
+weights and CRF as M1. The language model receives the annotation rules in its prompt and returns
+phrases with labels; phrases that do not occur in the post are discarded. We also train on Swat and test on Galiyat to measure transfer to a new region.
 
 ## 6. Results
 > Do not write this section before the gold test set exists.
@@ -154,6 +156,9 @@ bootstrap. We also train on Swat and test on Galiyat to measure transfer to a ne
 | System | P | R | F1 | F1 Urdu | F1 Roman Urdu | F1 mixed |
 |---|---|---|---|---|---|---|
 | Rules | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
+| BiLSTM-CRF | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
+| LLM, zero-shot | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
+| LLM, 5-shot | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
 | mBERT | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
 | MuRIL | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
 | XLM-R + CRF | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
@@ -186,7 +191,7 @@ study places, not people: no profile is built and the released data contains has
 | Item | Depends on |
 |---|---|
 | Section 3 numbers, κ | supervisor approval, collection, two annotators |
-| E1, E2, E3 | gold test set; BiLSTM-CRF and LLM baselines still have to be built |
+| E1, E2, E3 | gold test set; choice of the LLM (all baselines are built) |
 | E4, E6 | GPS positions and field checks |
 | E5 | moderated and field-verified candidates |
 | [CITE] entries | reading, then `references.bib` |

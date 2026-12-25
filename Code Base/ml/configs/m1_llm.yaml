@@ -1,0 +1,17 @@
+# M1 baseline (Research/06, E1): zero-shot and few-shot LLM. Nothing is trained.
+labels: [PLACE, ANCHOR, ROUTE_HINT]
+data:
+  train: data/processed/ner_train.jsonl   # few-shot examples come from here, never from dev/test
+  test: data/processed/ner_test.jsonl
+backend: local                            # local = Hugging Face model on this machine | api
+local:
+  model: Qwen/Qwen2.5-1.5B-Instruct       # small enough for a CPU; use a larger one on a GPU
+  max_new_tokens: 400
+api:                                      # any OpenAI-compatible endpoint; key in LLM_API_KEY
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai
+  model: ""                               # set with --model
+  max_new_tokens: 2000                    # reasoning models spend part of this before they answer
+  timeout_s: 60
+  max_retries: 5
+seed: 42
+output_dir: artifacts/baselines/llm

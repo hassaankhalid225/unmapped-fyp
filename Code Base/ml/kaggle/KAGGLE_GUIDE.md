@@ -92,6 +92,17 @@ python ..\pipelines\open_corpus.py --wikivoyage <voyage.xml.bz2> --urwiki <ur.pa
    - `visits.csv` (M5): check-in dwell times and the post-trip survey. Columns are
      `visit_duration/features.py` FEATURES plus `minutes` and `place_id`.
 
+7. **Run the paper baselines** (experiment E1) once the gold test set exists:
+   ```powershell
+   .venv\Scripts\unmapped-ml train-ner-bilstm --seed 42 --output-dir artifacts/baselines/bilstm_crf_s42   # repeat for 43 and 44
+   .venv\Scripts\unmapped-ml eval-ner-llm --shots 0          # free local model; repeat with --shots 5
+   $env:LLM_API_KEY = "..."
+   .venv\Scripts\unmapped-ml eval-ner-llm --backend api --model <model id> --shots 0 --allow-upload
+   ```
+   Reports go to `artifacts/baselines/`. The `api` backend works with any OpenAI-compatible service
+   (default: Gemini) and sends post text to that company, so the approved data plan must allow it.
+   The default local model is small; for the paper, also run a stronger one.
+
 ## 2. Make the bundle and upload it to Kaggle
 
 ```powershell

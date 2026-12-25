@@ -37,6 +37,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 21 | 2026-12-25 | Yes, open the pull request; do all the work yourself. | Opened a pull request to `main` without merging it, and watched its checks. Supervisor sign-off, human labels and field data cannot be done by the assistant. |
 | 22 | 2026-12-25 | Is all the work done? | No. Listed what waits for the user (billing, sign-off, labels, field data, merge) and for the assistant. |
 | 23 | 2026-12-25 | Do all the work that is left for you. | Wrote the supervisor approval request and the paper draft (results blank), and built a labelling kit from the 658 open snippets. Labels are now mandatory in the form and in the export. CI re-run failed again because of GitHub billing. |
+| 24 | 2026-12-25 | Build the BiLSTM-CRF and zero-shot models too. | Built both E1 baselines with configs, commands and tests. Smoke runs on synthetic data worked: BiLSTM-CRF F1 0.9996; Qwen2.5-1.5B zero-shot 0.50 (20 posts) and 5-shot 0.66 (12 posts). None may be reported. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -75,8 +76,10 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 
 - The Label Studio export turned an unanswered hidden/known question into the label "hidden" → the form now requires an answer, and the gold export stops and lists such tasks.
 - All CI jobs on pull request #2 fail without starting (GitHub billing or spending limit) → open; only the account owner can fix it. The API and ML steps pass locally on Python 3.12.
+- A discovery test failed when trained models were installed, because it expects the rule fallbacks → `ml/tests/conftest.py` points the tests at an empty artifacts folder.
 
 ## Current state
+- **M1 baselines (2026-12-25):** `train-ner-bilstm` and `eval-ner-llm` (local model or OpenAI-compatible API) write the same report files as M1 to `artifacts/baselines/`. They are not registered, so the app never serves them. The API mode was tested only against a mock server; it needs a key and `--allow-upload`.
 - **M1 trained on the cloud CPU (2026-12-25):** 4 epochs, synthetic test F1 1.0 against 0.894 for the rules. The synthetic test is too easy; on real text M1 still misses obvious places (for example Butkara Stupa). `discover` runs with M1, the M2 baseline and M3, and M1 finds an Urdu mention that the rules miss. The synthetic M3 gives 0.0 credibility to all three sample candidates.
 - **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
 - **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.

@@ -1,0 +1,23 @@
+# M1 baseline (Research/06, E1): BiLSTM-CRF trained from scratch. Same data, splits and scoring as M1.
+labels: [O, B-PLACE, I-PLACE, B-ANCHOR, I-ANCHOR, B-ROUTE_HINT, I-ROUTE_HINT]
+data:
+  train: data/processed/ner_train.jsonl
+  dev: data/processed/ner_dev.jsonl
+  test: data/processed/ner_test.jsonl
+source_weights: {gold: 1.0, synthetic: 0.5, weak: 0.3}   # keep equal to m1_ner.yaml
+model:
+  word_dim: 100
+  char_dim: 30
+  char_filters: 50        # character CNN: helps with Roman-Urdu spelling variants
+  hidden: 200             # per direction
+  dropout: 0.5
+  min_word_freq: 2        # rarer words become <unk>; the character CNN still sees them
+train:
+  learning_rate: 1.0e-3
+  batch_size: 32
+  epochs: 30
+  weight_decay: 1.0e-5
+  max_grad_norm: 5.0
+  early_stopping_patience: 4
+  seed: 42
+output_dir: artifacts/baselines/bilstm_crf
