@@ -5,14 +5,14 @@ import { Database } from "lucide-react";
 interface PageHeaderProps {
   title: string;
   description: string;
-  isDemoData?: boolean;
+  badge?: string;
   actions?: React.ReactNode;
 }
 
 export function PageHeader({
   title,
   description,
-  isDemoData = true,
+  badge = "LIVE DATABASE",
   actions,
 }: PageHeaderProps) {
   return (
@@ -22,12 +22,10 @@ export function PageHeader({
           <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             {title}
           </h1>
-          {isDemoData && (
-            <Badge variant="demo" className="gap-1 font-mono text-[10px]">
-              <Database className="h-3 w-3" />
-              DEMO DATA · LOCAL STORE
-            </Badge>
-          )}
+          <Badge variant="demo" className="gap-1 font-mono text-[10px]">
+            <Database className="h-3 w-3" />
+            {badge}
+          </Badge>
         </div>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>

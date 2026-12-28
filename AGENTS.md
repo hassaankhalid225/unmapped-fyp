@@ -89,7 +89,7 @@ Code Base/
 3. Expose state with Riverpod providers. Screens are thin and widgets are small and reusable.
 4. Strings go in `app_strings.dart`. Never use hardcoded `Color(0x…)`. Use `AppColors` / `Theme.of(context)`.
 
-**Admin (Next.js):** a demo prototype with no login, on sample data in the browser. Add a page under `src/app/(admin)/<feature>/page.tsx` and a nav item in `src/lib/constants.ts`. Never connect it to the live backend before a login is added.
+**Admin (Next.js):** connected to the backend, with login (admin and moderator only). Add a page under `src/app/(admin)/<feature>/page.tsx` and a nav item in `src/lib/constants.ts`. Data goes through the store (`components/providers/admin-store-provider.tsx`) and is mapped in `src/lib/panel-state.ts`; browser code never holds a token. Backend side: `app/modules/panel/`; details without a column of their own go in `admin_records`.
 
 ## 6. Commands
 

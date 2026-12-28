@@ -18,7 +18,7 @@ class VerificationRepository:
         stmt = (
             select(Review, User.full_name)
             .outerjoin(User, User.id == Review.user_id)
-            .where(Review.place_id == place_id)
+            .where(Review.place_id == place_id, ~Review.is_hidden)
         )
         if before_id is not None:
             stmt = stmt.where(Review.id < before_id)

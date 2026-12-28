@@ -28,7 +28,7 @@ from app.core.security import hash_password
 from app.db.geo import wkt_point
 from app.db.session import SessionLocal
 from app.modules.bookings.models import Experience, Guide
-from app.modules.places.models import Place, PlacePhoto
+from app.modules.places.models import Place, PlaceAlias, PlacePhoto
 from app.modules.regions.models import Region
 from app.modules.users.models import User, UserPreferences
 from app.modules.verification.service import slugify
@@ -163,7 +163,10 @@ async def seed(admin_email: str, admin_password: str) -> None:
 
         added = 0
         for p in places:
-            if await s.scalar(select(Place.id).where(Place.name == p["name"])):
+            renamed = select(PlaceAlias.place_id).where(PlaceAlias.alias == p["name"])
+            if await s.scalar(
+                select(Place.id).where((Place.name == p["name"]) | Place.id.in_(renamed)).limit(1)
+            ):
                 continue
             s.add(
                 Place(

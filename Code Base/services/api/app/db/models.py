@@ -5,6 +5,7 @@ from app.modules.admin.models import AuditLog  # noqa: F401
 from app.modules.bookings.models import Booking, Experience, Guide  # noqa: F401
 from app.modules.expenses.models import TripExpense, TripExpenseShare  # noqa: F401
 from app.modules.hazards.models import HazardAlert  # noqa: F401
+from app.modules.panel.models import AdminRecord  # noqa: F401
 from app.modules.places.models import Place, PlaceAlias, PlacePhoto  # noqa: F401
 from app.modules.regions.models import Region  # noqa: F401
 from app.modules.social.models import (  # noqa: F401

@@ -21,6 +21,7 @@ import {
   Route,
   ScrollText,
   Search,
+  LogOut,
   Settings,
   ShieldCheck,
   Sun,
@@ -31,7 +32,6 @@ import {
 } from "lucide-react";
 import { useAdminStore } from "@/components/providers/admin-store-provider";
 import { useTheme } from "@/components/providers/theme-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,7 +43,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ROLE_LABELS, SIDEBAR_NAV_GROUPS } from "@/lib/constants";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { API_CONFIG } from "@/services/api-client";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard,
@@ -68,6 +67,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const {
     session,
+    signOut,
     spots,
     candidates,
     hazards,
@@ -375,7 +375,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          {/* Right actions: Global Search, Demo Status, Notifications, Theme, Profile */}
+          {/* Right actions: Global Search, Notifications, Theme, Profile */}
           <div className="flex items-center gap-2">
             {/* Global search */}
             <div className="relative hidden md:block">
@@ -422,15 +422,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </div>
               )}
             </div>
-
-            {API_CONFIG.isDemoMode && (
-              <Badge
-                variant="warning"
-                className="hidden font-mono text-[10px] xl:inline-flex"
-              >
-                DEMO PROTOTYPE
-              </Badge>
-            )}
 
             {/* Theme toggle */}
             <Button
@@ -482,6 +473,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
                 <DropdownMenuSeparator />
+                {notifications.length === 0 && (
+                  <p className="px-2.5 py-4 text-center text-xs text-muted-foreground">
+                    Nothing needs your attention.
+                  </p>
+                )}
                 {notifications.map((n) => (
                   <DropdownMenuItem
                     key={n.id}
@@ -548,6 +544,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <DropdownMenuItem onClick={() => router.push("/audit-logs")}>
                   <ScrollText className="h-3.5 w-3.5" />
                   Security Audit Logs
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => void signOut()}>
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

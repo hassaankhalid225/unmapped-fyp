@@ -5,9 +5,6 @@ export interface AdminSession {
   name: string;
   email: string;
   role: AdminRole;
-  avatarUrl?: string;
-  issuedAt: number;
-  expiresAt: number;
 }
 
 export interface AdminAccount {
@@ -16,10 +13,7 @@ export interface AdminAccount {
   email: string;
   role: AdminRole;
   status: "ACTIVE" | "INACTIVE";
-  avatarUrl?: string;
-  lastLoginAt: string;
   createdAt: string;
-  permissions: string[];
 }
 
 export type SpotCategory =
@@ -51,6 +45,8 @@ export type AccessibilityType =
   | "Restricted Access";
 
 export type DiscoverySource =
+  | "AI Discovery"
+  | "OpenStreetMap"
   | "Manual Admin"
   | "TikTok Mining"
   | "Instagram Mining"
@@ -101,7 +97,7 @@ export type CandidateStatus =
 
 export interface SourceReference {
   id: string;
-  platform: "TikTok" | "Instagram" | "YouTube" | "Local Guide" | "Web";
+  platform: "TikTok" | "Instagram" | "YouTube" | "Local Guide" | "Traveller" | "Web";
   url: string;
   authorHandle: string;
   snippet: string;
@@ -245,10 +241,8 @@ export interface ImpactedStop {
   journeyTitle: string;
   distanceMeters: number;
   replanningStatus:
-    | "Pending Backend Spatial Rule"
     | "Flagged for Eviction"
-    | "Replan Dispatched"
-    | "Cleared";
+    | "Warning Only";
 }
 
 export interface HazardRecord {
@@ -277,13 +271,11 @@ export interface PlatformUser {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string;
   registeredAt: string;
   status: "Active" | "Suspended" | "Pending Review";
   totalJourneys: number;
   lastActiveAt: string;
-  reportsCount: number;
-  guardianAccessEnabled: boolean;
+  reviewsCount: number;
   isDemoData: boolean;
 }
 
@@ -322,17 +314,11 @@ export interface JourneyRecord {
   startLocation: string;
   destination: string;
   plannedDays: number;
+  createdAt: string;
   startedAt: string;
   status: JourneyStatus;
   lastLocationUpdateAt: string;
   nextPlannedStop: string;
-  estimatedArrival?: string;
-  userConsentForLiveLocation: boolean;
-  guardianAuthorized: boolean;
-  lastAuthorizedCoordinates?: {
-    lat: number;
-    lng: number;
-  };
   isDemoData: boolean;
 }
 
@@ -352,22 +338,11 @@ export interface MLModelStatus {
   name: string;
   purpose: string;
   version: string;
-  status: "Demo / Not Connected" | "Healthy" | "Degraded";
-  lastRunAt: string;
-  avgLatencyMs: number;
-  sampleAccuracyOrMetric: string;
-  metricLabel: string;
-  processedToday: number;
-}
-
-export interface MLPipelineRun {
-  id: string;
-  modelCode: string;
-  startedAt: string;
-  durationSeconds: number;
-  itemsProcessed: number;
-  status: "Completed (Demo)" | "Warning (Demo)" | "Failed (Demo)";
-  errorMessage?: string;
+  runs: "In the backend" | "Discovery pipeline";
+  status: "In use" | "Basic estimate in use" | "Runs separately";
+  trainedAt?: string;
+  trainingData: string;
+  accuracy: string;
 }
 
 export type ReportType =
@@ -400,8 +375,7 @@ export interface ReportItem {
   isDemoData: boolean;
 }
 
-export type TransactionStatus = "Successful" | "Pending" | "Failed" | "Refunded";
-export type RefundStatus = "None" | "Requested" | "Approved" | "Declined";
+export type TransactionStatus = "Pending" | "Confirmed" | "Completed" | "Cancelled";
 
 export interface PaymentTransaction {
   id: string;
@@ -411,15 +385,9 @@ export interface PaymentTransaction {
   userEmail: string;
   amountPkr: number;
   paymentDate: string;
-  provider: "JazzCash" | "Easypaisa" | "Stripe (Intl)" | "PayFast";
+  provider: "Paid on site";
   status: TransactionStatus;
-  serviceType:
-    | "UNMAPPED Pro Monthly"
-    | "UNMAPPED Pro Annual"
-    | "Offline Topo Pack"
-    | "Group Safety Pass";
-  refundStatus: RefundStatus;
-  refundReason?: string;
+  serviceType: string;
   isDemoData: boolean;
 }
 
@@ -436,13 +404,15 @@ export type AuditActionType =
   | "HAZARD_UPDATED"
   | "USER_SUSPENDED"
   | "USER_REACTIVATED"
-  | "JOURNEY_LOCATION_ACCESSED"
   | "REPORT_MODERATED"
   | "ADMIN_CREATED"
   | "ADMIN_ROLE_CHANGED"
   | "SETTINGS_UPDATED"
-  | "AUTH_LOGIN"
-  | "AUTH_LOGOUT";
+  | "BOOKING_UPDATED"
+  | "SERVICE_EDITED"
+  | "ROUTE_EDITED"
+  | "ITINERARY_NOTED"
+  | "OTHER";
 
 export interface AuditLogEntry {
   id: string;
@@ -463,7 +433,7 @@ export interface SystemServiceStatus {
   id: string;
   name: string;
   technology: string;
-  status: "Demo / Not Connected" | "Connected" | "Degraded";
+  status: "Connected" | "Degraded";
   endpointConfigured: boolean;
   lastCheckedAt: string;
   note: string;

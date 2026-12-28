@@ -101,8 +101,8 @@ export default function SafetyAndHazardsPage() {
       description: "",
       affectedLocation: "",
       region: "Khyber Pakhtunkhwa",
-      latitude: 35.1462,
-      longitude: 74.0472,
+      latitude: 34.8,
+      longitude: 72.57,
       affectedRoute: routes[0]?.name ?? "Sargodha → Naran Alpine Corridor",
       severity: "High",
       expiresInHours: 48,
@@ -150,8 +150,8 @@ export default function SafetyAndHazardsPage() {
     setDispatcherOpen(false);
     reset();
     toast({
-      title: "Hazard alert published (Demo)",
-      description: `${created.impactedPlannedStops.length} nearby stop(s) evaluated under ${settings.spatialEvictionRadiusMeters}m spatial rule.`,
+      title: "Hazard alert published",
+      description: `${created.impactedPlannedStops.length} spot(s) inside the ${settings.spatialEvictionRadiusMeters}m radius.`,
       variant: "warning",
     });
   };
@@ -179,11 +179,9 @@ export default function SafetyAndHazardsPage() {
             PostGIS Spatial Safety Rule ({settings.spatialEvictionRadiusMeters}m
             Radius):
           </span>{" "}
-          Planned tourist stops within {settings.spatialEvictionRadiusMeters}{" "}
-          meters of an active hazard are flagged for eviction and itinerary
-          replanning by the backend PostGIS spatial service. The Admin Panel
-          displays impacted stops and prepares mobile alerts without performing
-          destructive frontend itinerary mutations.
+          When a High or Critical alert is active, the app&apos;s planner leaves out
+          every spot within {settings.spatialEvictionRadiusMeters} meters of it.
+          Low and Medium alerts only show a warning.
         </div>
       </div>
 
@@ -311,7 +309,7 @@ export default function SafetyAndHazardsPage() {
                 <div className="rounded-lg border border-blue-200/80 bg-blue-50/50 p-2.5 dark:border-blue-900 dark:bg-blue-950/30">
                   <div className="flex items-center gap-1.5 font-semibold text-blue-800 dark:text-blue-300">
                     <BellRing className="h-3.5 w-3.5" />
-                    Prepared Mobile Push Alert
+                    Message Shown in the App
                   </div>
                   <p className="mt-1 text-[11px] text-blue-900/90 dark:text-blue-200">
                     {haz.alertMessageForMobile}
@@ -322,15 +320,15 @@ export default function SafetyAndHazardsPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
                     <span>
-                      Impacted Planned Stops ({haz.impactedPlannedStops.length})
+                      Spots Inside the Radius ({haz.impactedPlannedStops.length})
                     </span>
                     <span className="text-muted-foreground">
-                      Backend Spatial Service View
+                      Same rule as the app
                     </span>
                   </div>
                   {haz.impactedPlannedStops.length === 0 ? (
                     <p className="text-[11px] text-muted-foreground">
-                      No active journey stops within 300m radius.
+                      No tourist spots within {settings.spatialEvictionRadiusMeters}m.
                     </p>
                   ) : (
                     haz.impactedPlannedStops.map((stop) => (
@@ -453,7 +451,7 @@ export default function SafetyAndHazardsPage() {
             <DialogDescription>
               Publishing evaluates nearby spots against the{" "}
               {settings.spatialEvictionRadiusMeters}m PostGIS spatial rule and
-              prepares push delivery for mobile travelers.
+              shows the alert in the mobile app.
             </DialogDescription>
           </DialogHeader>
 
@@ -548,7 +546,7 @@ export default function SafetyAndHazardsPage() {
                 <Input
                   id="haz-lat"
                   type="number"
-                  step="0.0001"
+                  step="any"
                   {...register("latitude")}
                 />
               </div>
@@ -558,7 +556,7 @@ export default function SafetyAndHazardsPage() {
                 <Input
                   id="haz-lng"
                   type="number"
-                  step="0.0001"
+                  step="any"
                   {...register("longitude")}
                 />
               </div>

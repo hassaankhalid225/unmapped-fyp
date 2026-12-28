@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
   Plus,
-  RotateCcw,
   Save,
   Shield,
   UserPlus,
@@ -56,7 +55,6 @@ export default function AdminSettingsPage() {
     createAdminAccount,
     updateAdminAccount,
     updateSettings,
-    resetDemoStore,
   } = useAdminStore();
   const { toast } = useToast();
 
@@ -64,9 +62,11 @@ export default function AdminSettingsPage() {
     React.useState<PlatformSettings>(settings);
   const [createOpen, setCreateOpen] = React.useState(false);
 
+  // Compare by value: the store reloads often, and that must not wipe unsaved edits.
+  const savedSettings = JSON.stringify(settings);
   React.useEffect(() => {
-    setLocalSettings(settings);
-  }, [settings]);
+    setLocalSettings(JSON.parse(savedSettings) as PlatformSettings);
+  }, [savedSettings]);
 
   const canManageAdmins = can("admins:manage");
   const canManageSettings = can("settings:manage");
@@ -80,14 +80,14 @@ export default function AdminSettingsPage() {
     formState: { errors },
   } = useForm<AdminCreateFormValues>({
     resolver: zodResolver(adminCreateSchema),
-    defaultValues: { name: "", email: "", role: "MODERATOR" },
+    defaultValues: { email: "", role: "MODERATOR" },
   });
 
   const onCreateAdmin = (values: AdminCreateFormValues) => {
     createAdminAccount(values);
     toast({
-      title: "Administrator provisioned (Demo)",
-      description: `${values.name} added as ${ROLE_LABELS[values.role]}.`,
+      title: "Adding administrator",
+      description: `${values.email} will get the ${ROLE_LABELS[values.role]} role.`,
       variant: "success",
     });
     reset();
@@ -108,7 +108,7 @@ export default function AdminSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Admin Settings & RBAC Permissions"
-        description="Manage your administrator profile, role-based access control, spatial safety thresholds, and demo store utilities."
+        description="Manage your administrator profile, role-based access control, and spatial safety thresholds."
       />
 
       <Tabs defaultValue="profile">
@@ -128,7 +128,7 @@ export default function AdminSettingsPage() {
             <CardHeader>
               <CardTitle>Administrator Profile</CardTitle>
               <CardDescription>
-                Demo profile (this panel has no login)
+                The account you are signed in with
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
@@ -202,7 +202,7 @@ export default function AdminSettingsPage() {
                 <CardContent className="space-y-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Role</span>
-                    {canManageAdmins ? (
+                    {canManageAdmins && acc.id !== session.id ? (
                       <Select
                         value={acc.role}
                         onValueChange={(r) => {
@@ -219,7 +219,6 @@ export default function AdminSettingsPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                          <SelectItem value="ADMIN">Admin</SelectItem>
                           <SelectItem value="MODERATOR">Moderator</SelectItem>
                         </SelectContent>
                       </Select>
@@ -265,7 +264,6 @@ export default function AdminSettingsPage() {
                   <tr className="border-b text-muted-foreground">
                     <th className="py-2 pr-4">Capability</th>
                     <th className="px-4 py-2">Super Admin</th>
-                    <th className="px-4 py-2">Admin</th>
                     <th className="px-4 py-2">Moderator</th>
                   </tr>
                 </thead>
@@ -288,13 +286,13 @@ export default function AdminSettingsPage() {
                       roles: ["SUPER_ADMIN", "ADMIN"],
                     },
                     {
-                      label: "Approve Refunds, Manage Admins & Platform Settings",
+                      label: "Update Bookings, Manage Admins & Platform Settings",
                       roles: ["SUPER_ADMIN"],
                     },
                   ].map((row) => (
                     <tr key={row.label}>
                       <td className="py-2.5 pr-4 font-medium">{row.label}</td>
-                      {(["SUPER_ADMIN", "ADMIN", "MODERATOR"] as AdminRole[]).map(
+                      {(["SUPER_ADMIN", "MODERATOR"] as AdminRole[]).map(
                         (r) => (
                           <td key={r} className="px-4 py-2.5">
                             {row.roles.includes(r) ? (
@@ -397,9 +395,9 @@ export default function AdminSettingsPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Notification Preferences &amp; Demo Store</CardTitle>
+                <CardTitle>Notification Preferences</CardTitle>
                 <CardDescription>
-                  Control operator alerts and prototype local storage state
+                  Choose which alerts appear under the bell icon
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
@@ -441,21 +439,10 @@ export default function AdminSettingsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      resetDemoStore();
-                      toast({
-                        title: "Demo store reset",
-                        description: "All sample records restored to initial defaults.",
-                      });
-                    }}
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Reset Demo Data
-                  </Button>
+                  <p className="max-w-sm text-muted-foreground">
+                    Saved for every administrator. The eviction radius also
+                    changes trip planning in the app.
+                  </p>
 
                   {canManageSettings && (
                     <Button type="submit" size="sm">
@@ -476,17 +463,11 @@ export default function AdminSettingsPage() {
           <DialogHeader>
             <DialogTitle>Provision New Administrator</DialogTitle>
             <DialogDescription>
-              Assign an UNMAPPED administrative role. Recorded in audit logs.
+              The person must first register in the mobile app with this email. They
+              sign in here with the same password.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onCreateAdmin)} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="adm-name">Full Name</Label>
-              <Input id="adm-name" {...register("name")} />
-              {errors.name && (
-                <p className="text-xs text-destructive">{errors.name.message}</p>
-              )}
-            </div>
             <div className="space-y-1.5">
               <Label htmlFor="adm-email">Work Email</Label>
               <Input id="adm-email" type="email" {...register("email")} />
@@ -498,14 +479,13 @@ export default function AdminSettingsPage() {
               <Label>Role</Label>
               <Select
                 value={watch("role")}
-                onValueChange={(v) => setValue("role", v as AdminRole)}
+                onValueChange={(v) => setValue("role", v as AdminCreateFormValues["role"])}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
                   <SelectItem value="MODERATOR">Moderator</SelectItem>
                 </SelectContent>
               </Select>

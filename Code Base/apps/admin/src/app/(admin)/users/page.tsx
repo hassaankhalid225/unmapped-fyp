@@ -5,15 +5,12 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   Eye,
   Lock,
-  MapPin,
   Navigation,
   Search,
-  ShieldCheck,
   UserCheck,
   UserX,
   UsersRound,
 } from "lucide-react";
-import { InteractiveMap } from "@/components/maps/interactive-map";
 import { useAdminStore } from "@/components/providers/admin-store-provider";
 import { DataTable } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
@@ -40,12 +37,10 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -54,9 +49,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
-import { formatCoords, formatDateShort, formatDateTime } from "@/lib/utils";
+import { formatDateShort, formatDateTime } from "@/lib/utils";
 import type { JourneyRecord, PlatformUser } from "@/types";
 
 export default function UsersAndGroupsPage() {
@@ -66,7 +60,6 @@ export default function UsersAndGroupsPage() {
     journeys,
     can,
     toggleUserStatus,
-    logAuthorizedJourneyAccess,
   } = useAdminStore();
   const { toast } = useToast();
 
@@ -78,13 +71,8 @@ export default function UsersAndGroupsPage() {
 
   const [viewingJourney, setViewingJourney] =
     React.useState<JourneyRecord | null>(null);
-  const [locationReason, setLocationReason] = React.useState("");
-  const [revealedJourneyIds, setRevealedJourneyIds] = React.useState<
-    Record<string, boolean>
-  >({});
 
   const canSuspend = can("users:suspend");
-  const canAuditLocation = can("journeys:location_audit");
 
   const filteredUsers = React.useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -100,28 +88,6 @@ export default function UsersAndGroupsPage() {
       return true;
     });
   }, [users, userSearch, userStatusFilter]);
-
-  const handleRevealLocation = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!viewingJourney) return;
-    if (!locationReason.trim() || locationReason.trim().length < 8) {
-      toast({
-        title: "Audit reason required",
-        description:
-          "Enter a specific safety or support reason (at least 8 characters).",
-        variant: "error",
-      });
-      return;
-    }
-    logAuthorizedJourneyAccess(viewingJourney.id, locationReason.trim());
-    setRevealedJourneyIds((prev) => ({ ...prev, [viewingJourney.id]: true }));
-    setLocationReason("");
-    toast({
-      title: "Authorized location revealed & audit-logged",
-      description: `Access recorded under JOURNEY_LOCATION_ACCESSED for ${viewingJourney.title}.`,
-      variant: "warning",
-    });
-  };
 
   const userColumns: ColumnDef<PlatformUser>[] = [
     {
@@ -167,17 +133,6 @@ export default function UsersAndGroupsPage() {
       header: "Journeys",
       cell: ({ row }) => (
         <span className="font-mono text-xs">{row.original.totalJourneys}</span>
-      ),
-    },
-    {
-      accessorKey: "guardianAccessEnabled",
-      header: "Guardian Consent",
-      cell: ({ row }) => (
-        <Badge
-          variant={row.original.guardianAccessEnabled ? "info" : "secondary"}
-        >
-          {row.original.guardianAccessEnabled ? "Opted In" : "Private Only"}
-        </Badge>
       ),
     },
     {
@@ -239,7 +194,7 @@ export default function UsersAndGroupsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Users, Groups & Journey Monitoring"
-        description="Manage traveler accounts, shared expedition groups, and privacy-gated journey safety monitoring."
+        description="Manage traveler accounts, shared expedition groups, and journeys planned in the app."
       />
 
       {/* Privacy Notice */}
@@ -249,10 +204,8 @@ export default function UsersAndGroupsPage() {
           <span className="font-semibold">
             Privacy-First Location Governance:
           </span>{" "}
-          UNMAPPED never exposes live coordinates by default. Coordinates are
-          only inspectable when the traveler enabled consent or guardian
-          monitoring AND an authorized Admin logs a justified safety/support
-          audit event.
+          Live location is shared only with the family contact the traveller
+          chose in the app. It is never sent to this panel.
         </div>
       </div>
 
@@ -289,7 +242,6 @@ export default function UsersAndGroupsPage() {
                   <SelectItem value="all">All Statuses</SelectItem>
                   <SelectItem value="Active">Active</SelectItem>
                   <SelectItem value="Suspended">Suspended</SelectItem>
-                  <SelectItem value="Pending Review">Pending Review</SelectItem>
                 </SelectContent>
               </Select>
             </CardContent>
@@ -397,29 +349,16 @@ export default function UsersAndGroupsPage() {
                     <p className="font-mono">{j.plannedDays} days</p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Last Ping:</span>
+                    <span className="text-muted-foreground">Last Updated:</span>
                     <p>{formatDateTime(j.lastLocationUpdateAt)}</p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <Badge
-                      variant={
-                        j.userConsentForLiveLocation ? "info" : "secondary"
-                      }
-                      className="text-[10px]"
-                    >
-                      {j.userConsentForLiveLocation
-                        ? "Location Consent Active"
-                        : "Location Hidden"}
+                    <Badge variant="secondary" className="text-[10px]">
+                      Location Hidden
                     </Badge>
-                    {j.guardianAuthorized && (
-                      <Badge variant="success" className="text-[10px]">
-                        <ShieldCheck className="h-3 w-3" />
-                        Guardian Authorized
-                      </Badge>
-                    )}
                   </div>
 
                   <Button
@@ -467,14 +406,8 @@ export default function UsersAndGroupsPage() {
                 <span className="font-mono">{viewingUser.totalJourneys}</span>
               </div>
               <div className="flex justify-between border-b py-1.5">
-                <span className="text-muted-foreground">Reports Filed Against</span>
-                <span className="font-mono">{viewingUser.reportsCount}</span>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground">Guardian Access</span>
-                <span>
-                  {viewingUser.guardianAccessEnabled ? "Enabled" : "Disabled"}
-                </span>
+                <span className="text-muted-foreground">Reviews Written</span>
+                <span className="font-mono">{viewingUser.reviewsCount}</span>
               </div>
             </div>
           </DialogContent>
@@ -549,100 +482,18 @@ export default function UsersAndGroupsPage() {
                   <span className="text-muted-foreground">Started</span>
                   <p>{formatDateTime(viewingJourney.startedAt)}</p>
                 </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-slate-300 bg-muted/50 p-3.5">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div>
-                  <span className="text-muted-foreground">Estimated Arrival</span>
-                  <p>
-                    {viewingJourney.estimatedArrival
-                      ? formatDateTime(viewingJourney.estimatedArrival)
-                      : "N/A"}
+                  <p className="font-semibold">Live Location Is Private</p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    Live location is shared only with the family contact the
+                    traveller chose. It is never sent to this panel.
                   </p>
                 </div>
               </div>
-
-              {!viewingJourney.userConsentForLiveLocation &&
-              !viewingJourney.guardianAuthorized ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-slate-300 bg-muted/50 p-3.5">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <div>
-                    <p className="font-semibold">
-                      Live Location Unavailable (Privacy Protected)
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground">
-                      This traveler has not enabled live location sharing or
-                      guardian monitoring. Admin location inspection is blocked.
-                    </p>
-                  </div>
-                </div>
-              ) : !canAuditLocation ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                  Your current role does not hold permission to inspect
-                  user/guardian location coordinates.
-                </div>
-              ) : revealedJourneyIds[viewingJourney.id] &&
-                viewingJourney.lastAuthorizedCoordinates ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
-                    <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <MapPin className="h-3.5 w-3.5" />
-                      Authorized Coordinates (Logged)
-                    </span>
-                    <span className="font-mono">
-                      {formatCoords(
-                        viewingJourney.lastAuthorizedCoordinates.lat,
-                        viewingJourney.lastAuthorizedCoordinates.lng
-                      )}
-                    </span>
-                  </div>
-                  <InteractiveMap
-                    center={[
-                      viewingJourney.lastAuthorizedCoordinates.lat,
-                      viewingJourney.lastAuthorizedCoordinates.lng,
-                    ]}
-                    zoom={11}
-                    heightClassName="h-[220px]"
-                    showLegend={false}
-                    markers={[
-                      {
-                        id: viewingJourney.id,
-                        lat: viewingJourney.lastAuthorizedCoordinates.lat,
-                        lng: viewingJourney.lastAuthorizedCoordinates.lng,
-                        title: viewingJourney.title,
-                        subtitle: `Authorized Safety Ping · ${viewingJourney.ownerName}`,
-                        kind: "journey",
-                      },
-                    ]}
-                  />
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleRevealLocation}
-                  className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 dark:border-amber-900 dark:bg-amber-950/20"
-                >
-                  <p className="font-semibold">
-                    Consent Verified — Audit Justification Required to View
-                    Coordinates
-                  </p>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="loc-reason">
-                      Safety / Guardian Support Justification *
-                    </Label>
-                    <Textarea
-                      id="loc-reason"
-                      rows={2}
-                      required
-                      value={locationReason}
-                      onChange={(e) => setLocationReason(e.target.value)}
-                      placeholder="e.g., Guardian requested status check during Babusar snowfall advisory."
-                    />
-                  </div>
-                  <DialogFooter>
-                    <Button type="submit" size="sm">
-                      <Lock className="h-3.5 w-3.5" />
-                      Reveal Coordinates &amp; Write Audit Log
-                    </Button>
-                  </DialogFooter>
-                </form>
-              )}
             </div>
           </DialogContent>
         )}

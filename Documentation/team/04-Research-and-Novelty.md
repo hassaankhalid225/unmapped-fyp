@@ -66,7 +66,7 @@ Finding such places by computer is difficult:
 - [x] Full pipeline and version 1 of six models
 - [x] Baselines for comparison
 - [x] First run on 658 real open-licence texts: 42 candidate places
-- [x] App and backend working, and an admin panel prototype
+- [x] App, backend and admin panel working together on one database
 - [x] First paper draft, with results left empty
 
 ## 7. Work remaining

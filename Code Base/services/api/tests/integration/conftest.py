@@ -36,9 +36,11 @@ def database():
 
 @pytest.fixture
 async def client():
+    from app.core.rate_limit import limiter
     from app.db.session import engine
     from app.main import app
 
+    limiter.reset()  # one test must not use up the login limit of the next
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     await engine.dispose()

@@ -40,6 +40,8 @@ export const ACCESSIBILITY_TYPES: AccessibilityType[] = [
 ];
 
 export const DISCOVERY_SOURCES: DiscoverySource[] = [
+  "AI Discovery",
+  "OpenStreetMap",
   "Manual Admin",
   "TikTok Mining",
   "Instagram Mining",

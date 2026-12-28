@@ -132,21 +132,16 @@ export default function TouristSpotsPage() {
       });
       toast({
         title: "Destination updated",
-        description: `${values.name} changes recorded in local demo store & audit log.`,
+        description: `${values.name} saved. Verified spots update in the app.`,
         variant: "success",
       });
     } else {
       createSpot({
         ...values,
-        images:
-          images.length > 0
-            ? images
-            : [
-                "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80",
-              ],
-        averageRating: 4.5,
+        images,
+        averageRating: 0,
         reviewCount: 0,
-        popularityScore: 70,
+        popularityScore: 50,
         nearbyAttractions: [],
         nearbyRestaurants: [],
         nearbyFacilities: [],
@@ -557,8 +552,8 @@ export default function TouristSpotsPage() {
             <AlertDialogTitle>Delete Tourist Spot?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to remove{" "}
-              <strong>{deletingSpot?.name}</strong> from the UNMAPPED demo
-              catalog? This action is recorded in the immutable audit log.
+              <strong>{deletingSpot?.name}</strong> from the UNMAPPED
+              catalog and from the app? This action is recorded in the immutable audit log.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

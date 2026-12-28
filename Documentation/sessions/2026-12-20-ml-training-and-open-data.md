@@ -55,6 +55,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 39 | 2026-12-28 | Which data is dummy and which is real? | Checked the data files. Admin panel: all sample data (place names are real). App: real place names, photos, weather and maps; demo guides, experiences and hidden spots. ML: 658 real texts, the rest generated. |
 | 40 | 2026-12-28 | Make a new MD file for Ehtisham based on this admin panel. | Rewrote `team/03` in more detail, with likely questions and answers. Corrected one point: affected places are listed after a hazard is published, not before. |
 | 41 | 2026-12-28 | Do changes in the admin panel show in the app? | No: the panel saves only in the browser. Offered to connect it to the backend, with a login. |
+| 42 | 2026-12-28 | Make the admin panel save in the database, so that all data syncs. | Connected the panel to the backend with a login. Spots, approvals, alerts, reviews, bookings and suspensions now reach the app; services and routes are saved but not shown there. Fixed: the seed script would have brought back renamed spots. 159 API tests and 27 browser checks pass. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.

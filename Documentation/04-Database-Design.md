@@ -128,7 +128,7 @@ id · region_id · name · location geography NULL · uncertainty_m · mention_c
 id · user_id · place_id · location geography · distance_m · photo_url NULL · created_at · idempotency_key NULL. UNIQUE(user_id, idempotency_key) (`uq_checkins_user_id`): offline-queue keys are scoped per user.
 
 ### reviews
-id · user_id (NULL after account deletion — review is anonymised) · place_id · rating 1–5 · body · created_at. UNIQUE(user_id, place_id). Index `ix_reviews_place_id_id (place_id, id)` for keyset pagination of `GET /places/{id}/reviews` (UUIDv7 ids are time-ordered). The API never exposes `user_id`; it shows an HMAC-SHA256 author id (salted with `HASH_SALT`) and the author's first name.
+id · user_id (NULL after account deletion — review is anonymised) · place_id · rating 1–5 · body · is_hidden (set by a moderator; hidden reviews are left out of lists and averages) · created_at. UNIQUE(user_id, place_id). Index `ix_reviews_place_id_id (place_id, id)` for keyset pagination of `GET /places/{id}/reviews` (UUIDv7 ids are time-ordered). The API never exposes `user_id`; it shows an HMAC-SHA256 author id (salted with `HASH_SALT`) and the author's first name.
 
 ### trips
 id · user_id · title · region_id · start_location geography · start_label · start_date date · days smallint · preferences jsonb · current_version_id NULL · status (draft, planned, active, completed) · created_at · updated_at.
@@ -141,6 +141,9 @@ id · version_id · day_index · order_index · place_id · arrive_at timestampt
 
 ### hazard_alerts
 id · type enum (road_closure, landslide, snow, flood, weather_warning, other) · severity enum (info, warning, danger) · title · description · geom geography(Geometry) · valid_from · valid_to NULL · source (ndma, pmd, nhmp, nha, admin, user) · source_url · created_by · created_at. GiST(geom), btree(valid_to).
+
+### admin_records
+kind · key (PK together) · data JSONB · updated_by · updated_at. What the admin panel stores and the core tables have no column for: candidate checklists, spot notes, services, routes, settings.
 
 ### audit_logs
 id · actor_id · action · entity · entity_id · diff jsonb · ip · created_at.
@@ -332,6 +335,7 @@ WHERE (valid_to IS NULL OR valid_to > now())
 | `7f9a2c4d8e10` | `20261118_7f9a2c4d8e10_full_app_features.py` | Saved places, password reset, guides, experiences, bookings, social, notifications |
 | `a3c5e7f9b1d2` | `20261122_a3c5e7f9b1d2_hardening_constraints.py` | `checkins` idempotency unique per user; `ix_reviews_place_id_id`; `spot_candidates.submitted_by` ON DELETE SET NULL |
 | `c4e8a1d2f3b7` | `20261202_c4e8a1d2f3b7_trip_expenses.py` | `expense_category` enum; `trip_expenses`, `trip_expense_shares` (shared group costs and settle-up) |
+| `e6a1c3d5f7b9` | `20261228_e6a1c3d5f7b9_admin_panel_records.py` | `admin_records` table; `reviews.is_hidden` |
 
 All migrations are reversible (`alembic downgrade -1`). Downgrading `a3c5e7f9b1d2` restores the global
 idempotency-key constraint and fails if two users have since reused the same key (clear duplicates first).

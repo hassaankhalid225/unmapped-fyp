@@ -124,15 +124,10 @@ export default function DestinationManagementPage() {
     } else {
       createSpot({
         ...values,
-        images:
-          images.length > 0
-            ? images
-            : [
-                "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80",
-              ],
-        averageRating: 4.5,
+        images,
+        averageRating: 0,
         reviewCount: 0,
-        popularityScore: 75,
+        popularityScore: 50,
         nearbyAttractions: [],
         nearbyRestaurants: [],
         nearbyFacilities: [],

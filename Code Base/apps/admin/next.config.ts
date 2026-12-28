@@ -10,10 +10,6 @@ const nextConfig: NextConfig = {
     ],
     unoptimized: true,
   },
-  // Old bookmarks: the login page no longer exists.
-  async redirects() {
-    return [{ source: "/login", destination: "/dashboard", permanent: false }];
-  },
 };
 
 export default nextConfig;

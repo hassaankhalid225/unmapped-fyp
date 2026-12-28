@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { NOT_SPECIFIED, parseMonths } from "@/lib/months";
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email."),
+  password: z.string().min(1, "Enter your password."),
+  rememberMe: z.boolean().optional(),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const touristSpotSchema = z.object({
   name: z.string().trim().min(2, "Spot name must be at least 2 characters."),
@@ -28,7 +37,7 @@ export const touristSpotSchema = z.object({
     "Restaurants",
     "Other",
   ]),
-  estimatedVisitMinutes: z.coerce.number().int().min(15).max(1440),
+  estimatedVisitMinutes: z.coerce.number().int().min(5).max(1440),
   recommendedStayDays: z.coerce.number().min(0.5).max(14),
   accessibilityType: z.enum([
     "Car",
@@ -40,7 +49,12 @@ export const touristSpotSchema = z.object({
   accessibilityNotes: z.string().trim().min(5, "Describe road/trail access."),
   openingHours: z.string().trim().optional().default("Sunrise to Sunset"),
   entryFeePkr: z.coerce.number().min(0).max(50000),
-  bestVisitingSeason: z.string().trim().min(3, "Specify best visiting months."),
+  bestVisitingSeason: z
+    .string()
+    .trim()
+    .refine((v) => v === NOT_SPECIFIED || parseMonths(v) !== null, {
+      message: 'Write month names, such as "May – October", or "All year".',
+    }),
   seasonalRestrictions: z.string().trim().min(3, "Specify seasonal restrictions or None."),
   safetyTier: z.enum(["A", "B", "C"]),
   verificationStatus: z.enum([
@@ -51,6 +65,8 @@ export const touristSpotSchema = z.object({
     "Archived",
   ]),
   discoverySource: z.enum([
+    "AI Discovery",
+    "OpenStreetMap",
     "Manual Admin",
     "TikTok Mining",
     "Instagram Mining",
@@ -118,9 +134,8 @@ export const hazardSchema = z.object({
 export type HazardFormValues = z.infer<typeof hazardSchema>;
 
 export const adminCreateSchema = z.object({
-  name: z.string().trim().min(2, "Name is required."),
   email: z.string().trim().email("Valid email required."),
-  role: z.enum(["SUPER_ADMIN", "ADMIN", "MODERATOR"]),
+  role: z.enum(["SUPER_ADMIN", "MODERATOR"]),
 });
 
 export type AdminCreateFormValues = z.infer<typeof adminCreateSchema>;

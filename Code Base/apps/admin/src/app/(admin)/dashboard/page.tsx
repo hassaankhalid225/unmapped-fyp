@@ -32,8 +32,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDateTime, formatRelativeTime } from "@/lib/utils";
-import { unmappedService } from "@/services/unmapped-service";
 import type { SystemServiceStatus } from "@/types";
+
+const isRecent = (iso: string, days: number) =>
+  Date.now() - new Date(iso).getTime() < days * 86_400_000;
 
 export default function AdminDashboardPage() {
   const {
@@ -44,6 +46,8 @@ export default function AdminDashboardPage() {
     groups,
     journeys,
     auditLogs,
+    regions,
+    settings,
   } = useAdminStore();
 
   const [healthServices, setHealthServices] = React.useState<SystemServiceStatus[]>([]);
@@ -54,8 +58,9 @@ export default function AdminDashboardPage() {
     setHealthLoading(true);
     setHealthError(null);
     try {
-      const res = await unmappedService.fetchSystemHealth();
-      setHealthServices(res.services);
+      const res = await fetch("/api/health", { cache: "no-store" });
+      if (!res.ok) throw new Error("Unable to check service status.");
+      setHealthServices(((await res.json()) as { services: SystemServiceStatus[] }).services);
     } catch (err) {
       setHealthError(
         err instanceof Error ? err.message : "Unable to check service status."
@@ -83,15 +88,14 @@ export default function AdminDashboardPage() {
     (j) => j.status === "Active"
   ).length;
   const aiDiscoveredCount =
-    spots.filter((s) => s.discoverySource !== "Manual Admin").length +
-    candidates.length;
+    candidates.filter((c) => c.discoverySource === "AI Discovery").length;
 
   const kpiCards = [
     {
       label: "Total Registered Users",
       value: users.length.toLocaleString(),
-      sub: "4,980 mobile baseline (Sample)",
-      trend: "+12.9% vs last mo",
+      sub: `${users.filter((u) => u.status === "Suspended").length} suspended`,
+      trend: `+${users.filter((u) => isRecent(u.registeredAt, 30)).length} in 30 days`,
       icon: Users,
       href: "/users",
       tone: "text-blue-600 bg-blue-50 dark:bg-blue-950/50",
@@ -100,7 +104,7 @@ export default function AdminDashboardPage() {
       label: "Active Journeys",
       value: activeJourneysCount,
       sub: `${journeys.length} total tracked trips`,
-      trend: "Live consent-gated",
+      trend: "From the app",
       icon: Navigation,
       href: "/users",
       tone: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50",
@@ -109,7 +113,7 @@ export default function AdminDashboardPage() {
       label: "Verified Tourist Spots",
       value: verifiedSpotsCount,
       sub: `${spots.length} total registered places`,
-      trend: "+4 verified this wk",
+      trend: `+${spots.filter((s) => isRecent(s.createdAt, 7)).length} added in 7 days`,
       icon: MapPin,
       href: "/spots",
       tone: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50",
@@ -127,7 +131,7 @@ export default function AdminDashboardPage() {
       label: "Active Safety Alerts",
       value: activeHazards.length,
       sub: `${activeHazards.filter((h) => h.severity === "Critical").length} critical severity`,
-      trend: "300m spatial rule",
+      trend: `${settings.spatialEvictionRadiusMeters}m spatial rule`,
       icon: AlertTriangle,
       href: "/hazards",
       tone: "text-red-600 bg-red-50 dark:bg-red-950/50",
@@ -135,7 +139,7 @@ export default function AdminDashboardPage() {
     {
       label: "Registered Destinations",
       value: spots.length,
-      sub: "Across 7 Pakistan regions",
+      sub: `Across ${regions.length} app regions`,
       trend: "Catalog coverage",
       icon: Compass,
       href: "/destinations",
@@ -144,7 +148,7 @@ export default function AdminDashboardPage() {
     {
       label: "AI-Discovered Locations",
       value: aiDiscoveredCount,
-      sub: "TikTok / IG / YT mining",
+      sub: "Found from travel posts",
       trend: "M1–M3 pipeline",
       icon: Cpu,
       href: "/ai-ml",
@@ -154,7 +158,7 @@ export default function AdminDashboardPage() {
       label: "Total Travel Groups",
       value: groups.length,
       sub: `${groups.filter((g) => g.status === "Active").length} active group expeditions`,
-      trend: "Guardian enabled",
+      trend: "Shared trips",
       icon: UsersRound,
       href: "/users",
       tone: "text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800",
@@ -265,7 +269,12 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* A. Platform Analytics Charts */}
-      <DashboardCharts spots={spots} candidates={candidates} />
+      <DashboardCharts
+        spots={spots}
+        candidates={candidates}
+        users={users}
+        journeys={journeys}
+      />
 
       {/* B, C, D Middle Grid */}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -417,7 +426,7 @@ export default function AdminDashboardPage() {
                       {spot.averageRating.toFixed(1)}
                     </span>
                     <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">
-                      {spot.reviewCount.toLocaleString()} visits
+                      {spot.reviewCount.toLocaleString()} reviews
                     </span>
                     <Badge
                       variant={
@@ -441,7 +450,7 @@ export default function AdminDashboardPage() {
             <div>
               <CardTitle>External Services &amp; System Health</CardTitle>
               <CardDescription>
-                Transparent live integration probe (never simulated as connected)
+                Checked live from the backend
               </CardDescription>
             </div>
             <Button
@@ -483,9 +492,7 @@ export default function AdminDashboardPage() {
                     variant={
                       svc.status === "Connected"
                         ? "success"
-                        : svc.status === "Degraded"
-                          ? "danger"
-                          : "demo"
+                        : "danger"
                     }
                     className="w-fit shrink-0 font-mono text-[10px]"
                   >

@@ -159,7 +159,7 @@ export default function RestaurantsAndServicesPage() {
       updateService(editing.id, values);
       toast({
         title: "Service updated",
-        description: `${values.name} updated in local demo store.`,
+        description: `${values.name} updated.`,
         variant: "success",
       });
     } else {

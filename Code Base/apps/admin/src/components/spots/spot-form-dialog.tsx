@@ -28,6 +28,8 @@ import {
   PAKISTAN_REGIONS,
   SPOT_CATEGORIES,
 } from "@/lib/constants";
+import { useAdminStore } from "@/components/providers/admin-store-provider";
+import { regionAt } from "@/lib/panel-state";
 import { touristSpotSchema, type TouristSpotFormValues } from "@/schemas";
 import type { TouristSpot } from "@/types";
 
@@ -44,10 +46,12 @@ export function SpotFormDialog({
   editingSpot,
   onSave,
 }: SpotFormDialogProps) {
+  const { regions } = useAdminStore();
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     setValue,
     watch,
     formState: { errors, isSubmitting },
@@ -58,8 +62,8 @@ export function SpotFormDialog({
       description: "",
       region: "Khyber Pakhtunkhwa",
       city: "",
-      latitude: 34.9093,
-      longitude: 73.6507,
+      latitude: 34.8,
+      longitude: 72.57,
       category: "Valleys",
       estimatedVisitMinutes: 180,
       recommendedStayDays: 2,
@@ -107,8 +111,8 @@ export function SpotFormDialog({
         description: "",
         region: "Khyber Pakhtunkhwa",
         city: "",
-        latitude: 34.9093,
-        longitude: 73.6507,
+        latitude: 34.8,
+        longitude: 72.57,
         category: "Valleys",
         estimatedVisitMinutes: 180,
         recommendedStayDays: 2,
@@ -128,6 +132,12 @@ export function SpotFormDialog({
   }, [editingSpot, open, reset]);
 
   const submitForm = (values: TouristSpotFormValues) => {
+    if (!regionAt(regions, values.latitude, values.longitude)) {
+      setError("latitude", {
+        message: `The app covers only ${regions.map((r) => r.name).join(" and ")}. Choose a point inside one of them.`,
+      });
+      return;
+    }
     onSave(values);
     onOpenChange(false);
   };
@@ -201,7 +211,7 @@ export function SpotFormDialog({
               <Input
                 id="spot-lat"
                 type="number"
-                step="0.0001"
+                step="any"
                 {...register("latitude")}
               />
               {errors.latitude && (
@@ -214,7 +224,7 @@ export function SpotFormDialog({
               <Input
                 id="spot-lng"
                 type="number"
-                step="0.0001"
+                step="any"
                 {...register("longitude")}
               />
               {errors.longitude && (
@@ -339,6 +349,11 @@ export function SpotFormDialog({
             <div className="space-y-1.5">
               <Label htmlFor="spot-season">Best Visiting Season</Label>
               <Input id="spot-season" {...register("bestVisitingSeason")} />
+              {errors.bestVisitingSeason && (
+                <p className="text-xs text-destructive">
+                  {errors.bestVisitingSeason.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="spot-restrict">Seasonal Restrictions</Label>

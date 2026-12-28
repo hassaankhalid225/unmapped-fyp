@@ -202,7 +202,7 @@ export default function VerificationQueuePage() {
     <div className="space-y-6">
       <PageHeader
         title="AI Discovery Verification Queue"
-        description="Human-in-the-loop gatekeeping for TikTok, Instagram, and field-discovered Pakistan destinations before public release."
+        description="People check every place found by AI or sent by a traveller before the app shows it."
       />
 
       {/* Status Filter Pills + Search */}
@@ -288,7 +288,9 @@ export default function VerificationQueuePage() {
                     <div className="mt-2.5 flex items-center justify-between text-[11px]">
                       <span className="inline-flex items-center gap-1 font-mono font-medium text-accent">
                         <Sparkles className="h-3 w-3" />
-                        {(cand.aiConfidenceScore * 100).toFixed(0)}% AI conf.
+                        {cand.discoverySource === "Community Submission"
+                          ? "From a traveller"
+                          : `${(cand.aiConfidenceScore * 100).toFixed(0)}% AI conf.`}
                       </span>
                       <span className="text-muted-foreground">
                         {cand.assignedModeratorName ?? "Unassigned"} ·{" "}
@@ -404,10 +406,12 @@ export default function VerificationQueuePage() {
                   <div className="rounded-xl border border-border bg-muted/25 p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold">
-                        AI-Generated Description
+                        Description
                       </span>
                       <Badge variant="info" className="font-mono">
-                        M3 Credibility: {(activeCandidate.aiConfidenceScore * 100).toFixed(0)}%
+                        {activeCandidate.discoverySource === "Community Submission"
+                          ? "No AI score"
+                          : `M3 Credibility: ${(activeCandidate.aiConfidenceScore * 100).toFixed(0)}%`}
                       </Badge>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -441,15 +445,17 @@ export default function VerificationQueuePage() {
                           <span className="font-semibold">
                             {src.platform} · {src.authorHandle}
                           </span>
-                          <a
-                            href={src.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
-                          >
-                            Source Link
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+                          {src.url && (
+                            <a
+                              href={src.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                            >
+                              Source Link
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
                         </div>
                         <p className="mt-1 text-muted-foreground">{src.snippet}</p>
                       </div>
@@ -491,7 +497,7 @@ export default function VerificationQueuePage() {
                       </div>
                       {activeCandidate.duplicateSuggestions.length === 0 ? (
                         <p className="mt-2 text-[11px] text-muted-foreground">
-                          No HDBSCAN/PostGIS duplicate overlap detected.
+                          No similar spot close by.
                         </p>
                       ) : (
                         <ul className="mt-2 space-y-1.5 text-xs">

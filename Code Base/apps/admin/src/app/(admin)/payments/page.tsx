@@ -33,10 +33,23 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime, formatPkr } from "@/lib/utils";
-import type { PaymentTransaction } from "@/types";
+import type { PaymentTransaction, TransactionStatus } from "@/types";
+
+const NEXT_STEPS: Record<TransactionStatus, { to: TransactionStatus; label: string }[]> = {
+  Pending: [
+    { to: "Cancelled", label: "Cancel Booking" },
+    { to: "Confirmed", label: "Confirm Booking" },
+  ],
+  Confirmed: [
+    { to: "Cancelled", label: "Cancel Booking" },
+    { to: "Completed", label: "Mark Completed" },
+  ],
+  Completed: [],
+  Cancelled: [],
+};
 
 export default function PaymentsAndTransactionsPage() {
-  const { payments, can, updateRefundStatus } = useAdminStore();
+  const { payments, can, updateBookingStatus } = useAdminStore();
   const { toast } = useToast();
 
   const [search, setSearch] = React.useState("");
@@ -44,7 +57,7 @@ export default function PaymentsAndTransactionsPage() {
   const [selectedTxn, setSelectedTxn] =
     React.useState<PaymentTransaction | null>(null);
 
-  const canRefund = can("payments:refund");
+  const canManage = can("payments:refund");
 
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -63,16 +76,14 @@ export default function PaymentsAndTransactionsPage() {
   }, [payments, search, statusFilter]);
 
   const totalSuccessfulPkr = payments
-    .filter((p) => p.status === "Successful")
+    .filter((p) => p.status === "Confirmed" || p.status === "Completed")
     .reduce((sum, p) => sum + p.amountPkr, 0);
-  const pendingRefundCount = payments.filter(
-    (p) => p.refundStatus === "Requested"
-  ).length;
+  const pendingCount = payments.filter((p) => p.status === "Pending").length;
 
   const columns: ColumnDef<PaymentTransaction>[] = [
     {
       accessorKey: "transactionRef",
-      header: "Transaction ID",
+      header: "Booking Code",
       cell: ({ row }) => (
         <span className="font-mono text-xs font-semibold">
           {row.original.transactionRef}
@@ -93,14 +104,14 @@ export default function PaymentsAndTransactionsPage() {
     },
     {
       accessorKey: "serviceType",
-      header: "Plan / Pack",
+      header: "Booked",
       cell: ({ row }) => (
         <span className="text-xs">{row.original.serviceType}</span>
       ),
     },
     {
       accessorKey: "provider",
-      header: "Provider",
+      header: "Payment",
       cell: ({ row }) => (
         <Badge variant="outline">{row.original.provider}</Badge>
       ),
@@ -122,11 +133,11 @@ export default function PaymentsAndTransactionsPage() {
         return (
           <Badge
             variant={
-              s === "Successful"
+              s === "Completed"
                 ? "success"
-                : s === "Failed"
-                  ? "danger"
-                  : s === "Refunded"
+                : s === "Confirmed"
+                  ? "info"
+                  : s === "Cancelled"
                     ? "secondary"
                     : "warning"
             }
@@ -137,23 +148,6 @@ export default function PaymentsAndTransactionsPage() {
       },
     },
     {
-      accessorKey: "refundStatus",
-      header: "Refund",
-      cell: ({ row }) => (
-        <Badge
-          variant={
-            row.original.refundStatus === "Requested"
-              ? "warning"
-              : row.original.refundStatus === "Approved"
-                ? "info"
-                : "secondary"
-          }
-        >
-          {row.original.refundStatus}
-        </Badge>
-      ),
-    },
-    {
       id: "actions",
       header: "Details",
       enableSorting: false,
@@ -162,7 +156,7 @@ export default function PaymentsAndTransactionsPage() {
           variant="ghost"
           size="icon"
           onClick={() => setSelectedTxn(row.original)}
-          title="Inspect transaction metadata"
+          title="Open booking"
         >
           <Eye className="h-4 w-4" />
         </Button>
@@ -174,7 +168,7 @@ export default function PaymentsAndTransactionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Payments & Transactions"
-        description="Monitor permitted subscription metadata, local Pakistani payment gateway settlements, and refund workflows."
+        description="Guide and experience bookings made in the app, with their value and status."
       />
 
       {/* PCI / Security Notice */}
@@ -182,12 +176,11 @@ export default function PaymentsAndTransactionsPage() {
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <div>
           <span className="font-semibold">
-            Zero Card Credential Storage Policy:
+            No Online Payments:
           </span>{" "}
-          Payment processing is delegated exclusively to external providers
-          (JazzCash, Easypaisa, PayFast, Stripe). UNMAPPED Admin Panel never
-          stores card numbers, CVVs, or banking credentials—only permitted
-          transaction references and statuses.
+          The app takes no online payments. Travellers pay the guide or host
+          directly, so no card or bank details exist here. This page shows the
+          bookings made in the app and their status.
         </div>
       </div>
 
@@ -196,7 +189,7 @@ export default function PaymentsAndTransactionsPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">
-              Cleared Revenue (Sample)
+              Confirmed Booking Value
             </p>
             <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">
               {formatPkr(totalSuccessfulPkr)}
@@ -205,7 +198,7 @@ export default function PaymentsAndTransactionsPage() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Total Transactions</p>
+            <p className="text-xs text-muted-foreground">Total Bookings</p>
             <p className="mt-1 font-mono text-2xl font-bold">
               {payments.length}
             </p>
@@ -214,19 +207,19 @@ export default function PaymentsAndTransactionsPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">
-              Pending Refund Requests
+              Waiting for Confirmation
             </p>
             <p className="mt-1 font-mono text-2xl font-bold text-amber-600">
-              {pendingRefundCount}
+              {pendingCount}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Active Gateways</p>
+            <p className="text-xs text-muted-foreground">Payment Method</p>
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
               <CreditCard className="h-4 w-4 text-accent" />
-              JazzCash · Easypaisa · PayFast · Stripe
+              Paid on site
             </p>
           </CardContent>
         </Card>
@@ -250,10 +243,10 @@ export default function PaymentsAndTransactionsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="Successful">Successful</SelectItem>
               <SelectItem value="Pending">Pending</SelectItem>
-              <SelectItem value="Failed">Failed</SelectItem>
-              <SelectItem value="Refunded">Refunded</SelectItem>
+              <SelectItem value="Confirmed">Confirmed</SelectItem>
+              <SelectItem value="Completed">Completed</SelectItem>
+              <SelectItem value="Cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>
@@ -295,48 +288,28 @@ export default function PaymentsAndTransactionsPage() {
                 <span className="text-muted-foreground">Status</span>
                 <Badge>{selectedTxn.status}</Badge>
               </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground">Refund Status</span>
-                <Badge variant="outline">{selectedTxn.refundStatus}</Badge>
-              </div>
-              {selectedTxn.refundReason && (
-                <div className="rounded-lg bg-muted/40 p-2.5">
-                  <span className="font-semibold">Refund Reason:</span>{" "}
-                  {selectedTxn.refundReason}
-                </div>
-              )}
             </div>
 
-            {canRefund && selectedTxn.refundStatus === "Requested" && (
+            {canManage && NEXT_STEPS[selectedTxn.status].length > 0 && (
               <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    updateRefundStatus(selectedTxn.id, "Declined");
-                    toast({
-                      title: "Refund declined",
-                      description: `${selectedTxn.transactionRef} marked Declined.`,
-                    });
-                    setSelectedTxn(null);
-                  }}
-                >
-                  Decline Refund
-                </Button>
-                <Button
-                  variant="success"
-                  onClick={() => {
-                    updateRefundStatus(selectedTxn.id, "Approved");
-                    toast({
-                      title: "Refund approved (Demo)",
-                      description: `${selectedTxn.transactionRef} marked Refunded.`,
-                      variant: "success",
-                    });
-                    setSelectedTxn(null);
-                  }}
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  Approve Refund
-                </Button>
+                {NEXT_STEPS[selectedTxn.status].map(({ to, label }) => (
+                  <Button
+                    key={to}
+                    variant={to === "Cancelled" ? "outline" : "success"}
+                    onClick={() => {
+                      updateBookingStatus(selectedTxn.id, to);
+                      toast({
+                        title: `Booking ${to.toLowerCase()}`,
+                        description: `${selectedTxn.transactionRef} is now ${to}. The traveller sees this in the app.`,
+                        variant: to === "Cancelled" ? "warning" : "success",
+                      });
+                      setSelectedTxn(null);
+                    }}
+                  >
+                    {to !== "Cancelled" && <ShieldCheck className="h-4 w-4" />}
+                    {label}
+                  </Button>
+                ))}
               </DialogFooter>
             )}
           </DialogContent>

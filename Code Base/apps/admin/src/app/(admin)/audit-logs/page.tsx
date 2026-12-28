@@ -161,7 +161,7 @@ export default function AuditLogsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Security & Governance Audit Logs"
-        description="Append-only record of all verification decisions, hazard dispatches, user suspensions, location accesses, and permission changes."
+        description="Append-only record of all verification decisions, hazard dispatches, user suspensions, and permission changes."
       />
 
       {/* Immutability Enforcement Banner */}
@@ -171,9 +171,8 @@ export default function AuditLogsPage() {
           <span className="font-semibold">
             Immutable Audit Trail Enforced:
           </span>{" "}
-          Audit log entries are append-only and cannot be edited or deleted from
-          the Admin Panel UI. In production, PostgreSQL row-level append triggers
-          and WORM storage enforce immutability at the backend tier.
+          The backend writes an entry for every change made in this panel. The
+          panel has no way to edit or delete an entry.
         </div>
       </div>
 

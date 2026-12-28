@@ -23,15 +23,70 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DEMO_ANALYTICS_SERIES } from "@/data/demo-data";
-import type { TouristSpot, VerificationCandidate } from "@/types";
+import type { JourneyRecord, PlatformUser, TouristSpot, VerificationCandidate } from "@/types";
 
 interface DashboardChartsProps {
   spots: TouristSpot[];
   candidates: VerificationCandidate[];
+  users: PlatformUser[];
+  journeys: JourneyRecord[];
 }
 
-export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
+const MONTHS_SHOWN = 6;
+const WEEKS_SHOWN = 6;
+
+/** The last months, oldest first, each with the moment it ends. */
+function lastMonths() {
+  const now = new Date();
+  return Array.from({ length: MONTHS_SHOWN }, (_, i) => {
+    const start = new Date(now.getFullYear(), now.getMonth() - (MONTHS_SHOWN - 1 - i), 1);
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+    return { label: start.toLocaleString("en", { month: "short" }), start, end };
+  });
+}
+
+const within = (iso: string, start: Date, end: Date) => {
+  const t = new Date(iso);
+  return t >= start && t < end;
+};
+
+export function DashboardCharts({ spots, candidates, users, journeys }: DashboardChartsProps) {
+  const growth = React.useMemo(
+    () =>
+      lastMonths().map(({ label, end }) => ({
+        month: label,
+        users: users.filter((u) => new Date(u.registeredAt) < end).length,
+        journeys: journeys.filter((j) => new Date(j.createdAt) < end).length,
+      })),
+    [users, journeys]
+  );
+  const journeyBreakdown = React.useMemo(
+    () =>
+      lastMonths().map(({ label, start, end }) => {
+        const made = journeys.filter((j) => within(j.createdAt, start, end));
+        return {
+          month: label,
+          open: made.filter((j) => j.status !== "Completed").length,
+          completed: made.filter((j) => j.status === "Completed").length,
+        };
+      }),
+    [journeys]
+  );
+  const discoveries = React.useMemo(() => {
+    const now = Date.now();
+    return Array.from({ length: WEEKS_SHOWN }, (_, i) => {
+      const end = new Date(now - (WEEKS_SHOWN - 1 - i) * 7 * 86_400_000);
+      const start = new Date(end.getTime() - 7 * 86_400_000);
+      const found = candidates.filter((c) => within(c.submittedAt, start, end));
+      return {
+        week: start.toLocaleString("en", { day: "numeric", month: "short" }),
+        received: found.length,
+        verified: found.filter((c) => c.status === "Approved").length,
+        rejected: found.filter((c) => c.status === "Rejected").length,
+      };
+    });
+  }, [candidates]);
+
   const popularityData = React.useMemo(
     () =>
       [...spots]
@@ -73,14 +128,14 @@ export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
       {/* User Registration Growth */}
       <Card>
         <CardHeader>
-          <CardTitle>User Registration Growth (Sample)</CardTitle>
+          <CardTitle>User Registration Growth</CardTitle>
           <CardDescription>
-            Cumulative registered mobile users vs planned journeys across Pakistan
+            Total registered users and planned trips
           </CardDescription>
         </CardHeader>
         <CardContent className="h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={DEMO_ANALYTICS_SERIES.userGrowth}>
+            <AreaChart data={growth}>
               <defs>
                 <linearGradient id="userGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#2563eb" stopOpacity={0.28} />
@@ -125,14 +180,14 @@ export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
       {/* Active vs Completed Journeys */}
       <Card>
         <CardHeader>
-          <CardTitle>Active vs Completed Journeys (Sample)</CardTitle>
+          <CardTitle>Open vs Completed Journeys</CardTitle>
           <CardDescription>
-            Monthly trip execution across northern and coastal corridors
+            By the month the trip was made in the app
           </CardDescription>
         </CardHeader>
         <CardContent className="h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={DEMO_ANALYTICS_SERIES.journeyBreakdown}>
+            <BarChart data={journeyBreakdown}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
@@ -145,7 +200,7 @@ export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "11px" }} />
-              <Bar dataKey="active" name="Active" fill="#2563eb" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="open" name="Open" fill="#2563eb" radius={[4, 4, 0, 0]} />
               <Bar
                 dataKey="completed"
                 name="Completed"
@@ -162,12 +217,12 @@ export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
         <CardHeader>
           <CardTitle>AI Spot Discoveries & Verification Throughput</CardTitle>
           <CardDescription>
-            Weekly M1–M3 candidate ingestion compared with moderator outcomes
+            Candidates received each week and what moderators decided
           </CardDescription>
         </CardHeader>
         <CardContent className="h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={DEMO_ANALYTICS_SERIES.discoveriesOverTime}>
+            <BarChart data={discoveries}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
@@ -181,8 +236,8 @@ export function DashboardCharts({ spots, candidates }: DashboardChartsProps) {
               />
               <Legend wrapperStyle={{ fontSize: "11px" }} />
               <Bar
-                dataKey="aiDiscovered"
-                name="AI Discovered"
+                dataKey="received"
+                name="Received"
                 fill="#d97706"
                 radius={[4, 4, 0, 0]}
               />

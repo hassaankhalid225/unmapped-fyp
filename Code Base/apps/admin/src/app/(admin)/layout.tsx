@@ -2,7 +2,6 @@ import * as React from "react";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { AdminStoreProvider } from "@/components/providers/admin-store-provider";
 import { ToastProvider } from "@/components/ui/toast";
-import { DEMO_SESSION } from "@/lib/session";
 
 export default function ProtectedAdminLayout({
   children,
@@ -11,7 +10,7 @@ export default function ProtectedAdminLayout({
 }) {
   return (
     <ToastProvider>
-      <AdminStoreProvider session={DEMO_SESSION}>
+      <AdminStoreProvider>
         <AdminShell>{children}</AdminShell>
       </AdminStoreProvider>
     </ToastProvider>

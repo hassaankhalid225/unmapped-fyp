@@ -1,1129 +1,533 @@
 "use client";
 
 import * as React from "react";
-import {
-  DEMO_ADMIN_ACCOUNTS,
-  DEMO_AUDIT_LOGS,
-  DEMO_GROUPS,
-  DEMO_HAZARDS,
-  DEMO_ITINERARIES,
-  DEMO_JOURNEYS,
-  DEMO_ML_MODELS,
-  DEMO_ML_RUNS,
-  DEMO_NOTIFICATIONS,
-  DEMO_PAYMENTS,
-  DEMO_REPORTS,
-  DEMO_ROUTES,
-  DEMO_SERVICES,
-  DEMO_SETTINGS,
-  DEMO_TOURIST_SPOTS,
-  DEMO_USERS,
-  DEMO_VERIFICATION_CANDIDATES,
-} from "@/data/demo-data";
+import { Loader2, ServerCrash } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
 import { hasPermission } from "@/lib/constants";
-import { haversineMeters } from "@/lib/utils";
+import { parseMonths } from "@/lib/months";
+import {
+  approvalToApi,
+  hazardToApi,
+  spotToApi,
+  toPanelState,
+  toSession,
+  withImpact,
+  type ApiModels,
+  type ApiState,
+  type PanelState,
+} from "@/lib/panel-state";
 import type {
   AdminAccount,
   AdminRole,
   AdminSession,
-  AuditActionType,
-  AuditLogEntry,
   HazardRecord,
   HazardStatus,
   ItineraryRecord,
-  JourneyRecord,
-  MLModelStatus,
-  MLPipelineRun,
-  NotificationItem,
-  PaymentTransaction,
   PlatformSettings,
-  PlatformUser,
-  RefundStatus,
-  ReportItem,
   ReportStatus,
   RouteRecord,
-  SafetyTier,
   ServicePlace,
   TouristSpot,
-  TravelGroup,
+  TransactionStatus,
   VerificationCandidate,
   VerificationChecklist,
   VerificationStatus,
 } from "@/types";
 
-const STORAGE_KEY = "unmapped_admin_demo_store_v1";
+const POLL_MS = 30_000;
+const TYPING_PAUSE_MS = 600;
+const READ_KEY = "unmapped_admin_read_notifications";
 
-interface PersistedState {
-  spots: TouristSpot[];
-  candidates: VerificationCandidate[];
-  routes: RouteRecord[];
-  itineraries: ItineraryRecord[];
-  services: ServicePlace[];
-  hazards: HazardRecord[];
-  users: PlatformUser[];
-  groups: TravelGroup[];
-  journeys: JourneyRecord[];
-  reports: ReportItem[];
-  payments: PaymentTransaction[];
-  auditLogs: AuditLogEntry[];
-  adminAccounts: AdminAccount[];
-  settings: PlatformSettings;
-  notifications: NotificationItem[];
-}
+type NewSpot = Omit<TouristSpot, "id" | "createdAt" | "updatedAt" | "isDemoData">;
+type NewService = Omit<ServicePlace, "id" | "createdAt" | "isDemoData">;
+type NewHazard = Omit<
+  HazardRecord,
+  "id" | "reportedAt" | "status" | "publishedByAdmin" | "affectedRoutesList" | "impactedPlannedStops" | "isDemoData"
+>;
+type Result = { ok: boolean; error?: string };
 
-function getInitialState(): PersistedState {
-  return {
-    spots: DEMO_TOURIST_SPOTS,
-    candidates: DEMO_VERIFICATION_CANDIDATES,
-    routes: DEMO_ROUTES,
-    itineraries: DEMO_ITINERARIES,
-    services: DEMO_SERVICES,
-    hazards: DEMO_HAZARDS,
-    users: DEMO_USERS,
-    groups: DEMO_GROUPS,
-    journeys: DEMO_JOURNEYS,
-    reports: DEMO_REPORTS,
-    payments: DEMO_PAYMENTS,
-    auditLogs: DEMO_AUDIT_LOGS,
-    adminAccounts: DEMO_ADMIN_ACCOUNTS,
-    settings: DEMO_SETTINGS,
-    notifications: DEMO_NOTIFICATIONS,
-  };
-}
-
-interface AdminStoreContextValue extends PersistedState {
+interface AdminStoreContextValue extends PanelState {
   session: AdminSession;
-  mlModels: MLModelStatus[];
-  mlRuns: MLPipelineRun[];
-  isHydrated: boolean;
   can: (permission: string) => boolean;
+  signOut: () => Promise<void>;
 
-  // Tourist Spots & Destinations
-  createSpot: (spot: Omit<TouristSpot, "id" | "createdAt" | "updatedAt" | "isDemoData">) => TouristSpot;
+  createSpot: (spot: NewSpot) => TouristSpot;
   updateSpot: (id: string, patch: Partial<TouristSpot>) => void;
   deleteSpot: (id: string) => void;
   changeSpotStatus: (id: string, status: VerificationStatus) => void;
 
-  // Verification Queue
   updateCandidateChecklist: (id: string, checklist: VerificationChecklist) => void;
   assignCandidateModerator: (id: string, moderatorId: string, moderatorName: string) => void;
-  approveCandidate: (id: string) => { ok: boolean; error?: string };
-  rejectCandidate: (id: string, reason: string) => { ok: boolean; error?: string };
+  approveCandidate: (id: string) => Result;
+  rejectCandidate: (id: string, reason: string) => Result;
   requestCandidateEvidence: (id: string, note: string) => void;
   mergeCandidateDuplicate: (id: string, targetSpotId: string) => void;
 
-  // Routes & Itineraries
   updateRouteRestrictions: (id: string, restrictions: string[], status: RouteRecord["status"]) => void;
   addItineraryCorrection: (id: string, note: string, status: ItineraryRecord["status"]) => void;
 
-  // Services
-  createService: (service: Omit<ServicePlace, "id" | "createdAt" | "isDemoData">) => ServicePlace;
+  createService: (service: NewService) => ServicePlace;
   updateService: (id: string, patch: Partial<ServicePlace>) => void;
   deleteService: (id: string) => void;
   toggleServiceVerification: (id: string) => void;
 
-  // Hazards
-  publishHazard: (
-    input: Omit<
-      HazardRecord,
-      "id" | "reportedAt" | "status" | "publishedByAdmin" | "affectedRoutesList" | "impactedPlannedStops" | "isDemoData"
-    >
-  ) => HazardRecord;
-  updateHazard: (id: string, patch: Partial<HazardRecord>) => void;
+  publishHazard: (input: NewHazard) => HazardRecord;
   setHazardStatus: (id: string, status: HazardStatus) => void;
 
-  // Users & Journeys
   toggleUserStatus: (id: string) => void;
-  logAuthorizedJourneyAccess: (journeyId: string, reason: string) => void;
-
-  // Reports & Payments
   moderateReport: (id: string, status: ReportStatus, note?: string) => void;
-  updateRefundStatus: (id: string, refundStatus: RefundStatus) => void;
+  updateBookingStatus: (id: string, status: TransactionStatus) => void;
 
-  // Admin & Settings
-  createAdminAccount: (input: { name: string; email: string; role: AdminRole }) => void;
-  updateAdminAccount: (id: string, patch: Partial<AdminAccount>) => void;
+  createAdminAccount: (input: { email: string; role: AdminRole }) => void;
+  updateAdminAccount: (id: string, patch: Partial<Pick<AdminAccount, "role" | "status">>) => void;
   updateSettings: (next: PlatformSettings) => void;
 
-  // Notifications & Reset
   markAllNotificationsRead: () => void;
   markNotificationRead: (id: string) => void;
-  resetDemoStore: () => void;
 }
 
 const AdminStoreContext = React.createContext<AdminStoreContextValue | undefined>(undefined);
 
-export function AdminStoreProvider({
-  session,
-  children,
-}: {
-  session: AdminSession;
-  children: React.ReactNode;
-}) {
-  const [state, setState] = React.useState<PersistedState>(getInitialState);
-  const [isHydrated, setIsHydrated] = React.useState(false);
+const record = (kind: string, key: string, data: Record<string, unknown>) =>
+  api("PUT", `panel/records/${kind}/${key}`, { data });
 
-  React.useEffect(() => {
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function replace<T extends { id: string }>(rows: T[], id: string, patch: Partial<T>): T[] {
+  return rows.map((r) => (r.id === id ? { ...r, ...patch } : r));
+}
+
+function loadReadIds(): Set<string> {
+  try {
+    return new Set(JSON.parse(window.localStorage.getItem(READ_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * The panel's data. Every action shows its result at once, then saves it in the database.
+ * When nothing is waiting to be saved, the panel reads the database again, so it always ends
+ * up showing what is really stored, including changes made on other devices.
+ */
+export function AdminStoreProvider({ children }: { children: React.ReactNode }) {
+  const { toast } = useToast();
+  const [state, setState] = React.useState<PanelState | null>(null);
+  const [session, setSession] = React.useState<AdminSession | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  const waiting = React.useRef(0);
+  const queue = React.useRef<Promise<void>>(Promise.resolve());
+  const changes = React.useRef(0);
+  const typed = React.useRef(new Map<string, { timer: number; send: () => void }>());
+  const readIds = React.useRef<Set<string>>(new Set());
+
+  const refresh = React.useCallback(async () => {
+    const before = changes.current;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        setState((prev) => ({
-          ...prev,
-          ...parsed,
-          settings: { ...prev.settings, ...(parsed.settings ?? {}) },
-        }));
-      }
-    } catch {
-      // ignore corrupted local cache
-    } finally {
-      setIsHydrated(true);
+      const [data, models] = await Promise.all([
+        api<ApiState>("GET", "panel/state"),
+        api<ApiModels>("GET", "ml/models").catch(() => null),
+      ]);
+      // Something was edited while we were reading: that edit's own refresh will follow.
+      if (waiting.current > 0 || before !== changes.current) return;
+      setState(toPanelState(data, models, readIds.current));
+      setSession(toSession(data.me));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "The data could not be loaded.");
     }
   }, []);
 
   React.useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore quota errors
-    }
-  }, [state, isHydrated]);
+    readIds.current = loadReadIds();
+    void refresh();
+    const poll = () => {
+      if (document.visibilityState === "visible" && waiting.current === 0) void refresh();
+    };
+    const timer = window.setInterval(poll, POLL_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") poll();
+      else for (const t of [...typed.current.values()]) t.send();
+    };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (waiting.current > 0) e.preventDefault();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [refresh]);
 
-  const can = React.useCallback(
-    (permission: string) => hasPermission(session.role, permission),
-    [session.role]
-  );
-
-  const makeAuditEntry = React.useCallback(
-    (
-      actionType: AuditActionType,
-      affectedRecord: string,
-      summary: string,
-      previousValues?: Record<string, unknown>,
-      newValues?: Record<string, unknown>
-    ): AuditLogEntry => ({
-      id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      timestamp: new Date().toISOString(),
-      adminId: session.id,
-      adminEmail: session.email,
-      adminRole: session.role,
-      actionType,
-      affectedRecord,
-      ipAddress: "127.0.0.1 (Local Demo)",
-      previousValues,
-      newValues,
-      summary,
-      immutable: true,
-    }),
-    [session]
-  );
-
-  const createSpot = React.useCallback(
-    (spotInput: Omit<TouristSpot, "id" | "createdAt" | "updatedAt" | "isDemoData">): TouristSpot => {
-      const now = new Date().toISOString();
-      const created: TouristSpot = {
-        ...spotInput,
-        id: `spot-${Date.now()}`,
-        isDemoData: true,
-        createdAt: now,
-        updatedAt: now,
-      };
-      setState((prev) => ({
-        ...prev,
-        spots: [created, ...prev.spots],
-        auditLogs: [
-          makeAuditEntry(
-            "SPOT_CREATED",
-            `${created.id} · ${created.name}`,
-            `Added tourist spot "${created.name}" (${created.region}).`,
-            undefined,
-            { category: created.category, safetyTier: created.safetyTier, status: created.verificationStatus }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-      return created;
-    },
-    [makeAuditEntry]
-  );
-
-  const updateSpot = React.useCallback(
-    (id: string, patch: Partial<TouristSpot>) => {
-      setState((prev) => {
-        const existing = prev.spots.find((s) => s.id === id);
-        if (!existing) return prev;
-        const updated: TouristSpot = {
-          ...existing,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
-        return {
-          ...prev,
-          spots: prev.spots.map((s) => (s.id === id ? updated : s)),
-          auditLogs: [
-            makeAuditEntry(
-              "DESTINATION_EDITED",
-              `${id} · ${updated.name}`,
-              `Updated destination details for "${updated.name}".`,
-              {
-                safetyTier: existing.safetyTier,
-                verificationStatus: existing.verificationStatus,
-                latitude: existing.latitude,
-                longitude: existing.longitude,
-              },
-              {
-                safetyTier: updated.safetyTier,
-                verificationStatus: updated.verificationStatus,
-                latitude: updated.latitude,
-                longitude: updated.longitude,
-              }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
-
-  const deleteSpot = React.useCallback(
-    (id: string) => {
-      setState((prev) => {
-        const target = prev.spots.find((s) => s.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          spots: prev.spots.filter((s) => s.id !== id),
-          auditLogs: [
-            makeAuditEntry(
-              "SPOT_DELETED",
-              `${id} · ${target.name}`,
-              `Deleted tourist spot "${target.name}".`,
-              { name: target.name, region: target.region }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
-
-  const changeSpotStatus = React.useCallback(
-    (id: string, status: VerificationStatus) => {
-      setState((prev) => {
-        const target = prev.spots.find((s) => s.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          spots: prev.spots.map((s) =>
-            s.id === id ? { ...s, verificationStatus: status, updatedAt: new Date().toISOString() } : s
-          ),
-          auditLogs: [
-            makeAuditEntry(
-              status === "Verified" ? "SPOT_APPROVED" : "DESTINATION_EDITED",
-              `${id} · ${target.name}`,
-              `Changed verification status of "${target.name}" from ${target.verificationStatus} to ${status}.`,
-              { verificationStatus: target.verificationStatus },
-              { verificationStatus: status }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
-
-  const updateCandidateChecklist = React.useCallback(
-    (id: string, checklist: VerificationChecklist) => {
-      setState((prev) => ({
-        ...prev,
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: c.status === "New Candidate" ? "Under Review" : c.status,
-                checklist,
-              }
-            : c
-        ),
-      }));
-    },
-    []
-  );
-
-  const assignCandidateModerator = React.useCallback(
-    (id: string, moderatorId: string, moderatorName: string) => {
-      setState((prev) => ({
-        ...prev,
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                assignedModeratorId: moderatorId,
-                assignedModeratorName: moderatorName,
-                status: c.status === "New Candidate" ? "Under Review" : c.status,
-                reviewHistory: [
-                  ...c.reviewHistory,
-                  {
-                    id: `rh-${Date.now()}`,
-                    timestamp: new Date().toISOString(),
-                    actorName: session.name,
-                    actorRole: session.role,
-                    action: "Assigned Moderator",
-                    note: `Assigned to ${moderatorName}.`,
-                  },
-                ],
-              }
-            : c
-        ),
-      }));
-    },
-    [session.name, session.role]
-  );
-
-  const approveCandidate = React.useCallback(
-    (id: string): { ok: boolean; error?: string } => {
-      const candidate = state.candidates.find((c) => c.id === id);
-      if (!candidate) return { ok: false, error: "Candidate not found." };
-
-      const cl = candidate.checklist;
-      if (
-        !cl.dualSourceConfirmed ||
-        !cl.satellitePinpointed ||
-        !cl.safetyTierAssigned ||
-        !cl.seasonalAccessibilityVerified ||
-        !cl.landRightsAndSafetyConfirmed
-      ) {
-        return {
-          ok: false,
-          error:
-            "All 5 verification checklist points (including Safety Tier assignment) must be confirmed before approval.",
-        };
-      }
-
-      const now = new Date().toISOString();
-      const newSpot: TouristSpot = {
-        id: `spot-ver-${Date.now()}`,
-        name: candidate.locationName,
-        description: candidate.aiGeneratedDescription,
-        region: candidate.region,
-        city: candidate.city,
-        latitude: candidate.latitude,
-        longitude: candidate.longitude,
-        category: candidate.category,
-        images: [
-          "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80",
-        ],
-        averageRating: 4.5,
-        reviewCount: 0,
-        popularityScore: Math.round(candidate.aiConfidenceScore * 100),
-        estimatedVisitMinutes: 180,
-        recommendedStayDays: 1,
-        accessibilityType: cl.safetyTierAssigned === "C" ? "Hiking / On Foot" : "Jeep",
-        accessibilityNotes: cl.seasonalRestrictionNote || "Verified during candidate moderation.",
-        openingHours: "Daylight Hours",
-        entryFeePkr: 0,
-        bestVisitingSeason: "May – October",
-        seasonalRestrictions: cl.seasonalRestrictionNote || "Seasonal check completed.",
-        safetyTier: cl.safetyTierAssigned as SafetyTier,
-        verificationStatus: "Verified",
-        discoverySource: candidate.discoverySource,
-        nearbyAttractions: candidate.nearbyKnownDestinations.map((n) => n.name),
-        nearbyRestaurants: [],
-        nearbyFacilities: [],
-        safetyNotes: cl.safetyTierReason || cl.landRightsNote,
-        isDemoData: true,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        spots: [newSpot, ...prev.spots],
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: "Approved",
-                reviewHistory: [
-                  ...c.reviewHistory,
-                  {
-                    id: `rh-${Date.now()}`,
-                    timestamp: now,
-                    actorName: session.name,
-                    actorRole: session.role,
-                    action: "Approved & Published",
-                    note: `Promoted to public Tourist Spot (${newSpot.id}) with Safety Tier ${newSpot.safetyTier}.`,
-                  },
-                ],
-              }
-            : c
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "SPOT_APPROVED",
-            `${id} · ${candidate.locationName}`,
-            `Approved candidate "${candidate.locationName}" and published as Tier ${newSpot.safetyTier} spot.`,
-            { status: candidate.status },
-            { status: "Approved", publishedSpotId: newSpot.id, safetyTier: newSpot.safetyTier }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-
-      return { ok: true };
-    },
-    [state.candidates, session.name, session.role, makeAuditEntry]
-  );
-
-  const rejectCandidate = React.useCallback(
-    (id: string, reason: string): { ok: boolean; error?: string } => {
-      if (!reason.trim() || reason.trim().length < 8) {
-        return { ok: false, error: "A clear rejection reason (at least 8 characters) is required." };
-      }
-      const candidate = state.candidates.find((c) => c.id === id);
-      if (!candidate) return { ok: false, error: "Candidate not found." };
-      const now = new Date().toISOString();
-
-      setState((prev) => ({
-        ...prev,
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: "Rejected",
-                rejectionReason: reason.trim(),
-                reviewHistory: [
-                  ...c.reviewHistory,
-                  {
-                    id: `rh-${Date.now()}`,
-                    timestamp: now,
-                    actorName: session.name,
-                    actorRole: session.role,
-                    action: "Rejected",
-                    note: reason.trim(),
-                  },
-                ],
-              }
-            : c
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "SPOT_REJECTED",
-            `${id} · ${candidate.locationName}`,
-            `Rejected candidate "${candidate.locationName}": ${reason.trim()}`,
-            { status: candidate.status },
-            { status: "Rejected", rejectionReason: reason.trim() }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-      return { ok: true };
-    },
-    [state.candidates, session.name, session.role, makeAuditEntry]
-  );
-
-  const requestCandidateEvidence = React.useCallback(
-    (id: string, note: string) => {
-      const candidate = state.candidates.find((c) => c.id === id);
-      if (!candidate) return;
-      const now = new Date().toISOString();
-      setState((prev) => ({
-        ...prev,
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: "Needs More Evidence",
-                reviewHistory: [
-                  ...c.reviewHistory,
-                  {
-                    id: `rh-${Date.now()}`,
-                    timestamp: now,
-                    actorName: session.name,
-                    actorRole: session.role,
-                    action: "Requested More Evidence",
-                    note: note || "Additional independent source or satellite pinpoint required.",
-                  },
-                ],
-              }
-            : c
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "CANDIDATE_EVIDENCE_REQUESTED",
-            `${id} · ${candidate.locationName}`,
-            `Requested additional verification evidence for "${candidate.locationName}".`,
-            { status: candidate.status },
-            { status: "Needs More Evidence", note }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [state.candidates, session.name, session.role, makeAuditEntry]
-  );
-
-  const mergeCandidateDuplicate = React.useCallback(
-    (id: string, targetSpotId: string) => {
-      const candidate = state.candidates.find((c) => c.id === id);
-      const targetSpot = state.spots.find((s) => s.id === targetSpotId);
-      if (!candidate || !targetSpot) return;
-      const now = new Date().toISOString();
-      setState((prev) => ({
-        ...prev,
-        candidates: prev.candidates.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                status: "Merged / Duplicate",
-                mergedIntoSpotId: targetSpot.id,
-                reviewHistory: [
-                  ...c.reviewHistory,
-                  {
-                    id: `rh-${Date.now()}`,
-                    timestamp: now,
-                    actorName: session.name,
-                    actorRole: session.role,
-                    action: "Merged Duplicate",
-                    note: `Merged into existing verified spot "${targetSpot.name}" (${targetSpot.id}).`,
-                  },
-                ],
-              }
-            : c
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "CANDIDATE_MERGED",
-            `${id} · ${candidate.locationName}`,
-            `Merged duplicate candidate "${candidate.locationName}" into "${targetSpot.name}".`,
-            { status: candidate.status },
-            { status: "Merged / Duplicate", mergedIntoSpotId: targetSpot.id }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [state.candidates, state.spots, session.name, session.role, makeAuditEntry]
-  );
-
-  const updateRouteRestrictions = React.useCallback(
-    (id: string, restrictions: string[], status: RouteRecord["status"]) => {
-      setState((prev) => ({
-        ...prev,
-        routes: prev.routes.map((r) => (r.id === id ? { ...r, restrictions, status } : r)),
-        auditLogs: [
-          makeAuditEntry(
-            "DESTINATION_EDITED",
-            `route:${id}`,
-            `Updated route restrictions & status (${status}).`,
-            undefined,
-            { status, restrictionsCount: restrictions.length }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
-
-  const addItineraryCorrection = React.useCallback(
-    (id: string, note: string, status: ItineraryRecord["status"]) => {
-      setState((prev) => ({
-        ...prev,
-        itineraries: prev.itineraries.map((it) =>
-          it.id === id ? { ...it, adminCorrectionNote: note, status } : it
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "DESTINATION_EDITED",
-            `itinerary:${id}`,
-            `Recorded admin data correction on optimizer itinerary (${status}).`,
-            undefined,
-            { status, note }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
-
-  const createService = React.useCallback(
-    (input: Omit<ServicePlace, "id" | "createdAt" | "isDemoData">): ServicePlace => {
-      const created: ServicePlace = {
-        ...input,
-        id: `srv-${Date.now()}`,
-        isDemoData: true,
-        createdAt: new Date().toISOString(),
-      };
-      setState((prev) => ({
-        ...prev,
-        services: [created, ...prev.services],
-        auditLogs: [
-          makeAuditEntry(
-            "SPOT_CREATED",
-            `${created.id} · ${created.name}`,
-            `Added ${created.category} service "${created.name}".`
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-      return created;
-    },
-    [makeAuditEntry]
-  );
-
-  const updateService = React.useCallback(
-    (id: string, patch: Partial<ServicePlace>) => {
-      setState((prev) => ({
-        ...prev,
-        services: prev.services.map((s) => (s.id === id ? { ...s, ...patch } : s)),
-        auditLogs: [
-          makeAuditEntry("DESTINATION_EDITED", `service:${id}`, `Updated service record ${id}.`),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
-
-  const deleteService = React.useCallback(
-    (id: string) => {
-      setState((prev) => {
-        const target = prev.services.find((s) => s.id === id);
-        return {
-          ...prev,
-          services: prev.services.filter((s) => s.id !== id),
-          auditLogs: [
-            makeAuditEntry(
-              "SPOT_DELETED",
-              `${id} · ${target?.name ?? id}`,
-              `Deleted service "${target?.name ?? id}".`
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
-
-  const toggleServiceVerification = React.useCallback(
-    (id: string) => {
-      setState((prev) => {
-        const target = prev.services.find((s) => s.id === id);
-        if (!target) return prev;
-        const nextStatus =
-          target.verificationStatus === "Verified" ? "Unverified" : "Verified";
-        return {
-          ...prev,
-          services: prev.services.map((s) =>
-            s.id === id ? { ...s, verificationStatus: nextStatus } : s
-          ),
-          auditLogs: [
-            makeAuditEntry(
-              "DESTINATION_EDITED",
-              `${id} · ${target.name}`,
-              `Marked service "${target.name}" as ${nextStatus}.`,
-              { verificationStatus: target.verificationStatus },
-              { verificationStatus: nextStatus }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
-
-  const publishHazard = React.useCallback(
-    (
-      input: Omit<
-        HazardRecord,
-        | "id"
-        | "reportedAt"
-        | "status"
-        | "publishedByAdmin"
-        | "affectedRoutesList"
-        | "impactedPlannedStops"
-        | "isDemoData"
-      >
-    ): HazardRecord => {
-      const now = new Date().toISOString();
-      const radiusMeters = state.settings.spatialEvictionRadiusMeters || 300;
-
-      // Compute spatial preview against nearby spots & active journeys (non-destructive demo preview)
-      const impactedStops: HazardRecord["impactedPlannedStops"] = [];
-      for (const spot of state.spots) {
-        if (spot.latitude === 0 && spot.longitude === 0) continue;
-        const dist = Math.round(
-          haversineMeters(input.latitude, input.longitude, spot.latitude, spot.longitude)
-        );
-        if (dist <= Math.max(radiusMeters, 2500)) {
-          const matchingJourney =
-            state.journeys.find(
-              (j) =>
-                j.status === "Active" &&
-                (j.destination.includes(spot.city) || j.nextPlannedStop.includes(spot.city))
-            ) || state.journeys[0];
-          impactedStops.push({
-            stopId: spot.id,
-            stopName: spot.name,
-            journeyId: matchingJourney?.id ?? "jrn-01",
-            journeyTitle: matchingJourney?.title ?? "Active Corridor Journey",
-            distanceMeters: dist,
-            replanningStatus:
-              dist <= radiusMeters ? "Flagged for Eviction" : "Pending Backend Spatial Rule",
+  /** Runs one after another, so an edit never overtakes the creation of the same row. */
+  const enqueue = React.useCallback(
+    (work: () => Promise<unknown>) => {
+      queue.current = queue.current.then(async () => {
+        try {
+          await work();
+        } catch (e) {
+          toast({
+            title: "Not saved",
+            description: e instanceof Error ? e.message : "Please try again.",
+            variant: "error",
           });
+        } finally {
+          waiting.current -= 1;
+          if (waiting.current === 0) void refresh();
         }
+      });
+    },
+    [refresh, toast]
+  );
+
+  const save = React.useCallback(
+    (work: () => Promise<unknown>) => {
+      waiting.current += 1;
+      changes.current += 1;
+      enqueue(work);
+    },
+    [enqueue]
+  );
+
+  /** For text fields: saves once the typing stops, and counts as waiting until then. */
+  const saveTyped = React.useCallback(
+    (key: string, work: () => Promise<unknown>) => {
+      const running = typed.current.get(key);
+      if (running) window.clearTimeout(running.timer);
+      else waiting.current += 1;
+      changes.current += 1;
+      const send = () => {
+        const entry = typed.current.get(key);
+        if (!entry) return;
+        window.clearTimeout(entry.timer);
+        typed.current.delete(key);
+        enqueue(work);
+      };
+      typed.current.set(key, { timer: window.setTimeout(send, TYPING_PAUSE_MS), send });
+    },
+    [enqueue]
+  );
+
+  const actions = React.useMemo(() => {
+    if (!state || !session) return null;
+    const edit = (fn: (s: PanelState) => Partial<PanelState>) =>
+      setState((s) => (s ? { ...s, ...fn(s) } : s));
+
+    const updateSpot = (id: string, patch: Partial<TouristSpot>) => {
+      const old = state.spots.find((s) => s.id === id);
+      if (!old) return;
+      const changed = Object.fromEntries(
+        Object.entries(patch).filter(([k, v]) => k in old && v !== undefined && !same(v, old[k as keyof TouristSpot]))
+      ) as Partial<TouristSpot>;
+      if (Object.keys(changed).length === 0) return;
+      if (changed.latitude !== undefined || changed.longitude !== undefined) {
+        changed.latitude ??= old.latitude;
+        changed.longitude ??= old.longitude;
       }
+      edit((s) => ({ spots: replace(s.spots, id, changed) }));
+      save(() => api("PATCH", `panel/places/${id}`, spotToApi(changed, parseMonths)));
+    };
 
-      const matchingRoutes = state.routes
-        .filter(
-          (r) =>
-            r.name === input.affectedRoute ||
-            r.waypoints.some(
-              ([lat, lng]) =>
-                haversineMeters(input.latitude, input.longitude, lat, lng) < 30000
-            )
-        )
-        .map((r) => r.name);
+    const candidateNote = (c: VerificationCandidate, action: string, note: string) => [
+      ...c.reviewHistory,
+      {
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        actorName: session.name,
+        actorRole: session.role,
+        action,
+        note,
+      },
+    ];
+    const findCandidate = (id: string) => state.candidates.find((c) => c.id === id);
+    const editCandidate = (id: string, patch: Partial<VerificationCandidate>) =>
+      edit((s) => ({ candidates: replace(s.candidates, id, patch) }));
 
-      const created: HazardRecord = {
-        ...input,
-        id: `haz-${Date.now()}`,
-        reportedAt: now,
-        status: "Active",
-        publishedByAdmin: session.name,
-        affectedRoutesList:
-          matchingRoutes.length > 0 ? matchingRoutes : [input.affectedRoute],
-        impactedPlannedStops: impactedStops,
-        isDemoData: true,
-      };
+    const saveService = (id: string, patch: Partial<ServicePlace>) => {
+      edit((s) => ({ services: replace(s.services, id, patch) }));
+      save(() => record("service", id, patch));
+    };
 
-      setState((prev) => ({
-        ...prev,
-        hazards: [created, ...prev.hazards],
-        routes: prev.routes.map((r) =>
-          created.affectedRoutesList.includes(r.name)
-            ? {
-                ...r,
-                status: "Hazard Impacted",
-                activeHazardIds: [...r.activeHazardIds, created.id],
-              }
-            : r
-        ),
-        auditLogs: [
-          makeAuditEntry(
-            "HAZARD_PUBLISHED",
-            `${created.id} · ${created.title}`,
-            `Published ${created.severity} ${created.type} alert at ${created.affectedLocation}.`,
-            undefined,
-            {
-              severity: created.severity,
-              affectedRoute: created.affectedRoute,
-              impactedStops: impactedStops.length,
-            }
-          ),
-          ...prev.auditLogs,
-        ],
+    const markRead = (ids: string[]) => {
+      for (const id of ids) readIds.current.add(id);
+      try {
+        window.localStorage.setItem(READ_KEY, JSON.stringify([...readIds.current].slice(-300)));
+      } catch {
+        // Private mode: read marks last until the page is closed.
+      }
+      edit((s) => ({
+        notifications: s.notifications.map((n) => (readIds.current.has(n.id) ? { ...n, read: true } : n)),
       }));
+    };
 
-      return created;
-    },
-    [state.settings.spatialEvictionRadiusMeters, state.spots, state.journeys, state.routes, session.name, makeAuditEntry]
-  );
-
-  const updateHazard = React.useCallback(
-    (id: string, patch: Partial<HazardRecord>) => {
-      setState((prev) => ({
-        ...prev,
-        hazards: prev.hazards.map((h) => (h.id === id ? { ...h, ...patch } : h)),
-        auditLogs: [
-          makeAuditEntry("HAZARD_UPDATED", `hazard:${id}`, `Edited hazard details (${id}).`),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
-
-  const setHazardStatus = React.useCallback(
-    (id: string, status: HazardStatus) => {
-      setState((prev) => {
-        const target = prev.hazards.find((h) => h.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          hazards: prev.hazards.map((h) => (h.id === id ? { ...h, status } : h)),
-          auditLogs: [
-            makeAuditEntry(
-              status === "Resolved" ? "HAZARD_RESOLVED" : "HAZARD_UPDATED",
-              `${id} · ${target.title}`,
-              `Changed hazard "${target.title}" status from ${target.status} to ${status}.`,
-              { status: target.status },
-              { status }
-            ),
-            ...prev.auditLogs,
-          ],
+    return {
+      createSpot(input: NewSpot): TouristSpot {
+        const now = new Date().toISOString();
+        const created: TouristSpot = {
+          ...input,
+          id: crypto.randomUUID(),
+          isDemoData: false,
+          createdAt: now,
+          updatedAt: now,
         };
-      });
-    },
-    [makeAuditEntry]
-  );
+        edit((s) => ({ spots: [created, ...s.spots] }));
+        save(() => api("POST", "panel/places", { id: created.id, ...spotToApi(input, parseMonths) }));
+        return created;
+      },
+      updateSpot,
+      deleteSpot(id: string) {
+        edit((s) => ({ spots: s.spots.filter((x) => x.id !== id) }));
+        save(() => api("DELETE", `places/${id}`));
+      },
+      changeSpotStatus(id: string, status: VerificationStatus) {
+        updateSpot(id, { verificationStatus: status });
+      },
 
-  const toggleUserStatus = React.useCallback(
-    (id: string) => {
-      setState((prev) => {
-        const target = prev.users.find((u) => u.id === id);
-        if (!target) return prev;
-        const nextStatus = target.status === "Suspended" ? "Active" : "Suspended";
-        return {
-          ...prev,
-          users: prev.users.map((u) => (u.id === id ? { ...u, status: nextStatus } : u)),
-          auditLogs: [
-            makeAuditEntry(
-              nextStatus === "Suspended" ? "USER_SUSPENDED" : "USER_REACTIVATED",
-              `${id} · ${target.name} (${target.email})`,
-              `${nextStatus === "Suspended" ? "Suspended" : "Reactivated"} user account ${target.email}.`,
-              { status: target.status },
-              { status: nextStatus }
-            ),
-            ...prev.auditLogs,
-          ],
+      updateCandidateChecklist(id: string, checklist: VerificationChecklist) {
+        const c = findCandidate(id);
+        if (!c) return;
+        editCandidate(id, { checklist, status: c.status === "New Candidate" ? "Under Review" : c.status });
+        saveTyped(`checklist-${id}`, () => record("candidate", id, { checklist }));
+      },
+      assignCandidateModerator(id: string, moderatorId: string, moderatorName: string) {
+        const c = findCandidate(id);
+        if (!c) return;
+        const history = candidateNote(c, "Assigned Moderator", `Assigned to ${moderatorName}.`);
+        editCandidate(id, {
+          assignedModeratorId: moderatorId,
+          assignedModeratorName: moderatorName,
+          reviewHistory: history,
+          status: c.status === "New Candidate" ? "Under Review" : c.status,
+        });
+        save(() => record("candidate", id, { moderatorId, moderatorName, history }));
+      },
+      approveCandidate(id: string): Result {
+        const c = findCandidate(id);
+        if (!c) return { ok: false, error: "Candidate not found." };
+        const cl = c.checklist;
+        if (
+          !cl.dualSourceConfirmed ||
+          !cl.satellitePinpointed ||
+          !cl.safetyTierAssigned ||
+          !cl.seasonalAccessibilityVerified ||
+          !cl.landRightsAndSafetyConfirmed
+        ) {
+          return {
+            ok: false,
+            error:
+              "All 5 verification checklist points (including Safety Tier assignment) must be confirmed before approval.",
+          };
+        }
+        const history = candidateNote(c, "Approved & Published", `Published with Safety Tier ${cl.safetyTierAssigned}.`);
+        editCandidate(id, { status: "Approved", reviewHistory: history });
+        save(async () => {
+          const place = await api<{ id: string }>("POST", `candidates/${id}/approve`, approvalToApi(c));
+          await record("candidate", id, { checklist: cl, history });
+          await api("PATCH", `panel/places/${place.id}`, {
+            extras: {
+              category: c.category,
+              seasonalRestrictions: cl.seasonalRestrictionNote || undefined,
+              safetyNotes: cl.safetyTierReason || cl.landRightsNote || undefined,
+            },
+          });
+        });
+        return { ok: true };
+      },
+      rejectCandidate(id: string, reason: string): Result {
+        const why = reason.trim();
+        if (why.length < 8) {
+          return { ok: false, error: "A clear rejection reason (at least 8 characters) is required." };
+        }
+        const c = findCandidate(id);
+        if (!c) return { ok: false, error: "Candidate not found." };
+        const history = candidateNote(c, "Rejected", why);
+        editCandidate(id, { status: "Rejected", rejectionReason: why, reviewHistory: history });
+        save(async () => {
+          await api("POST", `candidates/${id}/reject`, { reason: why });
+          await record("candidate", id, { rejectionReason: why, history });
+        });
+        return { ok: true };
+      },
+      requestCandidateEvidence(id: string, note: string) {
+        const c = findCandidate(id);
+        if (!c) return;
+        const history = candidateNote(
+          c,
+          "Requested More Evidence",
+          note || "Additional independent source or satellite pinpoint required."
+        );
+        editCandidate(id, { status: "Needs More Evidence", reviewHistory: history });
+        save(() => record("candidate", id, { needsEvidence: true, history }));
+      },
+      mergeCandidateDuplicate(id: string, targetSpotId: string) {
+        const c = findCandidate(id);
+        const spot = state.spots.find((s) => s.id === targetSpotId);
+        if (!c || !spot) return;
+        const history = candidateNote(c, "Merged Duplicate", `Merged into existing spot "${spot.name}".`);
+        editCandidate(id, { status: "Merged / Duplicate", mergedIntoSpotId: spot.id, reviewHistory: history });
+        save(async () => {
+          await api("POST", `candidates/${id}/merge`, { place_id: spot.id });
+          await record("candidate", id, { history });
+        });
+      },
+
+      updateRouteRestrictions(id: string, restrictions: string[], status: RouteRecord["status"]) {
+        edit((s) => ({ routes: replace(s.routes, id, { restrictions, status }) }));
+        save(() => record("route", id, { restrictions, status }));
+      },
+      addItineraryCorrection(id: string, note: string, status: ItineraryRecord["status"]) {
+        edit((s) => ({ itineraries: replace(s.itineraries, id, { adminCorrectionNote: note, status }) }));
+        save(() => record("itinerary", id, { note, status }));
+      },
+
+      createService(input: NewService): ServicePlace {
+        const created: ServicePlace = {
+          ...input,
+          id: crypto.randomUUID(),
+          isDemoData: false,
+          createdAt: new Date().toISOString(),
         };
-      });
-    },
-    [makeAuditEntry]
-  );
+        edit((s) => ({ services: [created, ...s.services] }));
+        save(() => record("service", created.id, { ...created }));
+        return created;
+      },
+      updateService: saveService,
+      deleteService(id: string) {
+        edit((s) => ({ services: s.services.filter((x) => x.id !== id) }));
+        save(() => record("service", id, { deleted: true }));
+      },
+      toggleServiceVerification(id: string) {
+        const now = state.services.find((s) => s.id === id)?.verificationStatus;
+        if (now) saveService(id, { verificationStatus: now === "Verified" ? "Unverified" : "Verified" });
+      },
 
-  const logAuthorizedJourneyAccess = React.useCallback(
-    (journeyId: string, reason: string) => {
-      setState((prev) => {
-        const journey = prev.journeys.find((j) => j.id === journeyId);
-        return {
-          ...prev,
-          auditLogs: [
-            makeAuditEntry(
-              "JOURNEY_LOCATION_ACCESSED",
-              `${journeyId} · ${journey?.title ?? journeyId}`,
-              `Accessed authorized last-known coordinates for safety/support: ${reason}`,
-              undefined,
-              { owner: journey?.ownerName, consent: journey?.userConsentForLiveLocation }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
+      publishHazard(input: NewHazard): HazardRecord {
+        const created = withImpact(
+          {
+            ...input,
+            id: crypto.randomUUID(),
+            reportedAt: new Date().toISOString(),
+            status: "Active",
+            publishedByAdmin: session.name,
+            affectedRoutesList: [],
+            impactedPlannedStops: [],
+            isDemoData: false,
+          },
+          state.spots,
+          state.itineraries.map((t) => ({ id: t.id, title: t.name, stops: t.recommendedStops })),
+          state.routes,
+          state.settings.spatialEvictionRadiusMeters
+        );
+        edit((s) => ({ hazards: [created, ...s.hazards] }));
+        save(() => api("POST", "panel/hazards", hazardToApi(created)));
+        return created;
+      },
+      setHazardStatus(id: string, status: HazardStatus) {
+        const h = state.hazards.find((x) => x.id === id);
+        if (!h) return;
+        const end = new Date(h.expiresAt);
+        edit((s) => ({ hazards: replace(s.hazards, id, { status }) }));
+        save(() =>
+          api("PATCH", `panel/hazards/${id}`, {
+            active: status === "Active",
+            valid_to: status === "Active" && !Number.isNaN(end.getTime()) ? end.toISOString() : undefined,
+            extras: { status },
+          })
+        );
+      },
 
-  const moderateReport = React.useCallback(
-    (id: string, status: ReportStatus, note?: string) => {
-      setState((prev) => {
-        const target = prev.reports.find((r) => r.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          reports: prev.reports.map((r) =>
-            r.id === id ? { ...r, status, moderationNote: note ?? r.moderationNote } : r
-          ),
-          auditLogs: [
-            makeAuditEntry(
-              "REPORT_MODERATED",
-              `${id} · ${target.targetName}`,
-              `Updated report (${target.type}) status from ${target.status} to ${status}.`,
-              { status: target.status },
-              { status, moderationNote: note }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
+      toggleUserStatus(id: string) {
+        const u = state.users.find((x) => x.id === id);
+        if (!u) return;
+        const suspend = u.status !== "Suspended";
+        edit((s) => ({ users: replace(s.users, id, { status: suspend ? "Suspended" : "Active" }) }));
+        save(() => api("PATCH", `users/${id}`, { is_active: !suspend }));
+      },
+      moderateReport(id: string, status: ReportStatus, note?: string) {
+        const old = state.reports.find((r) => r.id === id);
+        if (!old) return;
+        const moderationNote = note ?? old.moderationNote;
+        edit((s) => ({ reports: replace(s.reports, id, { status, moderationNote }) }));
+        save(() =>
+          api("PATCH", `panel/reviews/${id}`, {
+            hidden: status === "Rejected",
+            extras: { status, note: moderationNote },
+          })
+        );
+      },
+      updateBookingStatus(id: string, status: TransactionStatus) {
+        edit((s) => ({ payments: replace(s.payments, id, { status }) }));
+        save(() => api("PATCH", `bookings/${id}`, { status: status.toLowerCase() }));
+      },
 
-  const updateRefundStatus = React.useCallback(
-    (id: string, refundStatus: RefundStatus) => {
-      setState((prev) => {
-        const target = prev.payments.find((p) => p.id === id);
-        if (!target) return prev;
-        const nextTxnStatus =
-          refundStatus === "Approved" ? "Refunded" : target.status;
-        return {
-          ...prev,
-          payments: prev.payments.map((p) =>
-            p.id === id ? { ...p, refundStatus, status: nextTxnStatus } : p
-          ),
-          auditLogs: [
-            makeAuditEntry(
-              "SETTINGS_UPDATED",
-              `${target.transactionRef} · ${target.userName}`,
-              `Updated refund status to ${refundStatus} for ${target.transactionRef}.`,
-              { refundStatus: target.refundStatus, status: target.status },
-              { refundStatus, status: nextTxnStatus }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
+      createAdminAccount(input: { email: string; role: AdminRole }) {
+        save(() =>
+          api("POST", "panel/staff", {
+            email: input.email,
+            role: input.role === "MODERATOR" ? "moderator" : "admin",
+          })
+        );
+      },
+      updateAdminAccount(id: string, patch: Partial<Pick<AdminAccount, "role" | "status">>) {
+        edit((s) => ({ adminAccounts: replace<AdminAccount>(s.adminAccounts, id, patch) }));
+        save(() =>
+          api("PATCH", `users/${id}`, {
+            role: patch.role ? (patch.role === "MODERATOR" ? "moderator" : "admin") : undefined,
+            is_active: patch.status ? patch.status === "ACTIVE" : undefined,
+          })
+        );
+      },
+      updateSettings(next: PlatformSettings) {
+        edit(() => ({ settings: next }));
+        save(() => record("settings", "platform", { ...next }));
+      },
 
-  const createAdminAccount = React.useCallback(
-    (input: { name: string; email: string; role: AdminRole }) => {
-      const created: AdminAccount = {
-        id: `adm-${Date.now()}`,
-        name: input.name,
-        email: input.email.toLowerCase(),
-        role: input.role,
-        status: "ACTIVE",
-        lastLoginAt: "Never",
-        createdAt: new Date().toISOString(),
-        permissions:
-          input.role === "SUPER_ADMIN"
-            ? ["All System & Security Permissions"]
-            : input.role === "ADMIN"
-              ? ["Spots, Hazards, Routes, Users, Audit Logs"]
-              : ["Verification Queue, Data Quality, Reports"],
-      };
-      setState((prev) => ({
-        ...prev,
-        adminAccounts: [created, ...prev.adminAccounts],
-        auditLogs: [
-          makeAuditEntry(
-            "ADMIN_CREATED",
-            `${created.id} · ${created.email}`,
-            `Provisioned ${created.role} account for ${created.name} (${created.email}).`,
-            undefined,
-            { role: created.role, status: created.status }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
+      markAllNotificationsRead: () => markRead(state.notifications.map((n) => n.id)),
+      markNotificationRead: (id: string) => markRead([id]),
 
-  const updateAdminAccount = React.useCallback(
-    (id: string, patch: Partial<AdminAccount>) => {
-      setState((prev) => {
-        const target = prev.adminAccounts.find((a) => a.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          adminAccounts: prev.adminAccounts.map((a) =>
-            a.id === id ? { ...a, ...patch } : a
-          ),
-          auditLogs: [
-            makeAuditEntry(
-              "ADMIN_ROLE_CHANGED",
-              `${id} · ${target.email}`,
-              `Updated administrator account ${target.email}.`,
-              { role: target.role, status: target.status },
-              { role: patch.role ?? target.role, status: patch.status ?? target.status }
-            ),
-            ...prev.auditLogs,
-          ],
-        };
-      });
-    },
-    [makeAuditEntry]
-  );
+      can: (permission: string) => hasPermission(session.role, permission),
+      async signOut() {
+        for (const t of [...typed.current.values()]) t.send();
+        await queue.current;
+        await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+        window.location.assign("/login");
+      },
+    };
+  }, [state, session, save, saveTyped]);
 
-  const updateSettings = React.useCallback(
-    (next: PlatformSettings) => {
-      setState((prev) => ({
-        ...prev,
-        settings: next,
-        auditLogs: [
-          makeAuditEntry(
-            "SETTINGS_UPDATED",
-            "platform-settings",
-            "Updated UNMAPPED platform configuration & safety thresholds.",
-            { spatialEvictionRadiusMeters: prev.settings.spatialEvictionRadiusMeters },
-            { spatialEvictionRadiusMeters: next.spatialEvictionRadiusMeters }
-          ),
-          ...prev.auditLogs,
-        ],
-      }));
-    },
-    [makeAuditEntry]
-  );
-
-  const markAllNotificationsRead = React.useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
-    }));
-  }, []);
-
-  const markNotificationRead = React.useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      notifications: prev.notifications.map((n) =>
-        n.id === id ? { ...n, read: true } : n
-      ),
-    }));
-  }, []);
-
-  const resetDemoStore = React.useCallback(() => {
-    const fresh = getInitialState();
-    setState(fresh);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const value: AdminStoreContextValue = {
-    ...state,
-    session,
-    mlModels: DEMO_ML_MODELS,
-    mlRuns: DEMO_ML_RUNS,
-    isHydrated,
-    can,
-    createSpot,
-    updateSpot,
-    deleteSpot,
-    changeSpotStatus,
-    updateCandidateChecklist,
-    assignCandidateModerator,
-    approveCandidate,
-    rejectCandidate,
-    requestCandidateEvidence,
-    mergeCandidateDuplicate,
-    updateRouteRestrictions,
-    addItineraryCorrection,
-    createService,
-    updateService,
-    deleteService,
-    toggleServiceVerification,
-    publishHazard,
-    updateHazard,
-    setHazardStatus,
-    toggleUserStatus,
-    logAuthorizedJourneyAccess,
-    moderateReport,
-    updateRefundStatus,
-    createAdminAccount,
-    updateAdminAccount,
-    updateSettings,
-    markAllNotificationsRead,
-    markNotificationRead,
-    resetDemoStore,
-  };
+  if (!state || !session || !actions) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+        {loadError ? (
+          <>
+            <ServerCrash className="h-6 w-6 text-red-600" />
+            <p role="alert">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => void refresh()}>
+              Try again
+            </Button>
+          </>
+        ) : (
+          <>
+            <Loader2 className="h-6 w-6 animate-spin" />
+            <p>Loading data…</p>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <AdminStoreContext.Provider value={value}>
+    <AdminStoreContext.Provider value={{ ...state, session, ...actions }}>
+      {loadError && (
+        <div role="alert" className="bg-red-600 px-4 py-1.5 text-center text-xs text-white">
+          The latest data could not be loaded: {loadError}
+        </div>
+      )}
       {children}
     </AdminStoreContext.Provider>
   );

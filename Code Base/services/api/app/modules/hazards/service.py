@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
+from app.db.ids import uuid7
 from app.modules.admin.service import AuditService
 from app.modules.hazards.models import HazardAlert
 from app.modules.hazards.repository import HazardRepository
@@ -36,8 +37,11 @@ class HazardService:
     async def active(self, bbox: tuple[float, float, float, float]) -> list[HazardOut]:
         return [to_out(r) for r in await self.repo.active_in_bbox(*bbox)]
 
-    async def create(self, actor_id: uuid.UUID, data: HazardIn) -> HazardOut:
+    async def create(
+        self, actor_id: uuid.UUID, data: HazardIn, alert_id: uuid.UUID | None = None
+    ) -> HazardOut:
         alert = HazardAlert(
+            id=alert_id or uuid7(),
             type=data.type,
             severity=data.severity,
             title=data.title,
