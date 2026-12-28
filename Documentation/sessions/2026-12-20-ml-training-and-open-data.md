@@ -39,6 +39,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 23 | 2026-12-25 | Do all the work that is left for you. | Wrote the supervisor approval request and the paper draft (results blank), and built a labelling kit from the 658 open snippets. Labels are now mandatory in the form and in the export. CI re-run failed again because of GitHub billing. |
 | 24 | 2026-12-25 | Build the BiLSTM-CRF and zero-shot models too. | Built both E1 baselines with configs, commands and tests. Smoke runs on synthetic data worked: BiLSTM-CRF F1 0.9996; Qwen2.5-1.5B zero-shot 0.50 (20 posts) and 5-shot 0.66 (12 posts). None may be reported. |
 | 25 | 2026-12-28 | Is the backend deployed now, and will the new app build include the models? | No. The last GitHub deploy was 2026-12-02 (`43483f8`); pull request #2 is not merged. The app build never contains models: M4 and M5 run on the server, which uses fallbacks until real models are copied there. |
+| 26 | 2026-12-28 | Can the pull request go ahead anyway, and would making the repository public fix the checks? | The pull request exists and can be merged without the checks (no branch protection). Public repositories get free standard runners, so going public probably helps, but not surely if a payment failed. A pattern scan of all 48 commits found no real keys. Before going public: confirm that `ADMIN_PASSWORD` is set on the server, because the seed script otherwise uses the documented demo password. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
