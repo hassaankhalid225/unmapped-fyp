@@ -47,6 +47,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 31 | 2026-12-28 | Give me both speakers' script as plain text. | Sent the same script in the chat, ready to read aloud. |
 | 32 | 2026-12-28 | Not like that: short points only, about the research work we did. | Sent a short point-by-point version for two speakers, limited to the research work done. |
 | 33 | 2026-12-28 | Same points, but in simple wording. | Sent the same points in simpler everyday words. |
+| 34 | 2026-12-28 | A little longer and a little more technical. | Sent the same points with model names, the pipeline and the evaluation plan added, still in simple words. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
