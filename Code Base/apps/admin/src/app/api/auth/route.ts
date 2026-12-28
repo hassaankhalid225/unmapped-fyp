@@ -46,6 +46,12 @@ export async function POST(req: NextRequest) {
 
     // If production mode (USE_DUMMY_DATA=false), return backend's real auth failure
     if (process.env.USE_DUMMY_DATA === "false") {
+      if (apiRes.status === 429) {
+        return NextResponse.json({ error: "Too many attempts. Please wait a minute." }, { status: 429 });
+      }
+      if (apiRes.status >= 500) {
+        return NextResponse.json({ error: "The server has a problem. Please try again later." }, { status: 503 });
+      }
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
   } catch {
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   // 2. Local / demo fallback when USE_DUMMY_DATA !== "false"
   if (password !== "1234" && password !== "ChangeMe123") {
-    return NextResponse.json({ error: "Invalid password. Demo password is 1234." }, { status: 401 });
+    return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 
   const dummyJwtPayload = {

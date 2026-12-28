@@ -42,6 +42,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 26 | 2026-12-28 | Can the pull request go ahead anyway, and would making the repository public fix the checks? | The pull request exists and can be merged without the checks (no branch protection). Public repositories get free standard runners, so going public probably helps, but not surely if a payment failed. A pattern scan of all 48 commits found no real keys. Before going public: confirm that `ADMIN_PASSWORD` is set on the server, because the seed script otherwise uses the documented demo password. |
 | 27 | 2026-12-28 | Simply: would going public fix the billing problem? | Most likely yes if the free minutes ran out; not surely if a payment failed. |
 | 28 | 2026-12-28 | It is public now. | The checks ran again: api, ml, admin and mobile passed on `main` (iOS still queued). Re-ran the deploy of `c6b1ed4`: success, API healthy on the server. No models were deployed. |
+| 29 | 2026-12-28 | The admin panel does not work on the server; put the synthetic-data models in the app, the supervisor agreed. | Admin: removed the demo login hints, fixed the redirect loop after an expired session, upgraded Next.js and React (critical known vulnerabilities). Models: M4 and M5 are committed and served, M4 with a safety floor. The deploy now also checks the admin panel, the served models and the public addresses. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -81,11 +82,15 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - The Label Studio export turned an unanswered hidden/known question into the label "hidden" → the form now requires an answer, and the gold export stops and lists such tasks.
 - All CI jobs on pull request #2 failed without starting (GitHub billing or spending limit) → solved on 2026-12-28 by making the repository public. The API and ML steps pass locally on Python 3.12.
 - A discovery test failed when trained models were installed, because it expects the rule fallbacks → `ml/tests/conftest.py` points the tests at an empty artifacts folder.
+- The admin login page showed the demo password `1234`, which production refuses, and an expired session redirected forever between `/login` and `/dashboard` → both fixed and tested in a browser.
+- Next.js 15.1.6 and React 19.0.0 had critical vulnerabilities (remote code execution, login bypass) → Next.js 15.5.31, React 19.0.9; `npm audit` reports 0.
+- The seed script used the public password `1234` when `ADMIN_PASSWORD` was missing → outside local development the account is now locked instead.
 
 ## Current state
+- **Synthetic M4 and M5 are served (2026-12-28, approved by the supervisor according to the user).** They stay flagged `synthetic`; their scores must not be reported. A synthetic M4 can only lengthen a drive compared with the fallback, never shorten it. M1 to M3 run offline and are not on the server.
 - **M1 baselines (2026-12-25):** `train-ner-bilstm` and `eval-ner-llm` (local model or OpenAI-compatible API) write the same report files as M1 to `artifacts/baselines/`. They are not registered, so the app never serves them. The API mode was tested only against a mock server; it needs a key and `--allow-upload`.
 - **M1 trained on the cloud CPU (2026-12-25):** 4 epochs, synthetic test F1 1.0 against 0.894 for the rules. The synthetic test is too easy; on real text M1 still misses obvious places (for example Butkara Stupa). `discover` runs with M1, the M2 baseline and M3, and M1 finds an Urdu mention that the rules miss. The synthetic M3 gives 0.0 credibility to all three sample candidates.
-- **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
+- **Why M4 has a safety floor:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
 - **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
 - **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.
 - **Checks:** ML tests gave 35 passed, 1 skipped on the laptop (2026-12-21) and 34 passed, 2 skipped in the cloud, before PyTorch was installed there (2026-12-25).

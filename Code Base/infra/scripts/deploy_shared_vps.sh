@@ -41,10 +41,25 @@ echo "==> Building and starting on $VPS"
   for i in $(seq 1 40); do
     if docker compose -f docker-compose.shared-vps.yml exec -T unmapped-api \
         python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8000/health\", timeout=3)" 2>/dev/null; then
-      echo "API healthy"; docker image prune -f >/dev/null; docker compose -f docker-compose.shared-vps.yml ps; exit 0
+      echo "API healthy"; docker image prune -f >/dev/null; docker compose -f docker-compose.shared-vps.yml ps
+      docker compose -f docker-compose.shared-vps.yml logs unmapped-api 2>/dev/null | grep "ADMIN_PASSWORD is missing" | tail -1 || true
+      echo "Models served:"
+      docker compose -f docker-compose.shared-vps.yml exec -T unmapped-api \
+        python -c "from app.ml.adapters import model_status; print(model_status()[\"serving\"])" | tail -1
+      docker compose -f docker-compose.shared-vps.yml exec -T unmapped-admin \
+        node -e "const go=n=>fetch(\"http://127.0.0.1:3000/login\").then(r=>{console.log(\"Admin panel in container: HTTP\",r.status);process.exit(r.ok?0:1)}).catch(e=>n?setTimeout(()=>go(n-1),2000):(console.error(e.message),process.exit(1)));go(15)"
+      exit 0
     fi
     sleep 3
   done
   docker compose -f docker-compose.shared-vps.yml logs --tail=80 unmapped-api
   exit 1
 '
+
+echo "==> Checking the public addresses"
+for url in "${API_URL:-https://unmapped-api.92-5-11-155.sslip.io}/health" "${ADMIN_URL:-https://unmapped-admin.92-5-11-155.sslip.io}/login"; do
+  code=$(curl -s -o /dev/null -w "%{http_code}" --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 "$url" || true)
+  echo "$url -> HTTP $code"
+  [ "$code" = 200 ] || failed=1
+done
+[ -z "${failed:-}" ] || { echo "ERROR: a public address does not answer; check SnipStream's Caddy" >&2; exit 1; }

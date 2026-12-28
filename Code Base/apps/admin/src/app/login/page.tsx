@@ -7,8 +7,8 @@ import { site } from "@/config/site";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@unmapped.pk");
-  const [password, setPassword] = useState("1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +26,7 @@ export default function LoginPage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error || "Password ghalat hai. Password 1234 enter karein.");
+        setError(data.error || "Invalid email or password.");
         setLoading(false);
         return;
       }
@@ -34,7 +34,7 @@ export default function LoginPage() {
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Login network error. Dobara koshish karein.");
+      setError("Network error. Please try again.");
       setLoading(false);
     }
   }
@@ -58,17 +58,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Demo Credentials Info Box */}
-        <div className="mb-5 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
-          <p className="font-bold text-emerald-900">Admin Login (Dummy / Demo Mode)</p>
-          <p className="mt-1 text-emerald-800">
-            User / Email: <code className="rounded bg-white/80 px-1 py-0.5 font-bold">admin@unmapped.pk</code> (ya <code className="rounded bg-white/80 px-1 py-0.5 font-bold">admin</code>)
-          </p>
-          <p className="mt-1 text-emerald-800">
-            Password: <code className="rounded bg-emerald-600 px-1.5 py-0.5 font-bold text-white">1234</code>
-          </p>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="email">
@@ -78,6 +67,7 @@ export default function LoginPage() {
               id="email"
               name="email"
               type="text"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@unmapped.pk"
@@ -96,7 +86,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="1234"
+              autoComplete="current-password"
               required
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 transition focus:border-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
             />
@@ -113,7 +103,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? "Signing in…" : "Sign In with Password: 1234"}
+            {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
       </div>

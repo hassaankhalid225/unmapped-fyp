@@ -5,7 +5,7 @@ Moderators verify hidden-spot candidates, manage places and publish hazard alert
 ```bash
 cp .env.example .env.local      # API_URL=http://localhost:8000/api/v1
 npm install
-npm run dev                     # http://localhost:3000  (demo login: admin@unmapped.pk / ChangeMe123 after seeding)
+npm run dev                     # http://localhost:3000  (local demo login: admin@unmapped.pk / 1234; on the server the password is ADMIN_PASSWORD in .env)
 npm run typecheck && npm run build
 ```
 

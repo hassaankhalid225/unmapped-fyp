@@ -9,11 +9,13 @@ import argparse
 import asyncio
 import json
 import os
+import secrets
 from pathlib import Path
 
 from sqlalchemy import select
 
 import app.db.models  # noqa: F401  (register all mappers)
+from app.core.config import settings
 from app.core.enums import (
     PlaceCategory,
     PlaceSource,
@@ -126,6 +128,20 @@ DEMO_EXPERIENCES = [
 ]
 
 
+DEMO_PASSWORDS = {"1234", "ChangeMe123"}  # public: they are in this repository
+
+
+def resolve_admin_password(configured: str | None, environment: str) -> str:
+    """The demo password works on a developer machine only. Elsewhere a missing or demo
+    ADMIN_PASSWORD locks the account (random password) until a real one is configured."""
+    if environment in ("local", "test"):
+        return configured or "1234"
+    if not configured or configured in DEMO_PASSWORDS:
+        print("WARNING: ADMIN_PASSWORD is missing or a demo password; admin login is locked.")
+        return secrets.token_urlsafe(32)
+    return configured
+
+
 async def seed(admin_email: str, admin_password: str) -> None:
     regions = json.loads((DATA / "regions.json").read_text())
     places = json.loads((DATA / "places.json").read_text())
@@ -223,6 +239,6 @@ async def seed(admin_email: str, admin_password: str) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--admin-email", default=os.getenv("ADMIN_EMAIL", "admin@unmapped.pk"))
-    ap.add_argument("--admin-password", default=os.getenv("ADMIN_PASSWORD", "1234"))
+    ap.add_argument("--admin-password", default=os.getenv("ADMIN_PASSWORD"))
     a = ap.parse_args()
-    asyncio.run(seed(a.admin_email, a.admin_password))
+    asyncio.run(seed(a.admin_email, resolve_admin_password(a.admin_password, settings.environment)))

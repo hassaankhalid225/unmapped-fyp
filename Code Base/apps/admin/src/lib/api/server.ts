@@ -116,17 +116,15 @@ function handleMockRoute<T>(path: string, init: RequestInit): T {
 
 /**
  * Server-side fetch to the backend.
- * Mock data is served only in local demo mode (USE_DUMMY_DATA not "false", or the
- * demo login). Against the real backend, errors surface instead of silently
+ * Mock data is served only in local demo mode (USE_DUMMY_DATA not "false"). Against the real backend, errors surface instead of silently
  * showing fake data.
  */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = (await cookies()).get(site.tokenCookie)?.value;
 
-  const isMockToken = token?.includes("mockSignature1234");
   const forceDummy = process.env.USE_DUMMY_DATA !== "false";
 
-  if (isMockToken || forceDummy) {
+  if (forceDummy) {
     return handleMockRoute<T>(path, init);
   }
 

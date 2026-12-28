@@ -3,7 +3,7 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends libgeos-c1v5 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libgeos-c1v5 libgomp1 && rm -rf /var/lib/apt/lists/*
 
 # Install local ML package (used by hazard road-status classifier & replay benchmark)
 COPY ml/pyproject.toml /ml/pyproject.toml
