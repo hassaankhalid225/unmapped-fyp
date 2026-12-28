@@ -60,6 +60,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 44 | 2026-12-28 | Give me an updated APK too. | Added `.github/workflows/android.yml`: it builds the APK (0.2.0), and starts the app on an emulator. No app screens changed; panel data comes from the live backend. |
 | 45 | 2026-12-28 | Merge PR 3. | Merged into `main` (`e824732`). API, ML, admin, mobile, Android and deploy runs passed. |
 | 46 | 2026-12-28 | Make simple English FYP slides with real screenshots and accuracy, plus a Gamma AI prompt; do not mention synthetic data. | Built `reports/Unmapped-FYP-Slides.pptx` (22 slides, real screens) and `reports/Gamma-Prompt.md`. Slides show the real data only and say accuracy is not measured yet; the speaker notes say how version 1 was trained. No accuracy percentage and no real-only claim. |
+| 47 | 2026-12-28 | I forgot my Supabase account; we use it for "Continue with Google". | Checked the code: Supabase is not used. Google sign-in uses Google Cloud OAuth and our own backend. The APK built on GitHub needs a fixed signing key, registered in Google Cloud, before Google sign-in can work in it. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
