@@ -53,6 +53,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 37 | 2026-12-28 | Replace our admin panel with the one in the supplied zip, keep its look, and remove the login. | Replaced it and removed the login. Typecheck and build pass, 14 pages load, suspend and approve work. It uses sample data only and is not connected to the backend. Updated the docs and `team/03`. Not deployed. |
 | 38 | 2026-12-28 | Deploy the new panel. | Deployed `eff7453` to the VPS. The API and the admin `/dashboard` both answer HTTP 200 at their public addresses. |
 | 39 | 2026-12-28 | Which data is dummy and which is real? | Checked the data files. Admin panel: all sample data (place names are real). App: real place names, photos, weather and maps; demo guides, experiences and hidden spots. ML: 658 real texts, the rest generated. |
+| 40 | 2026-12-28 | Make a new MD file for Ehtisham based on this admin panel. | Rewrote `team/03` in more detail, with likely questions and answers. Corrected one point: affected places are listed after a hazard is published, not before. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
