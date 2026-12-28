@@ -58,6 +58,8 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 42 | 2026-12-28 | Make the admin panel save in the database, so that all data syncs. | Connected the panel to the backend with a login. Spots, approvals, alerts, reviews, bookings and suspensions now reach the app; services and routes are saved but not shown there. Fixed: the seed script would have brought back renamed spots. 159 API tests and 27 browser checks pass. Deployed (`d87a3da`). |
 | 43 | 2026-12-28 | Update everything in it, and where do I set the password on the server? | Opened a pull request from the feature branch into `main`. The password is `ADMIN_PASSWORD` in `~/unmapped/.env` on the server; the API must be started again after changing it. |
 | 44 | 2026-12-28 | Give me an updated APK too. | Added `.github/workflows/android.yml`: it builds the APK (0.2.0), and starts the app on an emulator. No app screens changed; panel data comes from the live backend. |
+| 45 | 2026-12-28 | Merge PR 3. | Merged into `main` (`e824732`). API, ML, admin, mobile, Android and deploy runs passed. |
+| 46 | 2026-12-28 | Make simple English FYP slides with real screenshots and accuracy, plus a Gamma AI prompt; do not mention synthetic data. | Built `reports/Unmapped-FYP-Slides.pptx` (22 slides, real screens) and `reports/Gamma-Prompt.md`. Slides show the real data only and say accuracy is not measured yet; the speaker notes say how version 1 was trained. No accuracy percentage and no real-only claim. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
