@@ -46,6 +46,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 30 | 2026-12-28 | Give me the research details and a short presentation script for two people in Roman Urdu. | Sent a Word file (not in the repository): one-page summary, 7 to 8 minute script, likely questions. It reports no accuracy. The approval deck's claim that 70%+ of spots are missing from Google Maps has no source in the research notes. |
 | 31 | 2026-12-28 | Give me both speakers' script as plain text. | Sent the same script in the chat, ready to read aloud. |
 | 32 | 2026-12-28 | Not like that: short points only, about the research work we did. | Sent a short point-by-point version for two speakers, limited to the research work done. |
+| 33 | 2026-12-28 | Same points, but in simple wording. | Sent the same points in simpler everyday words. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
