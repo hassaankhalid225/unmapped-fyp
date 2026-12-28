@@ -57,6 +57,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 41 | 2026-12-28 | Do changes in the admin panel show in the app? | No: the panel saves only in the browser. Offered to connect it to the backend, with a login. |
 | 42 | 2026-12-28 | Make the admin panel save in the database, so that all data syncs. | Connected the panel to the backend with a login. Spots, approvals, alerts, reviews, bookings and suspensions now reach the app; services and routes are saved but not shown there. Fixed: the seed script would have brought back renamed spots. 159 API tests and 27 browser checks pass. Deployed (`d87a3da`). |
 | 43 | 2026-12-28 | Update everything in it, and where do I set the password on the server? | Opened a pull request from the feature branch into `main`. The password is `ADMIN_PASSWORD` in `~/unmapped/.env` on the server; the API must be started again after changing it. |
+| 44 | 2026-12-28 | Give me an updated APK too. | Added `.github/workflows/android.yml`: it builds the APK (0.2.0), and starts the app on an emulator. No app screens changed; panel data comes from the live backend. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
