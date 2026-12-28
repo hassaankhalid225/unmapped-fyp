@@ -40,6 +40,8 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 24 | 2026-12-25 | Build the BiLSTM-CRF and zero-shot models too. | Built both E1 baselines with configs, commands and tests. Smoke runs on synthetic data worked: BiLSTM-CRF F1 0.9996; Qwen2.5-1.5B zero-shot 0.50 (20 posts) and 5-shot 0.66 (12 posts). None may be reported. |
 | 25 | 2026-12-28 | Is the backend deployed now, and will the new app build include the models? | No. The last GitHub deploy was 2026-12-02 (`43483f8`); pull request #2 is not merged. The app build never contains models: M4 and M5 run on the server, which uses fallbacks until real models are copied there. |
 | 26 | 2026-12-28 | Can the pull request go ahead anyway, and would making the repository public fix the checks? | The pull request exists and can be merged without the checks (no branch protection). Public repositories get free standard runners, so going public probably helps, but not surely if a payment failed. A pattern scan of all 48 commits found no real keys. Before going public: confirm that `ADMIN_PASSWORD` is set on the server, because the seed script otherwise uses the documented demo password. |
+| 27 | 2026-12-28 | Simply: would going public fix the billing problem? | Most likely yes if the free minutes ran out; not surely if a payment failed. |
+| 28 | 2026-12-28 | It is public now. | The checks ran again: api, ml, admin and mobile passed on `main` (iOS still queued). Re-ran the deploy of `c6b1ed4`: success, API healthy on the server. No models were deployed. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
@@ -77,7 +79,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
 
 - The Label Studio export turned an unanswered hidden/known question into the label "hidden" → the form now requires an answer, and the gold export stops and lists such tasks.
-- All CI jobs on pull request #2 fail without starting (GitHub billing or spending limit) → open; only the account owner can fix it. The API and ML steps pass locally on Python 3.12.
+- All CI jobs on pull request #2 failed without starting (GitHub billing or spending limit) → solved on 2026-12-28 by making the repository public. The API and ML steps pass locally on Python 3.12.
 - A discovery test failed when trained models were installed, because it expects the rule fallbacks → `ml/tests/conftest.py` points the tests at an empty artifacts folder.
 
 ## Current state
@@ -94,7 +96,7 @@ On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
 - **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
 
 ## Next steps
-1. Review and merge the open pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
+1. Done 2026-12-28: pull request #2 merged and deployed. Original note: review and merge the open pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
 2. Send `Research/09-Supervisor-Approval-Request.md`. Meanwhile two people can practise on the kit from `ml/scripts/make_annotation_kit.py`.
 3. After sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
 4. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
