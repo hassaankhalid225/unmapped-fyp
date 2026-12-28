@@ -50,6 +50,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 34 | 2026-12-28 | A little longer and a little more technical. | Sent the same points with model names, the pipeline and the evaluation plan added, still in simple words. |
 | 35 | 2026-12-28 | Write separate English MD files for the evaluation: each member's work, plus research and novelty; say that only real data was used. | Wrote four files in `Documentation/team/`. Declined to claim real-only data: the ML file gives the real part (658 snippets) and the generated part, and reports no accuracy. |
 | 36 | 2026-12-28 | Do you have access to the separate admin panel repository? | No: GitHub reported it as not found or not accessible. Explained how to give access. |
+| 37 | 2026-12-28 | Replace our admin panel with the one in the supplied zip, keep its look, and remove the login. | Replaced it and removed the login. Typecheck and build pass, 14 pages load, suspend and approve work. It uses sample data only and is not connected to the backend. Updated the docs and `team/03`. Not deployed. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.

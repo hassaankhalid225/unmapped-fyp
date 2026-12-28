@@ -47,7 +47,7 @@ echo "==> Building and starting on $VPS"
       docker compose -f docker-compose.shared-vps.yml exec -T unmapped-api \
         python -c "from app.ml.adapters import model_status; print(model_status()[\"serving\"])" | tail -1
       docker compose -f docker-compose.shared-vps.yml exec -T unmapped-admin \
-        node -e "const go=n=>fetch(\"http://127.0.0.1:3000/login\").then(r=>{console.log(\"Admin panel in container: HTTP\",r.status);process.exit(r.ok?0:1)}).catch(e=>n?setTimeout(()=>go(n-1),2000):(console.error(e.message),process.exit(1)));go(15)"
+        node -e "const go=n=>fetch(\"http://127.0.0.1:3000/dashboard\").then(r=>{console.log(\"Admin panel in container: HTTP\",r.status);process.exit(r.ok?0:1)}).catch(e=>n?setTimeout(()=>go(n-1),2000):(console.error(e.message),process.exit(1)));go(15)"
       exit 0
     fi
     sleep 3
@@ -57,7 +57,7 @@ echo "==> Building and starting on $VPS"
 '
 
 echo "==> Checking the public addresses"
-for url in "${API_URL:-https://unmapped-api.92-5-11-155.sslip.io}/health" "${ADMIN_URL:-https://unmapped-admin.92-5-11-155.sslip.io}/login"; do
+for url in "${API_URL:-https://unmapped-api.92-5-11-155.sslip.io}/health" "${ADMIN_URL:-https://unmapped-admin.92-5-11-155.sslip.io}/dashboard"; do
   code=$(curl -s -o /dev/null -w "%{http_code}" --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 "$url" || true)
   echo "$url -> HTTP $code"
   [ "$code" = 200 ] || failed=1

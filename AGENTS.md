@@ -70,7 +70,7 @@ Code Base/
 | Storage keys (mobile) | `apps/mobile/lib/core/constants/storage_keys.dart` |
 | Backend settings, secrets, limits | `services/api/app/core/config.py` + `.env` |
 | Planner tuning (daily hours, speeds, weights) | `services/api/app/planner/constants.py` |
-| Admin brand, nav, API URL | `apps/admin/src/config/site.ts` · `apps/admin/src/config/nav.ts` |
+| Admin nav, roles, permissions | `apps/admin/src/lib/constants.ts` |
 | ML hyper-parameters | `ml/configs/*.yaml` |
 | Design tokens (all apps) | `App Design/design-tokens.json` |
 
@@ -89,7 +89,7 @@ Code Base/
 3. Expose state with Riverpod providers. Screens are thin and widgets are small and reusable.
 4. Strings go in `app_strings.dart`. Never use hardcoded `Color(0x…)`. Use `AppColors` / `Theme.of(context)`.
 
-**Admin (Next.js):** add a page under `src/app/(dashboard)/<feature>/page.tsx`, API calls in `src/lib/api/<feature>.ts`, and a nav item in `src/config/nav.ts`.
+**Admin (Next.js):** a demo prototype with no login, on sample data in the browser. Add a page under `src/app/(admin)/<feature>/page.tsx` and a nav item in `src/lib/constants.ts`. Never connect it to the live backend before a login is added.
 
 ## 6. Commands
 

@@ -1,5 +1,7 @@
 # Admin Panel Specification (Next.js)
 
+> **Changed on 2026-12-28:** `apps/admin` is now a demo prototype with no login, on sample data (see its README). This page describes the earlier backend-connected panel (git commit `c705126`) and is the target for the backend connection.
+
 ## Roles
 | Role | Can |
 |---|---|

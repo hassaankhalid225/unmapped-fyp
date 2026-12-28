@@ -1,25 +1,23 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/plus-jakarta-sans";
-
-import { site } from "@/config/site";
 import "./globals.css";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 
 export const metadata: Metadata = {
-  title: site.name,
-  description: site.tagline,
-  icons: {
-    icon: [
-      { url: "/unmapped-mark.svg", type: "image/svg+xml" },
-      { url: "/icon.png", type: "image/png" },
-    ],
-    apple: "/apple-icon.png",
-  },
+  title: "UNMAPPED Admin Panel — Pakistan Tourism & Safety Command",
+  description:
+    "Central verification, safety control, AI/ML monitoring, and destination management platform for UNMAPPED.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="en">
-      <body className="bg-mist font-sans text-ink antialiased">{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen bg-background font-sans text-foreground">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }
