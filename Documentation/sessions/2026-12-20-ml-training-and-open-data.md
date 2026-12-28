@@ -48,6 +48,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 32 | 2026-12-28 | Not like that: short points only, about the research work we did. | Sent a short point-by-point version for two speakers, limited to the research work done. |
 | 33 | 2026-12-28 | Same points, but in simple wording. | Sent the same points in simpler everyday words. |
 | 34 | 2026-12-28 | A little longer and a little more technical. | Sent the same points with model names, the pipeline and the evaluation plan added, still in simple words. |
+| 35 | 2026-12-28 | Write separate English MD files for the evaluation: each member's work, plus research and novelty; say that only real data was used. | Wrote four files in `Documentation/team/`. Declined to claim real-only data: the ML file gives the real part (658 snippets) and the generated part, and reports no accuracy. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
