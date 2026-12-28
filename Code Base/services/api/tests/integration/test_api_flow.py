@@ -302,3 +302,17 @@ async def test_family_share_group_trip_and_album(client):
     assert ph.status_code == 201
     photos = (await client.get(f"{API}/trips/{trip_id}/photos", headers=owner)).json()
     assert len(photos) == 1
+
+
+async def test_discovered_candidates_reach_the_moderation_queue(client):
+    """`unmapped-ml discover` output -> import script -> admin queue, with trained-model versions."""
+    from scripts.import_candidates import run
+
+    version = "|".join(
+        ["unmapped-ml-0.1.0"]
+        + [f"{m}-20261224T212407" for m in ("m1_ner", "m2_classifier", "m3_credibility")]
+    )
+    row = {"name": "زیرو پوائنٹ", "lat": 34.8, "lng": 72.57, "uncertainty_m": 5000, "model_version": version}
+    await run([row], "swat-malam-jabba")
+    queue = (await client.get(f"{API}/admin/candidates", headers=await _admin(client))).json()
+    assert next(c for c in queue if c["name"] == row["name"])["status"] == "new"

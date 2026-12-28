@@ -1,4 +1,4 @@
-"""Export M1 to ONNX (+ dynamic int8 quantisation) for CPU serving, with a parity check.
+"""Export M1 to ONNX (+ int8 embeddings) for CPU serving, with a parity check.
 
     python -m unmapped_ml.ner.export --best artifacts/m1_ner/best --out artifacts/m1_ner
 Produces <out>/onnx/{model.onnx, model.int8.onnx, tokenizer.json, ner_config.json}.
@@ -62,10 +62,10 @@ def export_onnx(best_dir: Path, out_dir: Path, *, quantize: bool = True, opset: 
     out = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"]).run(None, feeds)[0]
     info = {"onnx": str(onnx_path), "parity_max_abs_diff": float(np.abs(out - ref).max())}
     if quantize:
-        from onnxruntime.quantization import QuantType, quantize_dynamic
+        from unmapped_ml.onnx_utils import quantize_embeddings
 
         q_path = dst / "model.int8.onnx"
-        quantize_dynamic(str(onnx_path), str(q_path), weight_type=QuantType.QInt8)
+        quantize_embeddings(onnx_path, q_path)
         q_out = ort.InferenceSession(str(q_path), providers=["CPUExecutionProvider"]).run(None, feeds)[0]
         info.update(
             onnx_int8=str(q_path),

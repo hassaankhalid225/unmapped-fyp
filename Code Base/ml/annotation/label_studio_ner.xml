@@ -7,12 +7,16 @@
     <Label value="ROUTE_HINT" background="#2F7FD1" hotkey="r"/>
   </Labels>
   <Text name="text" value="$text" granularity="word"/>
-  <Choices name="hidden" toName="text" perRegion="true" showInline="true">
+  <Choices name="hidden" toName="text" perRegion="true" showInline="true"
+           whenTagName="ner" whenLabelValue="PLACE" required="true"
+           requiredMessage="Choose hidden, known or not_a_place for every PLACE">
     <Choice value="hidden"/>
     <Choice value="known"/>
     <Choice value="not_a_place"/>
   </Choices>
-  <Choices name="worthy" toName="text" perRegion="true" showInline="true">
+  <Choices name="worthy" toName="text" perRegion="true" showInline="true"
+           whenTagName="ner" whenLabelValue="PLACE" required="true"
+           requiredMessage="Choose tourist_worthy or not_worthy for every PLACE">
     <Choice value="tourist_worthy"/>
     <Choice value="not_worthy"/>
   </Choices>

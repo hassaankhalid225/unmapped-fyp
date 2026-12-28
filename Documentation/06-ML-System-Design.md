@@ -38,7 +38,7 @@ Annotation is done in Label Studio (`Code Base/ml/annotation/label_studio_ner.xm
 - Head: token classification + optional CRF.
 - Training: lr 3e-5, batch 16, 8 epochs, early stopping on dev F1, max_len 256.
 - Weak supervision: an LLM pre-annotates and humans correct it. Report results with and without the weak labels.
-- Export: ONNX (int8 quantised) for CPU inference in the API.
+- Export: ONNX with int8 embeddings (`unmapped_ml/onnx_utils.py`) for CPU inference in the offline discovery batch.
 
 ### M2 — Hidden-spot classifier
 - Input: `[mention] </s> [context window ±64 tokens]` + tabular features:
@@ -106,7 +106,7 @@ Code Base/services/api/app/ml/  loads active versions at startup (lazy) → type
 - Geocoder: median error (m), Acc@1km, Acc@5km against field-verified points.
 - M3: AUC, precision@k of verified spots, calibration (ECE).
 - End-to-end: % of shown hidden spots that are real and reachable (field check of a stratified sample).
-- Baselines: GPT-4-class / Gemini zero-shot and few-shot extraction on the same test set.
+- M1 baselines on the same test set: rules, BiLSTM-CRF (`ner/bilstm.py`) and a zero-shot / few-shot LLM (`ner/llm.py`, local model or API). The LLM only labels phrases copied from the post; phrases that are not in the post are dropped and counted.
 
 ## 7. Responsible AI
 - No personal profiling. Author handles are hashed with a salt and used only to count distinct authors.

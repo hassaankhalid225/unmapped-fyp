@@ -70,6 +70,13 @@ def register(
     return entry
 
 
+def evaluated_without_gold(test_rows: list[dict[str, Any]]) -> bool:
+    """True when the test set is not purely human-annotated, so its metrics are a smoke
+    test and must never be reported. `build-datasets` only puts synthetic rows in test
+    when there is no gold data."""
+    return not test_rows or any(r.get("label_source") != "gold" for r in test_rows)
+
+
 def merge(paths: list[Path], out: Path) -> dict[str, Any]:
     """Merge registry.json files from several Kaggle runs; the newest entry per model wins."""
     merged: dict[str, Any] = {}

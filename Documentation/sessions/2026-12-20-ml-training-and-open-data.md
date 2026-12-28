@@ -1,0 +1,101 @@
+# ML training and open data
+
+| | |
+|---|---|
+| **Started** | 2026-12-20 |
+| **Last updated** | 2026-12-25 |
+| **Environment** | Local (Windows laptop, no NVIDIA GPU) until 2026-12-25, then cloud |
+| **Branch / PR** | `feat/ml-open-data-colab-ty5gyu` / open, not merged |
+| **Status** | In progress |
+
+## Goal
+Assess the project, then start training the ML models: get real data, prepare it, and train on a free cloud GPU.
+
+## Prompt log
+| # | Date | Request (in English) | Response (summary) |
+|---|---|---|---|
+| 1 | 2026-12-20 | Read all files and documents. Report what works, what is left and how many models need training, then start the training work. Reply in English. | Reviewed the project. Six models: M1, M2, M3, M3b, M4, M5. Ran the synthetic smoke training on CPU and fixed two registry problems. |
+| 2 | 2026-12-20 | How much is left? | Reported session and project progress. |
+| 3 | 2026-12-20 | What are the model names and data sizes? | Gave a table of the six models, base architectures and dataset sizes. |
+| 4 | 2026-12-20 | Should this system use RAG? | Not for the core system. Possible later as a chatbot over verified data, or as a paper baseline. |
+| 5 | 2026-12-20 | How much of the model-training work is left? | Estimated 75–80%, mainly real data, annotation and GPU runs. |
+| 6 | 2026-12-20 | Research and find real posts, prepare the data, then explain Kaggle training step by step. | Did not scrape social media (ethics plan, site terms). Collected 658 openly licensed snippets and 845 OpenStreetMap places, rebuilt the datasets and the bundle, and wrote the steps. |
+| 7 | 2026-12-21 | Explain what to do in the Kaggle notebook (screenshot). | Import the ready notebook, attach the dataset, turn on GPU and internet, run all. |
+| 8 | 2026-12-21 | Kaggle shows a "permission denied" error for internet (screenshot). | Cause given: the account is not phone-verified. The dataset was also not attached. |
+| 9 | 2026-12-21 | Phone verification fails. Is there another way? | Created a Google Colab notebook that trains all six models in one run. |
+| 10 | 2026-12-25 | Does this code need a GPU? | Only M1 and M2. The code uses a GPU automatically when one is available. |
+| 11 | 2026-12-25 | Is there anything better than Colab or Kaggle? | Compared RunPod, Lightning AI, Modal and paid Colab. Free Colab is enough for this data size; RunPod is the fallback. |
+| 12 | 2026-12-25 | Should I use Colab, and can you run it for me? | Yes. Opened Colab in the app's browser; waiting for the user to sign in to Google. |
+| 13 | 2026-12-25 | Pause. How can this session continue in the cloud with its context? | Explained what moves and what stays on the laptop, and proposed a branch, a push and then the move. Not confirmed yet. |
+| 14 | 2026-12-25 | Log every session in the docs folder, in English, and make it a rule for all new sessions. | Created this session log and added the rule to `AGENTS.md` and `CLAUDE.md`. |
+| 15 | 2026-12-25 | Yes: commit, push, then move the session to the cloud. | Committed to `feat/ml-open-data-colab`, to be pushed and continued in a cloud session. |
+| 16 | 2026-12-25 | No new request: the session resumed in the cloud. | Checked the handoff, rehearsed every Colab training command on CPU, rebuilt the data and bundle in the cloud, and reduced the Colab download from about 5 GB to the int8 models. |
+| 17 | 2026-12-25 | Open Colab in the cloud browser and run it; the user offered the login of a spare account. | Declined the credentials; the cloud machine also cannot reach Google sign-in. Started the full M1 training on the cloud CPU instead (about 11 minutes per epoch), with M2 to follow. Output goes to `ml/artifacts/smoke-synthetic/`. |
+| 18 | 2026-12-25 | Will you do all the training, accuracy checks and app integration yourself? | Yes, except real data (needs supervisor sign-off and annotators) and going live (needs the user's approval). |
+| 19 | 2026-12-25 | Train all models and integrate them into the app. | In progress. M3, M3b, M4, M5 and the M2 baseline are trained on synthetic data; M1 is training and M2 follows. Fixed two M4 integration bugs in the API and tested it with the trained M4/M5. |
+| 20 | 2026-12-25 | Finish M2, then test discovery. | M2 is training on the cloud CPU (epoch 1 dev macro-F1 0.983, synthetic). Tested the import into a real PostGIS database meanwhile and fixed a bug that blocked it. M2 then finished; discovery and import were tested with M1, M2 and M3, and the models were sent to the user (M1 and M2 as split zip parts). |
+| 21 | 2026-12-25 | Yes, open the pull request; do all the work yourself. | Opened a pull request to `main` without merging it, and watched its checks. Supervisor sign-off, human labels and field data cannot be done by the assistant. |
+| 22 | 2026-12-25 | Is all the work done? | No. Listed what waits for the user (billing, sign-off, labels, field data, merge) and for the assistant. |
+| 23 | 2026-12-25 | Do all the work that is left for you. | Wrote the supervisor approval request and the paper draft (results blank), and built a labelling kit from the 658 open snippets. Labels are now mandatory in the form and in the export. CI re-run failed again because of GitHub billing. |
+| 24 | 2026-12-25 | Build the BiLSTM-CRF and zero-shot models too. | Built both E1 baselines with configs, commands and tests. Smoke runs on synthetic data worked: BiLSTM-CRF F1 0.9996; Qwen2.5-1.5B zero-shot 0.50 (20 posts) and 5-shot 0.66 (12 posts). None may be reported. |
+| 25 | 2026-12-28 | Is the backend deployed now, and will the new app build include the models? | No. The last GitHub deploy was 2026-12-02 (`43483f8`); pull request #2 is not merged. The app build never contains models: M4 and M5 run on the server, which uses fallbacks until real models are copied there. |
+| 26 | 2026-12-28 | Can the pull request go ahead anyway, and would making the repository public fix the checks? | The pull request exists and can be merged without the checks (no branch protection). Public repositories get free standard runners, so going public probably helps, but not surely if a payment failed. A pattern scan of all 48 commits found no real keys. Before going public: confirm that `ADMIN_PASSWORD` is set on the server, because the seed script otherwise uses the documented demo password. |
+
+## Changes
+On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
+
+| File | Change |
+|---|---|
+| `pipelines/open_corpus.py` | New. Builds real posts from Wikivoyage, Urdu Wikipedia and the UCI Roman Urdu set. |
+| `pipelines/osm_gazetteer.py` | Sends a User-Agent; Overpass returned 406 without one. |
+| `ml/data/gazetteer.csv` | New. 872 places (27 seed, 845 OpenStreetMap). |
+| `ml/data/README.md` | Sources, licences and attribution. |
+| `ml/src/unmapped_ml/registry.py`, `ner/train.py`, `classifier/train.py`, `classifier/baseline.py` | Models not tested on purely gold data are registered as `synthetic: true`. |
+| `ml/tests/test_models.py` | Tests for that flag; the slow test no longer writes to the real registry. |
+| `ml/colab/unmapped_colab.ipynb` | New. Trains all six models on Colab. The last cell now leaves out checkpoints and fp32 ONNX unless `FULL = True`. Not run on Colab yet. |
+| `ml/kaggle/KAGGLE_GUIDE.md` | Open-data track, Colab option, warning about synthetic models on the server. |
+| `Documentation/sessions/`, `Documentation/00-README.md`, `AGENTS.md`, `CLAUDE.md` | Session log and its rule. |
+| `PROJECT-STATUS.md` | Status of the work above. |
+| `services/api/app/integrations/osrm.py`, `app/modules/trips/service.py`, `app/planner/constants.py`, `tests/core/test_osrm_matrix.py` | M4 now uses the trip date, and cached travel times depend on the model version and season. |
+
+## Decisions
+- **No social-media scraping.** `Research/07-Ethics-Data-Collection.md` requires supervisor sign-off first. Openly licensed text is used meanwhile and must be reported as a separate source.
+- **Machine labels stay "weak"** until a person corrects them in Label Studio. They are never called gold.
+- **Colab instead of Kaggle**, because Kaggle phone verification fails.
+- **Synthetic models stay out of `ml/artifacts/`** on the server, because the API serves any registered M4/M5.
+- **No direct push to `main`:** it deploys to the VPS. Use a branch and a pull request.
+
+## Problems and fixes
+- Place names that are also ordinary words or a country ("Kalam", "Bahrain", "مری") mislabelled text → they count only with an unambiguous regional name or on a page about the region.
+- The resumed Urdu Wikipedia download was corrupt → downloaded again and checked against the published SHA-256.
+- The synthetic M2 task is trivial (baseline macro-F1 1.0) → open; it needs gold data.
+
+- `artifacts.zip` would have been about 5 GB with real XLM-R weights → the Colab notebook leaves out the checkpoints and fp32 ONNX by default (about 1 GB remains).
+- M4 received the current UTC time instead of the trip date → `build_matrix` takes the trip date at `ML_PLANNING_TIME`.
+- Full int8 M1 differed from the full-precision model on 18 of 60 real sentences (15 of 102 spans missed), although synthetic F1 stayed 0.999 → only the embedding table is quantised now: identical on all 60, 508 MB (`ml/src/unmapped_ml/onnx_utils.py`).
+- Importing discovery candidates failed with trained models, because their version text is longer than the 40 characters of `spot_candidates.model_version` → migration `d5f9b2e3a4c8` (200 characters), and M1/M2 now record the exact training run.
+- Cached travel times ignored the model version, so a new M4 would have served old times → the version and season are in the cache key.
+
+- The Label Studio export turned an unanswered hidden/known question into the label "hidden" → the form now requires an answer, and the gold export stops and lists such tasks.
+- All CI jobs on pull request #2 fail without starting (GitHub billing or spending limit) → open; only the account owner can fix it. The API and ML steps pass locally on Python 3.12.
+- A discovery test failed when trained models were installed, because it expects the rule fallbacks → `ml/tests/conftest.py` points the tests at an empty artifacts folder.
+
+## Current state
+- **M1 baselines (2026-12-25):** `train-ner-bilstm` and `eval-ner-llm` (local model or OpenAI-compatible API) write the same report files as M1 to `artifacts/baselines/`. They are not registered, so the app never serves them. The API mode was tested only against a mock server; it needs a key and `--allow-upload`.
+- **M1 trained on the cloud CPU (2026-12-25):** 4 epochs, synthetic test F1 1.0 against 0.894 for the rules. The synthetic test is too easy; on real text M1 still misses obvious places (for example Butkara Stupa). `discover` runs with M1, the M2 baseline and M3, and M1 finds an Urdu mention that the rules miss. The synthetic M3 gives 0.0 credibility to all three sample candidates.
+- **Do not deploy the synthetic M4:** for January it predicts shorter drives than the fallback (60 against 69 minutes for a 60-minute OSRM leg by car), which is unsafe on snow roads.
+- **Cloud rehearsal (2026-12-25, CPU):** all training commands of the Colab notebook ran from an unpacked bundle. M1 and M2 also ran with the real `xlm-roberta-base` on 64 rows for one epoch, including ONNX export. This proves the code path only; the scores are meaningless. Not tested: the GPU itself and Colab's upload and download.
+- **Datasets (rebuilt in the cloud 2026-12-25 from the same 658 snippets):** NER train 4,476 (648 weak, 3,828 synthetic); M2 train 3,529. The laptop build has 4,456 and 3,524. Dev and test are fully synthetic, so no score may be reported.
+- **Checks:** ML tests gave 35 passed, 1 skipped on the laptop (2026-12-21) and 34 passed, 2 skipped in the cloud, before PyTorch was installed there (2026-12-25).
+- **M2 trained on the cloud CPU (2026-12-25):** 5 epochs, synthetic test macro-F1 0.994, slightly below its TF-IDF baseline (1.0). The int8-embedding file gives the same label as the full model on 99 of 99 real mentions (the old full int8: 92).
+- **All six models are trained on synthetic (plus weak) data** and registered as synthetic in `ml/artifacts/smoke-synthetic/`. The cloud copy is temporary; the user has the zip files.
+- **Discovery test (M1 + M2 + M3):** 3 candidates from the 5 sample posts and 42 from the 658 real snippets. All 45 were imported into a test database and appear in the admin queue as `new`; none is published. Quality is low: by a quick reading about a third are real, relevant places. Typical errors are ordinary phrases ("Entry Point", "Aunty Hill") and wrong locations (Nanga Parbat placed near Miranjani). The snippets were also in the M1/M2 training set, so this is not an evaluation.
+- **M3 gives every candidate about 0.0 credibility**, so it cannot rank the queue. Its synthetic training data expects many mentions, tight geotags and check-ins, which new spots do not have.
+- **Git-ignored:** `ml/data/raw/`, `ml/data/processed/` and `ml/dist/` can be rebuilt with the commands in `KAGGLE_GUIDE.md`. `ml/artifacts/smoke-synthetic/` and `ls_tasks.json` are only on the laptop.
+
+## Next steps
+1. Review and merge the open pull request (needs the user's approval; merging to `main` deploys and needs migration `d5f9b2e3a4c8`).
+2. Send `Research/09-Supervisor-Approval-Request.md`. Meanwhile two people can practise on the kit from `ml/scripts/make_annotation_kit.py`.
+3. After sign-off, collect real posts, and annotate in Label Studio (two annotators, 20% overlap, kappa ≥ 0.7). Include ordinary phrases that look like places as negatives.
+4. Collect field data for M3, M3b, M4 and M5 (verified spots, safety tiers, GPS trips, visit times).
+5. Rebuild the datasets with gold data, retrain, and only then deploy. CPU training in the cloud takes about 45 minutes for M1 and 60 for M2; Colab is optional.

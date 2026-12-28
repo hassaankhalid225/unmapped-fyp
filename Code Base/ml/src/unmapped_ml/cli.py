@@ -12,6 +12,8 @@ COMMANDS: dict[str, tuple[str, str]] = {
     # training
     "train-ner": ("unmapped_ml.ner.train", "M1 XLM-R + CRF (GPU)"),
     "eval-ner-rules": ("unmapped_ml.ner.evaluate", "M1 rule baseline on a test file"),
+    "train-ner-bilstm": ("unmapped_ml.ner.bilstm", "M1 BiLSTM-CRF baseline (CPU)"),
+    "eval-ner-llm": ("unmapped_ml.ner.llm", "M1 zero-shot / few-shot LLM baseline"),
     "export-ner": ("unmapped_ml.ner.export", "M1 -> ONNX (+int8)"),
     "train-m2-baseline": ("unmapped_ml.classifier.baseline", "M2 TF-IDF + LR (CPU)"),
     "train-m2": ("unmapped_ml.classifier.train", "M2 XLM-R + tabular multi-task (GPU)"),

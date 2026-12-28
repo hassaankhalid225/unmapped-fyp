@@ -40,7 +40,7 @@ class SpotCandidate(UUIDPk, Base):
     evidence: Mapped[list] = mapped_column(JSONB, default=list)
     ml_scores: Mapped[dict] = mapped_column(JSONB, default=dict)
     credibility: Mapped[float | None] = mapped_column(Float, index=True)
-    model_version: Mapped[str | None] = mapped_column(String(40))
+    model_version: Mapped[str | None] = mapped_column(String(200))  # M1|M2|M3 versions
     status: Mapped[CandidateStatus] = mapped_column(
         pg_enum(CandidateStatus, "candidate_status"), default=CandidateStatus.NEW, index=True
     )

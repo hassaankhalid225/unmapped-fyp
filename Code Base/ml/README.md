@@ -22,6 +22,14 @@ python -m venv .venv
 | M4 | Travel-time correction, log(actual/OSRM) per leg | `travel_time/` | `train-travel-time` | API `app/ml/adapters.py` (online) |
 | M5 | Visit duration, log1p(minutes) | `visit_duration/` | `train-visit-duration` | API planner (online) |
 
+**Paper baselines for M1** (experiment E1; never served by the app, and not in the registry):
+
+| Baseline | Command | Needs |
+|---|---|---|
+| Rules | runs inside `train-ner` | nothing |
+| BiLSTM-CRF | `train-ner-bilstm` | CPU, about 5 minutes |
+| Zero-shot / 5-shot LLM | `eval-ner-llm --shots 0` / `--shots 5` | local model on CPU or GPU, or `--backend api` with `LLM_API_KEY` |
+
 Every command accepts `--help`. Tabular trainers also take `--synthetic N`, which runs a
 smoke test that the registry flags and which must never be reported.
 

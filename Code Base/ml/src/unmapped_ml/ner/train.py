@@ -173,13 +173,13 @@ def run(cfg: dict, *, exclude_sources: set[str], max_train: int | None, export: 
         from unmapped_ml.ner.export import export_onnx
 
         result["onnx"] = export_onnx(out_dir / "best", out_dir, quantize=cfg.get("quantize_int8", True))
-    from unmapped_ml.registry import register
+    from unmapped_ml.registry import evaluated_without_gold, register
 
     register(
         "m1_ner",
         out_dir,
         metrics={"test_f1": result["model"]["overall"]["f1"]},
-        extra={"backbone": cfg["model_name"]},
+        extra={"backbone": cfg["model_name"], "synthetic": evaluated_without_gold(test_rows)},
     )
     print(
         json.dumps(

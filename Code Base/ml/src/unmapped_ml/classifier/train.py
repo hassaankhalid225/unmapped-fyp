@@ -190,13 +190,13 @@ def run(cfg: dict, *, exclude_sources: set[str], max_train: int | None, export: 
             model.cpu(), tok, best_dir, out_dir / "onnx", quantize=cfg.get("quantize_int8", True)
         )
     (out_dir / "test_report.json").write_text(json.dumps(result, indent=2, default=float), encoding="utf-8")
-    from unmapped_ml.registry import register
+    from unmapped_ml.registry import evaluated_without_gold, register
 
     register(
         "m2_classifier",
         out_dir,
         metrics={"test_macro_f1": result["model"]["macro_f1"]},
-        extra={"backbone": cfg["model_name"]},
+        extra={"backbone": cfg["model_name"], "synthetic": evaluated_without_gold(data["test"])},
     )
     print(json.dumps({"test_macro_f1": result["model"]["macro_f1"]}))
     return result
@@ -231,9 +231,9 @@ def export_onnx(model: HiddenSpotNet, tok, best_dir: Path, dst: Path, *, quantiz
     out = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).run(None, feeds)[0]
     info = {"parity_max_abs_diff": float(np.abs(out - ref).max())}
     if quantize:
-        from onnxruntime.quantization import QuantType, quantize_dynamic
+        from unmapped_ml.onnx_utils import quantize_embeddings
 
-        quantize_dynamic(str(path), str(dst / "model.int8.onnx"), weight_type=QuantType.QInt8)
+        quantize_embeddings(path, dst / "model.int8.onnx")
         info["int8"] = str(dst / "model.int8.onnx")
     return info
 
