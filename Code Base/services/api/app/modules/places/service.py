@@ -53,7 +53,9 @@ class PlaceService:
             raise NotFoundError("Place not found", code="place_not_found")
         avg, cnt = (
             await self.s.execute(
-                select(func.avg(Review.rating), func.count(Review.id)).where(Review.place_id == place_id)
+                select(func.avg(Review.rating), func.count(Review.id)).where(
+                    Review.place_id == place_id, ~Review.is_hidden
+                )
             )
         ).one()
         p = row.Place

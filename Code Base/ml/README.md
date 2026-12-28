@@ -56,7 +56,7 @@ Splits are grouped by author, stratified by script, and the test split stays fro
 
 ## Artifacts and serving
 
-Training writes to `artifacts/` (git-ignored) and records every model in
+Training writes to `artifacts/` (git-ignored, except the registry and the M4/M5 files that the API serves) and records every model in
 `artifacts/registry.json`: version, relative path, sha256, metrics and the synthetic flag.
 The API reads `ML_ARTIFACTS_DIR/registry.json` and serves M4/M5 online.
 `GET /api/v1/admin/ml/models` shows what is registered and what the API is actually serving.

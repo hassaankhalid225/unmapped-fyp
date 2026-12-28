@@ -1,57 +1,56 @@
 # Admin Panel Specification (Next.js)
 
+The panel is `Code Base/apps/admin`; its README lists the structure and what reaches the mobile app. Live: `https://unmapped-admin.92-5-11-155.sslip.io`.
+
 ## Roles
-| Role | Can |
+| Role in the backend | Name in the panel | Can |
+|---|---|---|
+| admin | Super Admin | everything |
+| moderator | Moderator | verification queue, data quality, reviews; can view spots, services and alerts |
+
+Travellers are refused at login. The backend checks the role again on every request. It sends a moderator no users, trips, bookings or audit log, and only the first name of a reviewer.
+
+A new staff member first registers in the mobile app. An administrator then adds their email under Settings, and they sign in to the panel with the same password.
+
+## Pages and API
+The panel reads everything with `GET /admin/panel/state` and writes with these calls:
+
+| Page | Writes |
 |---|---|
-| moderator | dashboard, verification queue, places, hazards |
-| admin | + users (role/suspend), audit log |
+| Tourist Spots, Destinations, Data Quality | `POST /admin/panel/places`, `PATCH /admin/panel/places/{id}`, `DELETE /admin/places/{id}` (deactivates) |
+| Verification Queue | `PUT /admin/panel/records/candidate/{id}` (checklist, moderator, history), `POST /admin/candidates/{id}/approve`, `/reject`, `/merge` |
+| Safety & Hazards | `POST /admin/panel/hazards`, `PATCH /admin/panel/hazards/{id}` |
+| Users & Groups | `PATCH /admin/users/{id}` |
+| Ratings & Reports | `PATCH /admin/panel/reviews/{id}` (a rejected review is hidden in the app) |
+| Payments | `PATCH /admin/bookings/{id}`. The app has no online payment, so this page shows bookings |
+| Services, Routes, Itineraries, platform settings | `PUT /admin/panel/records/{kind}/{key}` |
+| Settings: staff | `POST /admin/panel/staff`, `PATCH /admin/users/{id}` |
+| Dashboard, AI / ML, Audit Logs | read only (`GET /admin/ml/models`, `GET /ready`) |
 
-Login checks the JWT `role` claim. Travellers are refused.
+`admin_records` (kind, key, JSON data) stores what the core tables have no column for. A save merges into the stored record, so two people editing different fields do not overwrite each other.
 
-## Screens & Architecture
-Live production deployment: `https://unmapped-admin.92-5-11-155.sslip.io`. Standalone Next.js 15 Docker container connecting to live FastAPI backend.
+## Severity of alerts
+| Panel | Backend | Effect |
+|---|---|---|
+| Low | info | shown |
+| Medium | warning | shown |
+| High, Critical | danger | shown, and spots inside the danger radius are left out of trips |
 
-| Route | Purpose | Key actions | API |
-|---|---|---|---|
-| `/login` | sign in | Role-checked authentication | `POST /auth/login` |
-| `/dashboard` | KPIs, 30-day analytics & bookings | Interactive SVG scrubbing chart, revenue area curve, gauges, activities table | `GET /admin/stats`, `GET /admin/analytics`, `GET /admin/bookings` |
-| `/candidates` | verification queue | approve (edit name, category, safety, access, months) · reject with reason · open on OSM | `GET /admin/candidates`, `POST …/approve`, `POST …/reject`, `POST …/merge` |
-| `/places` | browse/search all places | paginate, search, view credibility & status | `GET /admin/places` |
-| `/hazards` | active alerts + create | publish point/corridor alert with presets, expire | `GET /hazards/active`, `POST /admin/hazards`, `POST …/expire` |
-| `/users` | user management | change role (`traveller`, `moderator`, `admin`), suspend/reactivate | `GET/PATCH /admin/users` |
-| `/audit` | audit trail | immutable event log | `GET /admin/audit-logs` |
-
-## Dashboard Architecture (WeEats High-End Pattern)
-1. **Sidebar Navigation**:
-   - Official Unmapped mountain compass emblem & branding.
-   - User Profile Card with avatar, role badge (`Super Admin`), and settings shortcut.
-   - Active dark pill state (`bg-[#18181b]`) with live notification count badges.
-2. **Top Navigation Bar (`TopHeader`)**:
-   - Dynamic page title, rounded search bar, and notification bell with active ping dot badge.
-3. **Row 1 — Top Summary & Spot Gauges**:
-   - 3-column metric cards: Total Places, Total Revenue, New Customers with percentage growth indicators.
-   - Spot Performance card with 3 circular SVG progress gauges (`82% Total Order Completed`, `10% Total Delivery Return`, `40% Total Delivery Cancel`).
-4. **Row 2 — Interactive Analytics & Charts**:
-   - Dual-line SVG analytics chart with mouse-scrubbing tooltips across Days 01–30, region filtering (All, Swat, Murree), timeframe (Monthly, Weekly), and status toggle.
-   - Revenue Profile interactive area curve with timeframe switcher (Monthly, Quarterly) and hover tooltips.
-5. **Row 3 — Order & Booking Activities Table**:
-   - Text search, status filter dropdowns, column sort toggles (`⇅`), row checkboxes & multi-select banner.
-   - Browser print action (`window.print()`).
-   - RFC 4180 CSV export (`unmapped_order_activities.csv`).
-   - Column visibility toggle menu.
+The radius is set under Settings (default 300 m, allowed 50 to 5,000 m).
 
 ## Moderation workflow (hidden spots)
 
 ```mermaid
 stateDiagram-v2
   [*] --> new: ML pipeline / user submission
-  new --> approved: moderator verifies (photo, guide, map check)
-  new --> rejected: fake / unsafe / duplicate
-  new --> merged: same as existing place
-  approved --> [*]: becomes verified Place (shown in itineraries)
+  new --> in_review: checklist started or evidence requested
+  in_review --> approved: all five checks done
+  in_review --> rejected: fake / unsafe
+  in_review --> merged: same as existing place
+  approved --> [*]: becomes verified Place (shown in the app)
 ```
 
-**Approval checklist** (show it in the UI next to the approve button):
+**Approval checklist** (the panel refuses approval until all five are done):
 1. At least 2 independent sources **or** 1 field/guide confirmation.
 2. Pin within 200 m on satellite imagery.
 3. Safety tier set. Tier C needs a written access note.
@@ -59,8 +58,10 @@ stateDiagram-v2
 5. Not private property and not a restricted or military area.
 
 ## Security
-- The token is kept in an httpOnly, SameSite=Lax cookie. Mutations are Server Actions, so the token never reaches client JS.
-- Every mutation is written to `audit_logs` by the backend.
+- Tokens are kept in httpOnly, SameSite=Lax cookies, sent only over HTTPS on the server.
+- An expired session is renewed once, and requests that expire together share that renewal, because the backend ends all sessions when an old refresh token is used again.
+- Every write is recorded in `audit_logs`, except checklist drafts.
+- A traveller's live location is never sent to the panel.
 
 ## Backlog
-Map-based hazard drawing (polygons/lines, MapLibre), bulk candidate import UI, place editing form with photos, charts on dashboard.
+Drawing hazard areas on the map, services and routes in the mobile app, bulk candidate import.

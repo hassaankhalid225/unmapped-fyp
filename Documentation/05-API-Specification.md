@@ -175,6 +175,14 @@ owner, may delete it (403 `not_expense_owner`).
 | CRUD | `/admin/hazards` | Create active hazard advisories or expire old alerts |
 | GET/PATCH | `/admin/users` | Manage roles (`moderator`, `admin`) and suspension (admin only). Admins cannot modify themselves (403 `self_modification`); suspending a user revokes all their refresh tokens |
 | GET | `/admin/audit-logs` | Immutable audit trail of administrative actions |
+| GET | `/admin/panel/state` | Everything the admin panel shows, in one answer. Moderators get no users, trips, bookings or audit log |
+| POST | `/admin/panel/places` | Add a place; the region comes from its coordinates (422 `outside_regions`) |
+| PATCH | `/admin/panel/places/{id}` | Change only the fields sent, plus panel-only `extras` |
+| POST | `/admin/panel/hazards` | Publish an alert with panel-only `extras` |
+| PATCH | `/admin/panel/hazards/{id}` | `{active, valid_to?, extras}`: pause, resolve or re-activate an alert |
+| PATCH | `/admin/panel/reviews/{id}` | `{hidden, extras}`: hide a review in the app or show it again |
+| POST | `/admin/panel/staff` | `{email, role}`: make an existing account a moderator or admin (admin only) |
+| PUT | `/admin/panel/records/{kind}/{key}` | Merge data into a panel record. `candidate`, `service`, `route`; admin only: `itinerary`, `settings` |
 
 ## Example Payloads
 

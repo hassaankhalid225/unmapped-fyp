@@ -2,6 +2,12 @@ data/raw/
 data/processed/
 artifacts/*
 !artifacts/.gitkeep
+# the two models the API serves are committed, so a deploy ships them
+!artifacts/registry.json
+!artifacts/tabular/
+artifacts/tabular/*
+!artifacts/tabular/m4_travel_time.*
+!artifacts/tabular/m5_visit_duration.*
 !data/gazetteer_seed.csv
 __pycache__/
 .ipynb_checkpoints/

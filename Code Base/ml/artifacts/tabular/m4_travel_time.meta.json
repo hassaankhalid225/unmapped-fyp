@@ -1,0 +1,60 @@
+{
+  "name": "m4_travel_time",
+  "version": "m4_travel_time-20261224T212414",
+  "features": [
+    "osrm_s",
+    "osrm_m",
+    "osrm_kmh",
+    "vehicle",
+    "month",
+    "hour",
+    "is_weekend",
+    "is_peak_season",
+    "start_elev_m",
+    "end_elev_m",
+    "elev_gain_m",
+    "mid_lat",
+    "mid_lng"
+  ],
+  "categorical": {
+    "vehicle": [
+      "car",
+      "suv_4x4",
+      "motorbike",
+      "public"
+    ]
+  },
+  "target": "log_ratio",
+  "target_transform": "log_ratio",
+  "metrics": {
+    "mape_osrm": 0.23751915192214687,
+    "mape_model": 0.09869129599222111,
+    "mape_reduction": 0.5844912075782008,
+    "mape_model_95ci": [
+      0.09767741381702286,
+      0.09965909906003237
+    ],
+    "mae_s_osrm": 502.02740849584967,
+    "mae_s_model": 184.75443345483876,
+    "n_legs": 20000,
+    "n_trips": 3321
+  },
+  "feature_importance": {
+    "vehicle": 0.3643966414987917,
+    "elev_gain_m": 0.13740743717224138,
+    "month": 0.12453080927537297,
+    "is_peak_season": 0.09314322911663496,
+    "hour": 0.07422426603900001,
+    "mid_lng": 0.0445770635356282,
+    "is_weekend": 0.04325852141517786,
+    "end_elev_m": 0.04108790998060103,
+    "mid_lat": 0.025818042766059125,
+    "osrm_m": 0.02163268200838015,
+    "start_elev_m": 0.017629050570592695,
+    "osrm_s": 0.007496417296315417,
+    "osrm_kmh": 0.004797929325204516
+  },
+  "min_factor": 0.8,
+  "max_factor": 4.0,
+  "synthetic": true
+}

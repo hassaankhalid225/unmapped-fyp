@@ -1,0 +1,39 @@
+{
+  "m4_travel_time": {
+    "version": "m4_travel_time-20261224T212414",
+    "path": "tabular/m4_travel_time.txt",
+    "created_at": "2026-12-24T21:24:14.793675+00:00",
+    "sha256": "15c0606119eadfea8ee834a438b5df21b114fb9ffff4240bdadb5c2b7c78c0b5",
+    "metrics": {
+      "mape_osrm": 0.23751915192214687,
+      "mape_model": 0.09869129599222111,
+      "mape_reduction": 0.5844912075782008,
+      "mape_model_95ci": [
+        0.09767741381702286,
+        0.09965909906003237
+      ],
+      "mae_s_osrm": 502.02740849584967,
+      "mae_s_model": 184.75443345483876,
+      "n_legs": 20000,
+      "n_trips": 3321
+    },
+    "synthetic": true
+  },
+  "m5_visit_duration": {
+    "version": "m5_visit_duration-20261224T212418",
+    "path": "tabular/m5_visit_duration.txt",
+    "created_at": "2026-12-24T21:24:18.311527+00:00",
+    "sha256": "7dc3e4a6a33ca317b1481da0103fe385e8889daa6f80bb8d1bcd810a4d4c8ba9",
+    "metrics": {
+      "mae_min_model": 15.27966823692194,
+      "mae_min_model_95ci": [
+        14.926364325313578,
+        15.610299769236594
+      ],
+      "mae_min_category_median": 23.54285290480314,
+      "n_visits": 8000,
+      "n_places": 400
+    },
+    "synthetic": true
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "m5_visit_duration",
+  "version": "m5_visit_duration-20261224T212418",
+  "features": [
+    "category",
+    "access_difficulty",
+    "group_size",
+    "pace",
+    "month",
+    "is_weekend",
+    "arrival_hour",
+    "popularity",
+    "elevation_m",
+    "is_hidden"
+  ],
+  "categorical": {
+    "category": [
+      "viewpoint",
+      "lake",
+      "waterfall",
+      "meadow",
+      "trail",
+      "heritage",
+      "religious",
+      "food",
+      "market",
+      "park",
+      "adventure",
+      "other"
+    ],
+    "pace": [
+      "relaxed",
+      "normal",
+      "packed"
+    ]
+  },
+  "target": "log_minutes",
+  "target_transform": "log1p",
+  "metrics": {
+    "mae_min_model": 15.27966823692194,
+    "mae_min_model_95ci": [
+      14.926364325313578,
+      15.610299769236594
+    ],
+    "mae_min_category_median": 23.54285290480314,
+    "n_visits": 8000,
+    "n_places": 400
+  },
+  "feature_importance": {
+    "category": 0.5149691787815327,
+    "pace": 0.15235818880061908,
+    "group_size": 0.07447740232615456,
+    "access_difficulty": 0.06171011328630581,
+    "arrival_hour": 0.05225323040748225,
+    "elevation_m": 0.043211122361574615,
+    "popularity": 0.043145103774436915,
+    "is_weekend": 0.032010739923574734,
+    "month": 0.025225857820186534,
+    "is_hidden": 0.0006390625181327694
+  },
+  "min_minutes": 10,
+  "max_minutes": 360,
+  "synthetic": true
+}

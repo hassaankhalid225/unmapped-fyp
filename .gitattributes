@@ -1,0 +1,3 @@
+# LightGBM reads these by byte offset; CRLF conversion would corrupt them
+"Code Base/ml/artifacts/tabular/*.txt" -text
+**/ml/artifacts/tabular/*.txt -text

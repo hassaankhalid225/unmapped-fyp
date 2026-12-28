@@ -11,7 +11,7 @@ import '../../../../core/widgets/valley_scene.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _version = '0.1.0';
+  static const _version = '0.2.0';
 
   @override
   Widget build(BuildContext context) {

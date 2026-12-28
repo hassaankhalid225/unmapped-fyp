@@ -1,6 +1,7 @@
 """ML adapters: fallbacks without artifacts, and real M4/M5 models via the registry."""
 
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -56,3 +57,40 @@ def test_trained_models_are_served(artifacts, monkeypatch):
     assert vd.version.startswith("m5_visit_duration-")
     assert 10 <= vd.predict("lake", 45, access_difficulty=3, when=datetime(2025, 7, 6, 10)) <= 360
     assert adapters.model_status()["registered"]["m4_travel_time"]["version"] == tt.version
+
+
+def test_synthetic_travel_model_never_promises_a_faster_drive_than_the_fallback():
+    pytest.importorskip("unmapped_ml")
+
+    class Fast:
+        def predict(self, x):
+            return [-0.2] * len(x)
+
+    points, when = [(34.78, 72.36), (34.80, 72.57)], datetime(2027, 1, 15, 10)
+    args = ([[0, 1000], [1000, 0]], [[0, 9000], [9000, 0]], "car")
+    meta = {"features": ["osrm_s"]}
+    real = adapters.TravelTimeCorrector(Fast(), meta).correct(*args, points=points, when=when)
+    synthetic = adapters.TravelTimeCorrector(Fast(), {**meta, "synthetic": True}).correct(
+        *args, points=points, when=when
+    )
+    assert real[0][1] == 818 and synthetic == adapters.TravelTimeCorrector().correct(*args)
+
+
+def test_committed_models_load(monkeypatch, artifacts):
+    pytest.importorskip("lightgbm")
+    repo = Path(__file__).parents[4] / "ml" / "artifacts"
+    if not (repo / "registry.json").exists():
+        pytest.skip("ml/artifacts is not in this checkout")
+    monkeypatch.setattr(settings, "ml_artifacts_dir", str(repo))
+    assert adapters.travel_time_corrector().version.startswith("m4_travel_time-")
+    assert adapters.visit_duration_predictor().version.startswith("m5_visit_duration-")
+
+
+@pytest.mark.parametrize("configured", [None, "", "1234", "ChangeMe123"])
+def test_demo_admin_password_never_works_in_production(configured):
+    from scripts.seed import DEMO_PASSWORDS, resolve_admin_password
+
+    locked = resolve_admin_password(configured, "production")
+    assert locked not in DEMO_PASSWORDS and len(locked) >= 32
+    assert resolve_admin_password("a-real-password", "production") == "a-real-password"
+    assert resolve_admin_password(None, "local") == "1234"

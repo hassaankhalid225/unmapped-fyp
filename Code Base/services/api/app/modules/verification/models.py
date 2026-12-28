@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -87,4 +89,5 @@ class Review(UUIDPk, Base):
     )
     rating: Mapped[int] = mapped_column(SmallInteger)
     body: Mapped[str | None] = mapped_column(Text)
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # by a moderator
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

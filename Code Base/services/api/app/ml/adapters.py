@@ -64,7 +64,8 @@ def _load_lgbm(model_id: str) -> tuple[Any, dict[str, Any]] | None:
         meta_path = path.with_name(path.stem + ".meta.json")
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
         booster = lgb.Booster(model_file=str(path))
-        if meta.get("synthetic") or (entry or {}).get("synthetic"):
+        meta["synthetic"] = bool(meta.get("synthetic") or (entry or {}).get("synthetic"))
+        if meta["synthetic"]:
             logger.warning("ml_model_trained_on_synthetic_data", model=model_id)
         logger.info("ml_model_loaded", model=model_id, version=meta.get("version"), path=str(path))
         return booster, meta
@@ -135,10 +136,13 @@ class TravelTimeCorrector:
                         od_features(s, meters[i][j], vehicle, when, (a[0], a[1], None), (b[0], b[1], None))
                     )
         out = [list(r) for r in seconds]
+        # A model without real trips behind it may warn of slower roads, but must never
+        # promise a faster mountain drive than the fallback.
+        floor = f if self.meta.get("synthetic") else 0.0
         if rows:
             preds = self.model.predict(_encode(self.meta, rows))
             for (i, j), lr in zip(cells, preds, strict=True):
-                out[i][j] = int(seconds[i][j] * min(hi, max(lo, math.exp(float(lr)))))
+                out[i][j] = int(seconds[i][j] * max(floor, min(hi, max(lo, math.exp(float(lr))))))
         return out
 
 
