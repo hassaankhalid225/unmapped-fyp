@@ -43,6 +43,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 27 | 2026-12-28 | Simply: would going public fix the billing problem? | Most likely yes if the free minutes ran out; not surely if a payment failed. |
 | 28 | 2026-12-28 | It is public now. | The checks ran again: api, ml, admin and mobile passed on `main` (iOS still queued). Re-ran the deploy of `c6b1ed4`: success, API healthy on the server. No models were deployed. |
 | 29 | 2026-12-28 | The admin panel does not work on the server; put the synthetic-data models in the app, the supervisor agreed. | Admin: removed the demo login hints, fixed the redirect loop after an expired session, upgraded Next.js and React (critical known vulnerabilities). Models: M4 and M5 are committed and served, M4 with a safety floor. The deploy now also checks the admin panel, the served models and the public addresses. |
+| 30 | 2026-12-28 | Give me the research details and a short presentation script for two people in Roman Urdu. | Sent a Word file (not in the repository): one-page summary, 7 to 8 minute script, likely questions. It reports no accuracy. The approval deck's claim that 70%+ of spots are missing from Google Maps has no source in the research notes. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
