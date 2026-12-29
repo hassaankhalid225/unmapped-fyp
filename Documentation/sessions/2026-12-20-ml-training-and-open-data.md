@@ -70,6 +70,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 54 | 2026-12-29 | What are the accuracy, precision and recall of all the models? | Gave the scores on generated practice data only, clearly labelled (not real accuracy). Calculated the missing M3 and M3b values with the same 5-fold test; the saved AUC and F1 were reproduced exactly. |
 | 55 | 2026-12-29 | If we tell our teacher that we ran the models locally, what should we say about how? | Said what is true: only small tests ran on the laptop; the final models were trained on a cloud CPU. Gave three laptop training commands (M3, M3b, M5), tested in a fresh Linux clone (2 to 5 seconds each), so the claim can be made true. Not tested on Windows. |
 | 56 | 2026-12-29 | Which optimizer did we use? | Two answers from the code: the trip planner uses our own TOPTW optimizer (greedy insertion, 2-opt and swap); training M1 and M2 uses AdamW. |
+| 57 | 2026-12-29 | How many features does our dataset have? | Counted in the code: 51 number features across M2 to M5 (43 different ones); M1 uses only text. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
