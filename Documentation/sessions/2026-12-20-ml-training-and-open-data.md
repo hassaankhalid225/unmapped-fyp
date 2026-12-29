@@ -64,6 +64,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 48 | 2026-12-29 | Set up the signing key. | Created one release key (sent privately, not in the repository). The Android build uses it from two GitHub secrets that the user must add. Documented the SHA-1 for Google Cloud. |
 | 49 | 2026-12-29 | Two voice notes: add to the slides the model types, reasons, comparison, precision/recall/F1 on training and test data, parameters, layers and epochs. | Added five ML slides (now 27) and updated the Gamma prompt. All values come from the training files; training scores were measured on samples of 600 (M1) and 900 (M2). Scores on generated data are labelled as practice data, not real accuracy. |
 | 50 | 2026-12-29 | Give the same slides as a PDF. | Added `reports/Unmapped-FYP-Slides.pdf` (27 pages). |
+| 51 | 2026-12-29 | Where do our models really work, and where does the data come from when a user plans a trip? | Explained from the code: only M4 and M5 run while a trip is planned; M1, M2, M3 and M3b run earlier, offline, to suggest places. Trip data comes from our database, road estimates and Open-Meteo. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
