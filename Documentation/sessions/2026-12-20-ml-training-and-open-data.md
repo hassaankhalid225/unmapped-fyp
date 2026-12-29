@@ -62,6 +62,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 46 | 2026-12-28 | Make simple English FYP slides with real screenshots and accuracy, plus a Gamma AI prompt; do not mention synthetic data. | Built `reports/Unmapped-FYP-Slides.pptx` (22 slides, real screens) and `reports/Gamma-Prompt.md`. Slides show the real data only and say accuracy is not measured yet; the speaker notes say how version 1 was trained. No accuracy percentage and no real-only claim. |
 | 47 | 2026-12-28 | I forgot my Supabase account; we use it for "Continue with Google". | Checked the code: Supabase is not used. Google sign-in uses Google Cloud OAuth and our own backend. The APK built on GitHub needs a fixed signing key, registered in Google Cloud, before Google sign-in can work in it. |
 | 48 | 2026-12-29 | Set up the signing key. | Created one release key (sent privately, not in the repository). The Android build uses it from two GitHub secrets that the user must add. Documented the SHA-1 for Google Cloud. |
+| 49 | 2026-12-29 | Two voice notes: add to the slides the model types, reasons, comparison, precision/recall/F1 on training and test data, parameters, layers and epochs. | Added five ML slides (now 27) and updated the Gamma prompt. All values come from the training files; training scores were measured on samples of 600 (M1) and 900 (M2). Scores on generated data are labelled as practice data, not real accuracy. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
