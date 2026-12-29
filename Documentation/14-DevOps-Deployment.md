@@ -106,6 +106,13 @@ The FastAPI backend (`Settings.effective_google_client_ids`) accepts and validat
 - `GOOGLE_IOS_CLIENT_ID`
 - `GOOGLE_CLIENT_IDS` (comma-separated or JSON array)
 
+#### Android signing key
+Release APKs are signed with one fixed key. It is not in the repository: GitHub Actions reads it from the secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` (alias `unmapped`). Keep a private backup of the file; without it, a new version cannot be installed over the old one.
+
+The Android OAuth client in Google Cloud needs these two public values:
+- Package name: `pk.unmapped.unmapped`
+- SHA-1: `22:D7:39:F1:F3:AF:11:BF:31:E2:43:20:AF:C2:C2:49:40:AA:AE:9A`
+
 ### 5.3 Google Maps Platform Cost Safeguards ($0 Budget)
 - **Maps SDK for Android & iOS**: 100% Free and unlimited by Google.
 - **Routes API**: 10,000 free requests per month. Used for curved mountain polylines; results cached in database and Redis for 30 days. Fallback to self-hosted OSRM router occurs automatically when offline or if quota is exceeded.

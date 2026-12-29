@@ -11,6 +11,10 @@ val googleMapsKey: String =
         ?.let { Regex("\"GOOGLE_MAPS_API_KEY\"\\s*:\\s*\"([^\"]*)\"").find(it)?.groupValues?.get(1) }
         .orEmpty()
 
+// The release key lives outside the repository; its path and password come from the environment.
+// Without them the build is signed with the local debug key.
+val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH").orEmpty()
+
 android {
     namespace = "pk.unmapped.unmapped"
     compileSdk = flutter.compileSdkVersion
@@ -34,11 +38,20 @@ android {
         manifestPlaceholders["googleMapsApiKey"] = googleMapsKey.ifEmpty { "not-set" }
     }
 
+    signingConfigs {
+        if (releaseKeystore.isNotEmpty()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = "unmapped"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore.isNotEmpty()) "release" else "debug")
         }
     }
 }

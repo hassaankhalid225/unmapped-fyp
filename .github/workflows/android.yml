@@ -37,9 +37,24 @@ jobs:
 
       - run: flutter pub get
 
-      # Signed with this machine's debug key, which is new on every run. An older copy of
-      # the app must be uninstalled first, until a release key is set up.
+      # With the two ANDROID_KEYSTORE_* secrets every build has the same key, so it installs
+      # over the older app and Google sign-in can work. Without them (forks) a debug key is used.
+      - name: Load the release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::warning::No release key secrets. This APK is signed with a temporary debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$PASSWORD" -alias unmapped > /dev/null
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Build the APK for phones
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=secrets.json
           mkdir -p build/out
@@ -57,6 +72,8 @@ jobs:
 
       # The emulator needs an x64 build of the same code.
       - name: Build for the emulator
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: flutter build apk --release --target-platform android-x64 --dart-define-from-file=secrets.json
 
       - name: Allow hardware acceleration
