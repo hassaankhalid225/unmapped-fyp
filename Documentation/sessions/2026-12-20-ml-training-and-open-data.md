@@ -73,6 +73,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 57 | 2026-12-29 | How many features does our dataset have? | Counted in the code: 51 number features across M2 to M5 (43 different ones); M1 uses only text. |
 | 58 | 2026-12-29 | Did we use pre-trained models or not? | Yes for M1 and M2: XLM-RoBERTa, fine-tuned on our data. The four LightGBM models were trained from zero. Qwen was used as it is, only for comparison. |
 | 59 | 2026-12-29 | How many hidden or dense layers did we have? | Read from the saved models: M1 and M2 have 12 hidden (transformer) layers; we added 1 dense layer and a CRF to M1, and 4 dense layers to M2. LightGBM has no layers. |
+| 60 | 2026-12-29 | Why do we use hidden layers and dense layers? | Hidden layers learn the meaning of the text step by step; dense layers join the features and turn them into our answers. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
