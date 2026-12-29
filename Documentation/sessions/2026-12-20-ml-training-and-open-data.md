@@ -67,6 +67,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 51 | 2026-12-29 | Where do our models really work, and where does the data come from when a user plans a trip? | Explained from the code: M5 runs while a trip is planned. M4 is loaded on the server but only runs when `OSRM_URL` is set there (default empty; not checked), so earlier "M4 is live" statements, including the slides, may be wrong. M1, M2, M3 and M3b run earlier, offline, to suggest places. Trip data comes from our database, road estimates and Open-Meteo. |
 | 52 | 2026-12-29 | Remove slides 18 and 19, and the LightGBM table on slide 13. | Removed them from the PowerPoint, PDF and Gamma prompt (now 25 slides). Whether M4 runs on the live server is still not confirmed. |
 | 53 | 2026-12-29 | What is feature extraction in this project and how did we do it? | Explained from the code: XLM-RoBERTa learns text features itself; M2 adds 9 number features; the LightGBM models use hand-made number features. |
+| 54 | 2026-12-29 | What are the accuracy, precision and recall of all the models? | Gave the scores on generated practice data only, clearly labelled (not real accuracy). Calculated the missing M3 and M3b values with the same 5-fold test; the saved AUC and F1 were reproduced exactly. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
