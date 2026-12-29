@@ -65,6 +65,7 @@ Assess the project, then start training the ML models: get real data, prepare it
 | 49 | 2026-12-29 | Two voice notes: add to the slides the model types, reasons, comparison, precision/recall/F1 on training and test data, parameters, layers and epochs. | Added five ML slides (now 27) and updated the Gamma prompt. All values come from the training files; training scores were measured on samples of 600 (M1) and 900 (M2). Scores on generated data are labelled as practice data, not real accuracy. |
 | 50 | 2026-12-29 | Give the same slides as a PDF. | Added `reports/Unmapped-FYP-Slides.pdf` (27 pages). |
 | 51 | 2026-12-29 | Where do our models really work, and where does the data come from when a user plans a trip? | Explained from the code: M5 runs while a trip is planned. M4 is loaded on the server but only runs when `OSRM_URL` is set there (default empty; not checked), so earlier "M4 is live" statements, including the slides, may be wrong. M1, M2, M3 and M3b run earlier, offline, to suggest places. Trip data comes from our database, road estimates and Open-Meteo. |
+| 52 | 2026-12-29 | Remove slides 18 and 19, and the LightGBM table on slide 13. | Removed them from the PowerPoint, PDF and Gamma prompt (now 25 slides). Whether M4 runs on the live server is still not confirmed. |
 
 ## Changes
 On branch `feat/ml-open-data-colab`. ML paths are under `Code Base/`.
